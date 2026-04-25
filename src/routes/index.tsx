@@ -1,16 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
 const tasks = [
-  { title: "Confirm anniversary dinner", meta: "Adam · Due tonight", urgent: true },
-  { title: "Renew home insurance", meta: "Both · Friday", urgent: false },
-  { title: "Pick birthday gift for Maya", meta: "Sarah · Next week", urgent: false },
+  { id: "anniversary-dinner", title: "Confirm anniversary dinner", meta: "Adam · Due tonight", urgent: true, dueInDays: 0 },
+  { id: "home-insurance", title: "Renew home insurance", meta: "Both · Friday", urgent: false, dueInDays: 4 },
+  { id: "maya-gift", title: "Pick birthday gift for Maya", meta: "Sarah · Next week", urgent: false, dueInDays: 9 },
 ];
 
 const dates = [
-  { day: "12", month: "Nov", title: "Lake weekend", note: "Cabin, groceries, playlist" },
-  { day: "18", month: "Nov", title: "Parents dinner", note: "Bring dessert" },
-  { day: "02", month: "Dec", title: "Visa reminder", note: "Upload documents" },
+  { id: "lake-weekend", day: "12", month: "Nov", title: "Lake weekend", note: "Cabin, groceries, playlist", dueInDays: 7 },
+  { id: "parents-dinner", day: "18", month: "Nov", title: "Parents dinner", note: "Bring dessert", dueInDays: 13 },
+  { id: "visa-reminder", day: "02", month: "Dec", title: "Visa reminder", note: "Upload documents", dueInDays: 27 },
 ];
+
+const reminderOptions = [
+  { label: "Off", days: null },
+  { label: "1 day", days: 1 },
+  { label: "3 days", days: 3 },
+  { label: "1 week", days: 7 },
+];
+
+const defaultReminderLeadTimes = {
+  "anniversary-dinner": 1,
+  "home-insurance": 3,
+  "maya-gift": 7,
+  "lake-weekend": 7,
+  "parents-dinner": 1,
+  "visa-reminder": 7,
+};
 
 const wishes = ["Oak dining chairs", "Weekend in Lisbon", "New espresso machine"];
 const notes = [
@@ -37,6 +55,45 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
+  const upcomingReminders = useMemo(() => {
+    const taskReminders = tasks.map((task) => ({
+      id: task.id,
+      type: "Task",
+      title: task.title,
+      dueInDays: task.dueInDays,
+      leadTime: reminderLeadTimes[task.id],
+    }));
+    const dateReminders = dates.map((date) => ({
+      id: date.id,
+      type: "Date",
+      title: date.title,
+      dueInDays: date.dueInDays,
+      leadTime: reminderLeadTimes[date.id],
+    }));
+
+    return [...taskReminders, ...dateReminders].filter(
+      (item) => item.leadTime !== null && item.dueInDays <= item.leadTime,
+    );
+  }, [reminderLeadTimes]);
+
+  const updateReminder = (id: string, days: number | null) => {
+    setReminderLeadTimes((current) => ({ ...current, [id]: days }));
+  };
+
+  const showReminders = () => {
+    if (upcomingReminders.length === 0) {
+      toast("No reminders due", { description: "Everything is outside your configured lead times." });
+      return;
+    }
+
+    upcomingReminders.forEach((item) => {
+      toast(`${item.type}: ${item.title}`, {
+        description: item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`,
+      });
+    });
+  };
+
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid">
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
@@ -52,7 +109,7 @@ function Index() {
           </div>
           <div className="grid grid-cols-3 gap-3 text-right text-sm text-muted-foreground sm:gap-8">
             <Status label="Sync" value="Secure" highlight />
-            <Status label="This week" value="7 items" />
+            <Status label="Reminders" value={`${upcomingReminders.length} due`} />
             <Status label="Focus" value="Us" />
           </div>
         </header>
@@ -91,14 +148,35 @@ function Index() {
               </div>
               <div className="flex flex-col gap-3">
                 {tasks.map((task) => (
-                  <button key={task.title} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover focus:outline-none focus:ring-2 focus:ring-ring">
+                  <div key={task.title} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
                     <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${task.urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
-                    <span className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-panel-foreground">{task.title}</span>
                       <span className="mt-1 block text-xs text-muted-foreground">{task.meta}</span>
-                    </span>
-                  </button>
+                      <ReminderSelect id={task.id} value={reminderLeadTimes[task.id]} onChange={updateReminder} />
+                    </div>
+                  </div>
                 ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4" style={{ animationDelay: "160ms" }}>
+            <div className="h-full rounded-xl border border-border bg-panel p-6">
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
+                <button onClick={showReminders} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
+                  Check now
+                </button>
+              </div>
+              <div className="space-y-3">
+                {upcomingReminders.slice(0, 3).map((item) => (
+                  <article key={item.id} className="rounded-lg border border-border bg-background/35 p-3">
+                    <p className="text-sm text-panel-foreground">{item.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`} · {item.leadTime}-day alert</p>
+                  </article>
+                ))}
+                {upcomingReminders.length === 0 && <p className="text-sm text-muted-foreground">No reminders inside the active lead windows.</p>}
               </div>
             </div>
           </section>
@@ -149,9 +227,10 @@ function Index() {
                       <span className="text-xs font-semibold uppercase tracking-widest">{date.month}</span>
                       <span className="text-2xl font-semibold tabular-nums">{date.day}</span>
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-lg font-medium text-panel-foreground">{date.title}</h3>
                       <p className="truncate text-sm text-muted-foreground">{date.note}</p>
+                      <ReminderSelect id={date.id} value={reminderLeadTimes[date.id]} onChange={updateReminder} />
                     </div>
                   </article>
                 ))}
@@ -178,6 +257,30 @@ function Detail({ label, value }: { label: string; value: string }) {
     <div>
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
       <p className="mt-1 text-base text-foreground">{value}</p>
+    </div>
+  );
+}
+
+function ReminderSelect({ id, value, onChange }: { id: string; value: number | null; onChange: (id: string, days: number | null) => void }) {
+  return (
+    <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Reminder lead time">
+      {reminderOptions.map((option) => {
+        const active = value === option.days;
+        return (
+          <button
+            key={option.label}
+            type="button"
+            onClick={() => onChange(id, option.days)}
+            className={`rounded-md border px-2 py-1 text-[0.7rem] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
+              active
+                ? "border-ambient/50 bg-ambient-dim text-ambient"
+                : "border-border bg-background/35 text-muted-foreground hover:border-ambient/35 hover:text-panel-foreground"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
