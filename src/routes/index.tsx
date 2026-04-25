@@ -257,7 +257,10 @@ function Index() {
 
           <section id="wishlist" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-5" style={{ animationDelay: "180ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
-              <h2 className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
+                <button type="button" onClick={addWish} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
+              </div>
               <div className="mb-4 flex items-end justify-between gap-4">
                 <p className="text-xl font-light text-panel-foreground">Home upgrades fund</p>
                 <p className="text-2xl font-semibold tabular-nums text-ambient">68%</p>
@@ -265,9 +268,21 @@ function Index() {
               <div className="h-2 overflow-hidden rounded-full bg-background">
                 <div className="h-full w-[68%] rounded-full bg-ambient shadow-glow" />
               </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {wishes.map((wish, index) => (
-                  <EditableText key={index} value={wish} onChange={(value: string) => updateWish(index, value)} className="max-w-full rounded-full border border-border bg-background/40 px-3 py-1.5 text-sm text-muted-foreground" ariaLabel="Edit wishlist item" />
+              <div className="mt-5 grid gap-3">
+                {wishes.map((wish) => (
+                  <article key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
+                    <div className="flex items-start gap-3">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <EditableText value={wish.title} onChange={(value: string) => updateWish(wish.id, "title", value)} className="text-sm text-panel-foreground" ariaLabel="Edit wishlist item" />
+                        <EditableTextarea value={wish.details} onChange={(value: string) => updateWish(wish.id, "details", value)} className="min-h-14 text-xs text-muted-foreground" ariaLabel="Edit wishlist details" />
+                        <div className="grid grid-cols-2 gap-2">
+                          <EditableText value={wish.priority} onChange={(value: string) => updateWish(wish.id, "priority", value)} className="text-xs text-muted-foreground" ariaLabel="Edit wishlist priority" />
+                          <EditableText value={wish.progress} onChange={(value: string) => updateWish(wish.id, "progress", value)} className="text-xs text-muted-foreground" ariaLabel="Edit wishlist progress" />
+                        </div>
+                      </div>
+                      <DeleteButton onClick={() => deleteWish(wish.id)} label="Delete wishlist item" />
+                    </div>
+                  </article>
                 ))}
               </div>
             </div>
@@ -275,13 +290,20 @@ function Index() {
 
           <section id="vault" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-7" style={{ animationDelay: "220ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
-              <h2 className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
+                <button type="button" onClick={addNote} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
+              </div>
               <div className="grid gap-3 md:grid-cols-2">
-                {notes.map((note, index) => (
-                  <article key={index} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
+                {notes.map((note) => (
+                  <article key={note.id} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
+                    <div className="mb-3 flex items-start gap-3">
+                      <EditableText value={note.title} onChange={(value: string) => updateNote(note.id, "title", value)} className="text-sm font-medium text-panel-foreground" ariaLabel="Edit note title" />
+                      <DeleteButton onClick={() => deleteNote(note.id)} label="Delete vault note" />
+                    </div>
                     <div className="flex items-start gap-1 text-base font-light leading-relaxed text-panel-foreground">
                       <span aria-hidden="true">“</span>
-                      <EditableTextarea value={note} onChange={(value: string) => updateNote(index, value)} className="min-h-20 flex-1 text-base font-light leading-relaxed text-panel-foreground" ariaLabel="Edit vault note" />
+                      <EditableTextarea value={note.detail} onChange={(value: string) => updateNote(note.id, "detail", value)} className="min-h-20 flex-1 text-base font-light leading-relaxed text-panel-foreground" ariaLabel="Edit vault note" />
                       <span aria-hidden="true">”</span>
                     </div>
                   </article>
