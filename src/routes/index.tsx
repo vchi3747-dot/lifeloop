@@ -259,3 +259,27 @@ function Detail({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+function ReminderSelect({ id, value, onChange }: { id: string; value: number | null; onChange: (id: string, days: number | null) => void }) {
+  return (
+    <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Reminder lead time">
+      {reminderOptions.map((option) => {
+        const active = value === option.days;
+        return (
+          <button
+            key={option.label}
+            type="button"
+            onClick={() => onChange(id, option.days)}
+            className={`rounded-md border px-2 py-1 text-[0.7rem] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
+              active
+                ? "border-ambient/50 bg-ambient-dim text-ambient"
+                : "border-border bg-background/35 text-muted-foreground hover:border-ambient/35 hover:text-panel-foreground"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
