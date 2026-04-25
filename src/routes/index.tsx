@@ -313,11 +313,34 @@ function Status({ label, value, highlight = false }: { label: string; value: str
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function EditableText({ value, onChange, className, ariaLabel }: { value: string; onChange: (value: string) => void; className?: string; ariaLabel: string }) {
   return (
-    <div>
+    <input
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={`w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 py-0.5 transition-colors hover:border-border hover:bg-background/30 focus:border-ambient/45 focus:bg-background/45 focus:outline-none focus:ring-2 focus:ring-ring ${className ?? ""}`}
+    />
+  );
+}
+
+function EditableTextarea({ value, onChange, className, ariaLabel }: { value: string; onChange: (value: string) => void; className?: string; ariaLabel: string }) {
+  return (
+    <textarea
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      rows={2}
+      className={`w-full resize-none rounded-md border border-transparent bg-transparent px-1 py-0.5 transition-colors hover:border-border hover:bg-background/30 focus:border-ambient/45 focus:bg-background/45 focus:outline-none focus:ring-2 focus:ring-ring ${className ?? ""}`}
+    />
+  );
+}
+
+function EditableDetail({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <div className="min-w-0">
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="mt-1 text-base text-foreground">{value}</p>
+      <EditableText value={value} onChange={onChange} className="mt-1 text-base text-foreground" ariaLabel={`Edit ${label.toLowerCase()}`} />
     </div>
   );
 }
