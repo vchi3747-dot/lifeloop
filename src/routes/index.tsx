@@ -2,17 +2,26 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-const tasks = [
+const initialTasks = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", meta: "Adam · Due tonight", urgent: true, dueInDays: 0 },
   { id: "home-insurance", title: "Renew home insurance", meta: "Both · Friday", urgent: false, dueInDays: 4 },
   { id: "maya-gift", title: "Pick birthday gift for Maya", meta: "Sarah · Next week", urgent: false, dueInDays: 9 },
 ];
 
-const dates = [
+const initialDates = [
   { id: "lake-weekend", day: "12", month: "Nov", title: "Lake weekend", note: "Cabin, groceries, playlist", dueInDays: 7 },
   { id: "parents-dinner", day: "18", month: "Nov", title: "Parents dinner", note: "Bring dessert", dueInDays: 13 },
   { id: "visa-reminder", day: "02", month: "Dec", title: "Visa reminder", note: "Upload documents", dueInDays: 27 },
 ];
+
+const initialOverview = {
+  countdown: "T-minus 12 days",
+  label: "Important date",
+  headline: "Anniversary dinner and quiet weekend reset.",
+  reservation: "Friday · 19:30",
+  checklist: "Gift, sitter, taxi",
+  decision: "Keep Sunday free",
+};
 
 const reminderOptions = [
   { label: "Off", days: null },
@@ -30,8 +39,8 @@ const defaultReminderLeadTimes = {
   "visa-reminder": 7,
 };
 
-const wishes = ["Oak dining chairs", "Weekend in Lisbon", "New espresso machine"];
-const notes = [
+const initialWishes = ["Oak dining chairs", "Weekend in Lisbon", "New espresso machine"];
+const initialNotes = [
   "Protect next Sunday afternoon — no errands, no visitors.",
   "Talk through the school decision after dinner, not in passing.",
 ];
