@@ -180,18 +180,16 @@ function Index() {
                 <span className="rounded-full border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ambient">
                   Next waypoint
                 </span>
-                <span className="text-sm tabular-nums text-muted-foreground">T-minus 12 days</span>
+                <EditableText value={overview.countdown} onChange={(value) => updateOverview("countdown", value)} className="max-w-40 text-right text-sm tabular-nums text-muted-foreground" ariaLabel="Edit countdown" />
               </div>
 
               <div>
-                <p className="mb-4 text-sm uppercase tracking-[0.25em] text-muted-foreground">Important date</p>
-                <h2 className="max-w-3xl text-5xl font-light leading-none tracking-normal text-balance sm:text-6xl lg:text-7xl">
-                  Anniversary dinner and quiet weekend reset.
-                </h2>
+                <EditableText value={overview.label} onChange={(value) => updateOverview("label", value)} className="mb-4 max-w-56 text-sm uppercase tracking-[0.25em] text-muted-foreground" ariaLabel="Edit waypoint label" />
+                <EditableTextarea value={overview.headline} onChange={(value) => updateOverview("headline", value)} className="max-w-3xl text-5xl font-light leading-none tracking-normal text-balance sm:text-6xl lg:text-7xl" ariaLabel="Edit headline" />
                 <div className="mt-8 grid gap-4 border-t border-border pt-6 sm:grid-cols-3">
-                  <Detail label="Reservation" value="Friday · 19:30" />
-                  <Detail label="Checklist" value="Gift, sitter, taxi" />
-                  <Detail label="Decision" value="Keep Sunday free" />
+                  <EditableDetail label="Reservation" value={overview.reservation} onChange={(value) => updateOverview("reservation", value)} />
+                  <EditableDetail label="Checklist" value={overview.checklist} onChange={(value) => updateOverview("checklist", value)} />
+                  <EditableDetail label="Decision" value={overview.decision} onChange={(value) => updateOverview("decision", value)} />
                 </div>
               </div>
             </div>
