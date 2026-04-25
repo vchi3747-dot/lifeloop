@@ -55,6 +55,45 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
+  const upcomingReminders = useMemo(() => {
+    const taskReminders = tasks.map((task) => ({
+      id: task.id,
+      type: "Task",
+      title: task.title,
+      dueInDays: task.dueInDays,
+      leadTime: reminderLeadTimes[task.id],
+    }));
+    const dateReminders = dates.map((date) => ({
+      id: date.id,
+      type: "Date",
+      title: date.title,
+      dueInDays: date.dueInDays,
+      leadTime: reminderLeadTimes[date.id],
+    }));
+
+    return [...taskReminders, ...dateReminders].filter(
+      (item) => item.leadTime !== null && item.dueInDays <= item.leadTime,
+    );
+  }, [reminderLeadTimes]);
+
+  const updateReminder = (id: string, days: number | null) => {
+    setReminderLeadTimes((current) => ({ ...current, [id]: days }));
+  };
+
+  const showReminders = () => {
+    if (upcomingReminders.length === 0) {
+      toast("No reminders due", { description: "Everything is outside your configured lead times." });
+      return;
+    }
+
+    upcomingReminders.forEach((item) => {
+      toast(`${item.type}: ${item.title}`, {
+        description: item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`,
+      });
+    });
+  };
+
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid">
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
@@ -70,7 +109,7 @@ function Index() {
           </div>
           <div className="grid grid-cols-3 gap-3 text-right text-sm text-muted-foreground sm:gap-8">
             <Status label="Sync" value="Secure" highlight />
-            <Status label="This week" value="7 items" />
+            <Status label="Reminders" value={`${upcomingReminders.length} due`} />
             <Status label="Focus" value="Us" />
           </div>
         </header>
