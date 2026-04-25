@@ -148,14 +148,35 @@ function Index() {
               </div>
               <div className="flex flex-col gap-3">
                 {tasks.map((task) => (
-                  <button key={task.title} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover focus:outline-none focus:ring-2 focus:ring-ring">
+                  <div key={task.title} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
                     <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${task.urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
-                    <span className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <span className="block truncate text-sm text-panel-foreground">{task.title}</span>
                       <span className="mt-1 block text-xs text-muted-foreground">{task.meta}</span>
-                    </span>
-                  </button>
+                      <ReminderSelect id={task.id} value={reminderLeadTimes[task.id]} onChange={updateReminder} />
+                    </div>
+                  </div>
                 ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4" style={{ animationDelay: "160ms" }}>
+            <div className="h-full rounded-xl border border-border bg-panel p-6">
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
+                <button onClick={showReminders} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
+                  Check now
+                </button>
+              </div>
+              <div className="space-y-3">
+                {upcomingReminders.slice(0, 3).map((item) => (
+                  <article key={item.id} className="rounded-lg border border-border bg-background/35 p-3">
+                    <p className="text-sm text-panel-foreground">{item.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`} · {item.leadTime}-day alert</p>
+                  </article>
+                ))}
+                {upcomingReminders.length === 0 && <p className="text-sm text-muted-foreground">No reminders inside the active lead windows.</p>}
               </div>
             </div>
           </section>
