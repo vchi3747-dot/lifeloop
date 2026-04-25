@@ -316,11 +316,11 @@ function Index() {
             <div className="rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Calendar radar</h2>
-                <p className="text-sm text-muted-foreground">Dates, deadlines, and reminders you both should see.</p>
+                <button type="button" onClick={addDate} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
               </div>
               <div className="grid gap-3 md:grid-cols-3">
                 {dates.map((date) => (
-                  <article key={date.title} className="flex items-center gap-4 rounded-lg border border-border bg-background/35 p-4 transition-colors hover:bg-panel-hover">
+                  <article key={date.id} className="flex items-start gap-4 rounded-lg border border-border bg-background/35 p-4 transition-colors hover:bg-panel-hover">
                     <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-ambient/35 bg-ambient-dim text-ambient">
                       <span className="text-xs font-semibold uppercase tracking-widest">{date.month}</span>
                       <span className="text-2xl font-semibold tabular-nums">{date.day}</span>
@@ -331,9 +331,12 @@ function Index() {
                         <EditableText value={date.day} onChange={(value: string) => updateDate(date.id, "day", value)} className="text-xs font-semibold uppercase tracking-widest text-muted-foreground" ariaLabel="Edit event day" />
                       </div>
                       <EditableText value={date.title} onChange={(value: string) => updateDate(date.id, "title", value)} className="text-lg font-medium text-panel-foreground" ariaLabel="Edit event title" />
+                      <EditableText value={date.location} onChange={(value: string) => updateDate(date.id, "location", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event location" />
                       <EditableText value={date.note} onChange={(value: string) => updateDate(date.id, "note", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event note" />
+                      <EditableText value={String(date.dueInDays)} onChange={(value: string) => updateDate(date.id, "dueInDays", value)} className="mt-1 max-w-28 text-xs text-muted-foreground" ariaLabel="Edit event days remaining" />
                       <ReminderSelect id={date.id} value={reminderLeadTimes[date.id]} onChange={updateReminder} />
                     </div>
+                    <DeleteButton onClick={() => deleteDate(date.id)} label="Delete calendar item" />
                   </article>
                 ))}
               </div>
