@@ -180,16 +180,16 @@ function Index() {
                 <span className="rounded-full border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ambient">
                   Next waypoint
                 </span>
-                <EditableText value={overview.countdown} onChange={(value) => updateOverview("countdown", value)} className="max-w-40 text-right text-sm tabular-nums text-muted-foreground" ariaLabel="Edit countdown" />
+                <EditableText value={overview.countdown} onChange={(value: string) => updateOverview("countdown", value)} className="max-w-40 text-right text-sm tabular-nums text-muted-foreground" ariaLabel="Edit countdown" />
               </div>
 
               <div>
-                <EditableText value={overview.label} onChange={(value) => updateOverview("label", value)} className="mb-4 max-w-56 text-sm uppercase tracking-[0.25em] text-muted-foreground" ariaLabel="Edit waypoint label" />
-                <EditableTextarea value={overview.headline} onChange={(value) => updateOverview("headline", value)} className="max-w-3xl text-5xl font-light leading-none tracking-normal text-balance sm:text-6xl lg:text-7xl" ariaLabel="Edit headline" />
+                <EditableText value={overview.label} onChange={(value: string) => updateOverview("label", value)} className="mb-4 max-w-56 text-sm uppercase tracking-[0.25em] text-muted-foreground" ariaLabel="Edit waypoint label" />
+                <EditableTextarea value={overview.headline} onChange={(value: string) => updateOverview("headline", value)} className="max-w-3xl text-5xl font-light leading-none tracking-normal text-balance sm:text-6xl lg:text-7xl" ariaLabel="Edit headline" />
                 <div className="mt-8 grid gap-4 border-t border-border pt-6 sm:grid-cols-3">
-                  <EditableDetail label="Reservation" value={overview.reservation} onChange={(value) => updateOverview("reservation", value)} />
-                  <EditableDetail label="Checklist" value={overview.checklist} onChange={(value) => updateOverview("checklist", value)} />
-                  <EditableDetail label="Decision" value={overview.decision} onChange={(value) => updateOverview("decision", value)} />
+                  <EditableDetail label="Reservation" value={overview.reservation} onChange={(value: string) => updateOverview("reservation", value)} />
+                  <EditableDetail label="Checklist" value={overview.checklist} onChange={(value: string) => updateOverview("checklist", value)} />
+                  <EditableDetail label="Decision" value={overview.decision} onChange={(value: string) => updateOverview("decision", value)} />
                 </div>
               </div>
             </div>
