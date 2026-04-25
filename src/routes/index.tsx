@@ -2,17 +2,26 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-const tasks = [
+const initialTasks = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", meta: "Adam · Due tonight", urgent: true, dueInDays: 0 },
   { id: "home-insurance", title: "Renew home insurance", meta: "Both · Friday", urgent: false, dueInDays: 4 },
   { id: "maya-gift", title: "Pick birthday gift for Maya", meta: "Sarah · Next week", urgent: false, dueInDays: 9 },
 ];
 
-const dates = [
+const initialDates = [
   { id: "lake-weekend", day: "12", month: "Nov", title: "Lake weekend", note: "Cabin, groceries, playlist", dueInDays: 7 },
   { id: "parents-dinner", day: "18", month: "Nov", title: "Parents dinner", note: "Bring dessert", dueInDays: 13 },
   { id: "visa-reminder", day: "02", month: "Dec", title: "Visa reminder", note: "Upload documents", dueInDays: 27 },
 ];
+
+const initialOverview = {
+  countdown: "T-minus 12 days",
+  label: "Important date",
+  headline: "Anniversary dinner and quiet weekend reset.",
+  reservation: "Friday · 19:30",
+  checklist: "Gift, sitter, taxi",
+  decision: "Keep Sunday free",
+};
 
 const reminderOptions = [
   { label: "Off", days: null },
@@ -30,8 +39,8 @@ const defaultReminderLeadTimes = {
   "visa-reminder": 7,
 };
 
-const wishes = ["Oak dining chairs", "Weekend in Lisbon", "New espresso machine"];
-const notes = [
+const initialWishes = ["Oak dining chairs", "Weekend in Lisbon", "New espresso machine"];
+const initialNotes = [
   "Protect next Sunday afternoon — no errands, no visitors.",
   "Talk through the school decision after dinner, not in passing.",
 ];
@@ -64,6 +73,11 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const [overview, setOverview] = useState(initialOverview);
+  const [tasks, setTasks] = useState(initialTasks);
+  const [dates, setDates] = useState(initialDates);
+  const [wishes, setWishes] = useState(initialWishes);
+  const [notes, setNotes] = useState(initialNotes);
   const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
   const upcomingReminders = useMemo(() => {
     const taskReminders = tasks.map((task) => ({
@@ -88,6 +102,26 @@ function Index() {
 
   const updateReminder = (id: string, days: number | null) => {
     setReminderLeadTimes((current) => ({ ...current, [id]: days }));
+  };
+
+  const updateOverview = (field: keyof typeof initialOverview, value: string) => {
+    setOverview((current) => ({ ...current, [field]: value }));
+  };
+
+  const updateTask = (id: string, field: "title" | "meta", value: string) => {
+    setTasks((current) => current.map((task) => (task.id === id ? { ...task, [field]: value } : task)));
+  };
+
+  const updateDate = (id: string, field: "day" | "month" | "title" | "note", value: string) => {
+    setDates((current) => current.map((date) => (date.id === id ? { ...date, [field]: value } : date)));
+  };
+
+  const updateWish = (index: number, value: string) => {
+    setWishes((current) => current.map((wish, wishIndex) => (wishIndex === index ? value : wish)));
+  };
+
+  const updateNote = (index: number, value: string) => {
+    setNotes((current) => current.map((note, noteIndex) => (noteIndex === index ? value : note)));
   };
 
   const showReminders = () => {
@@ -146,18 +180,16 @@ function Index() {
                 <span className="rounded-full border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ambient">
                   Next waypoint
                 </span>
-                <span className="text-sm tabular-nums text-muted-foreground">T-minus 12 days</span>
+                <EditableText value={overview.countdown} onChange={(value: string) => updateOverview("countdown", value)} className="max-w-40 text-right text-sm tabular-nums text-muted-foreground" ariaLabel="Edit countdown" />
               </div>
 
               <div>
-                <p className="mb-4 text-sm uppercase tracking-[0.25em] text-muted-foreground">Important date</p>
-                <h2 className="max-w-3xl text-5xl font-light leading-none tracking-normal text-balance sm:text-6xl lg:text-7xl">
-                  Anniversary dinner and quiet weekend reset.
-                </h2>
+                <EditableText value={overview.label} onChange={(value: string) => updateOverview("label", value)} className="mb-4 max-w-56 text-sm uppercase tracking-[0.25em] text-muted-foreground" ariaLabel="Edit waypoint label" />
+                <EditableTextarea value={overview.headline} onChange={(value: string) => updateOverview("headline", value)} className="max-w-3xl text-5xl font-light leading-none tracking-normal text-balance sm:text-6xl lg:text-7xl" ariaLabel="Edit headline" />
                 <div className="mt-8 grid gap-4 border-t border-border pt-6 sm:grid-cols-3">
-                  <Detail label="Reservation" value="Friday · 19:30" />
-                  <Detail label="Checklist" value="Gift, sitter, taxi" />
-                  <Detail label="Decision" value="Keep Sunday free" />
+                  <EditableDetail label="Reservation" value={overview.reservation} onChange={(value: string) => updateOverview("reservation", value)} />
+                  <EditableDetail label="Checklist" value={overview.checklist} onChange={(value: string) => updateOverview("checklist", value)} />
+                  <EditableDetail label="Decision" value={overview.decision} onChange={(value: string) => updateOverview("decision", value)} />
                 </div>
               </div>
             </div>
@@ -174,8 +206,8 @@ function Index() {
                   <div key={task.title} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
                     <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${task.urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
                     <div className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-panel-foreground">{task.title}</span>
-                      <span className="mt-1 block text-xs text-muted-foreground">{task.meta}</span>
+                      <EditableText value={task.title} onChange={(value: string) => updateTask(task.id, "title", value)} className="block text-sm text-panel-foreground" ariaLabel="Edit task title" />
+                      <EditableText value={task.meta} onChange={(value: string) => updateTask(task.id, "meta", value)} className="mt-1 block text-xs text-muted-foreground" ariaLabel="Edit task details" />
                       <ReminderSelect id={task.id} value={reminderLeadTimes[task.id]} onChange={updateReminder} />
                     </div>
                   </div>
@@ -215,10 +247,8 @@ function Index() {
                 <div className="h-full w-[68%] rounded-full bg-ambient shadow-glow" />
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
-                {wishes.map((wish) => (
-                  <span key={wish} className="rounded-full border border-border bg-background/40 px-3 py-1.5 text-sm text-muted-foreground">
-                    {wish}
-                  </span>
+                {wishes.map((wish, index) => (
+                  <EditableText key={index} value={wish} onChange={(value: string) => updateWish(index, value)} className="max-w-full rounded-full border border-border bg-background/40 px-3 py-1.5 text-sm text-muted-foreground" ariaLabel="Edit wishlist item" />
                 ))}
               </div>
             </div>
@@ -228,9 +258,13 @@ function Index() {
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <h2 className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
               <div className="grid gap-3 md:grid-cols-2">
-                {notes.map((note) => (
-                  <article key={note} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
-                    <p className="text-base font-light leading-relaxed text-panel-foreground">“{note}”</p>
+                {notes.map((note, index) => (
+                  <article key={index} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
+                    <div className="flex items-start gap-1 text-base font-light leading-relaxed text-panel-foreground">
+                      <span aria-hidden="true">“</span>
+                      <EditableTextarea value={note} onChange={(value: string) => updateNote(index, value)} className="min-h-20 flex-1 text-base font-light leading-relaxed text-panel-foreground" ariaLabel="Edit vault note" />
+                      <span aria-hidden="true">”</span>
+                    </div>
                   </article>
                 ))}
               </div>
@@ -251,8 +285,12 @@ function Index() {
                       <span className="text-2xl font-semibold tabular-nums">{date.day}</span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-lg font-medium text-panel-foreground">{date.title}</h3>
-                      <p className="truncate text-sm text-muted-foreground">{date.note}</p>
+                      <div className="mb-2 grid max-w-36 grid-cols-[1fr_1.2fr] gap-2">
+                        <EditableText value={date.month} onChange={(value: string) => updateDate(date.id, "month", value)} className="text-xs font-semibold uppercase tracking-widest text-muted-foreground" ariaLabel="Edit event month" />
+                        <EditableText value={date.day} onChange={(value: string) => updateDate(date.id, "day", value)} className="text-xs font-semibold uppercase tracking-widest text-muted-foreground" ariaLabel="Edit event day" />
+                      </div>
+                      <EditableText value={date.title} onChange={(value: string) => updateDate(date.id, "title", value)} className="text-lg font-medium text-panel-foreground" ariaLabel="Edit event title" />
+                      <EditableText value={date.note} onChange={(value: string) => updateDate(date.id, "note", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event note" />
                       <ReminderSelect id={date.id} value={reminderLeadTimes[date.id]} onChange={updateReminder} />
                     </div>
                   </article>
@@ -275,11 +313,34 @@ function Status({ label, value, highlight = false }: { label: string; value: str
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function EditableText({ value, onChange, className, ariaLabel }: { value: string; onChange: (value: string) => void; className?: string; ariaLabel: string }) {
   return (
-    <div>
+    <input
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={`w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 py-0.5 transition-colors hover:border-border hover:bg-background/30 focus:border-ambient/45 focus:bg-background/45 focus:outline-none focus:ring-2 focus:ring-ring ${className ?? ""}`}
+    />
+  );
+}
+
+function EditableTextarea({ value, onChange, className, ariaLabel }: { value: string; onChange: (value: string) => void; className?: string; ariaLabel: string }) {
+  return (
+    <textarea
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      rows={2}
+      className={`w-full resize-none rounded-md border border-transparent bg-transparent px-1 py-0.5 transition-colors hover:border-border hover:bg-background/30 focus:border-ambient/45 focus:bg-background/45 focus:outline-none focus:ring-2 focus:ring-ring ${className ?? ""}`}
+    />
+  );
+}
+
+function EditableDetail({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <div className="min-w-0">
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="mt-1 text-base text-foreground">{value}</p>
+      <EditableText value={value} onChange={onChange} className="mt-1 text-base text-foreground" ariaLabel={`Edit ${label.toLowerCase()}`} />
     </div>
   );
 }
