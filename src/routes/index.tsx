@@ -227,9 +227,10 @@ function Index() {
                       <span className="text-xs font-semibold uppercase tracking-widest">{date.month}</span>
                       <span className="text-2xl font-semibold tabular-nums">{date.day}</span>
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <h3 className="truncate text-lg font-medium text-panel-foreground">{date.title}</h3>
                       <p className="truncate text-sm text-muted-foreground">{date.note}</p>
+                      <ReminderSelect id={date.id} value={reminderLeadTimes[date.id]} onChange={updateReminder} />
                     </div>
                   </article>
                 ))}
