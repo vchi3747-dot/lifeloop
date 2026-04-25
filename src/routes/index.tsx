@@ -212,17 +212,23 @@ function Index() {
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Action matrix</h2>
-                <span className="rounded-md bg-ambient-dim px-2 py-1 text-xs font-medium text-ambient">3 pending</span>
+                <button type="button" onClick={addTask} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
               </div>
               <div className="flex flex-col gap-3">
                 {tasks.map((task) => (
-                  <div key={task.title} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
+                  <div key={task.id} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
                     <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${task.urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
                     <div className="min-w-0 flex-1">
                       <EditableText value={task.title} onChange={(value: string) => updateTask(task.id, "title", value)} className="block text-sm text-panel-foreground" ariaLabel="Edit task title" />
-                      <EditableText value={task.meta} onChange={(value: string) => updateTask(task.id, "meta", value)} className="mt-1 block text-xs text-muted-foreground" ariaLabel="Edit task details" />
+                      <div className="mt-1 grid grid-cols-2 gap-2">
+                        <EditableText value={task.owner} onChange={(value: string) => updateTask(task.id, "owner", value)} className="text-xs text-muted-foreground" ariaLabel="Edit task owner" />
+                        <EditableText value={task.date} onChange={(value: string) => updateTask(task.id, "date", value)} className="text-xs text-muted-foreground" ariaLabel="Edit task date" />
+                      </div>
+                      <EditableTextarea value={task.details} onChange={(value: string) => updateTask(task.id, "details", value)} className="mt-2 min-h-14 text-xs text-muted-foreground" ariaLabel="Edit task details" />
+                      <EditableText value={String(task.dueInDays)} onChange={(value: string) => updateTask(task.id, "dueInDays", value)} className="mt-1 max-w-28 text-xs text-muted-foreground" ariaLabel="Edit task days remaining" />
                       <ReminderSelect id={task.id} value={reminderLeadTimes[task.id]} onChange={updateReminder} />
                     </div>
+                    <DeleteButton onClick={() => deleteTask(task.id)} label="Delete task" />
                   </div>
                 ))}
               </div>
