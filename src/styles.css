@@ -164,8 +164,50 @@
     border-color: var(--color-border);
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+  }
+}
+
+@layer utilities {
+  .console-grid {
+    background-image:
+      linear-gradient(oklch(1 0 0 / 3%) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(1 0 0 / 3%) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  .scanline {
+    background: linear-gradient(90deg, transparent, oklch(0.71 0.145 55 / 45%), transparent);
+    animation: scan 7s ease-in-out infinite;
+  }
+
+  .rise-in {
+    animation: rise 650ms cubic-bezier(.2,.8,.2,1) both;
+  }
+
+  @keyframes scan {
+    0%, 100% { transform: translateX(-120%); opacity: 0; }
+    18%, 55% { opacity: 1; }
+    70% { transform: translateX(120%); opacity: 0; }
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scanline,
+    .rise-in {
+      animation: none;
+    }
   }
 }
