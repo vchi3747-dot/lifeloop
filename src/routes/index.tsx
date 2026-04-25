@@ -3,15 +3,15 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 const initialTasks = [
-  { id: "anniversary-dinner", title: "Confirm anniversary dinner", meta: "Adam · Due tonight", urgent: true, dueInDays: 0 },
-  { id: "home-insurance", title: "Renew home insurance", meta: "Both · Friday", urgent: false, dueInDays: 4 },
-  { id: "maya-gift", title: "Pick birthday gift for Maya", meta: "Sarah · Next week", urgent: false, dueInDays: 9 },
+  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Adam", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
+  { id: "home-insurance", title: "Renew home insurance", owner: "Both", date: "Friday", details: "Compare renewal quote with last year and approve the annual payment.", urgent: false, dueInDays: 4 },
+  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "Sarah", date: "Next week", details: "Shortlist two meaningful options and order before shipping cut-off.", urgent: false, dueInDays: 9 },
 ];
 
 const initialDates = [
-  { id: "lake-weekend", day: "12", month: "Nov", title: "Lake weekend", note: "Cabin, groceries, playlist", dueInDays: 7 },
-  { id: "parents-dinner", day: "18", month: "Nov", title: "Parents dinner", note: "Bring dessert", dueInDays: 13 },
-  { id: "visa-reminder", day: "02", month: "Dec", title: "Visa reminder", note: "Upload documents", dueInDays: 27 },
+  { id: "lake-weekend", day: "12", month: "Nov", title: "Lake weekend", location: "North cabin", note: "Cabin, groceries, playlist", dueInDays: 7 },
+  { id: "parents-dinner", day: "18", month: "Nov", title: "Parents dinner", location: "Mum and Dad's", note: "Bring dessert", dueInDays: 13 },
+  { id: "visa-reminder", day: "02", month: "Dec", title: "Visa reminder", location: "Online portal", note: "Upload documents", dueInDays: 27 },
 ];
 
 const initialOverview = {
@@ -39,10 +39,14 @@ const defaultReminderLeadTimes = {
   "visa-reminder": 7,
 };
 
-const initialWishes = ["Oak dining chairs", "Weekend in Lisbon", "New espresso machine"];
+const initialWishes = [
+  { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", progress: "68" },
+  { id: "lisbon-weekend", title: "Weekend in Lisbon", details: "Three-night spring escape with a food tour.", priority: "Medium", progress: "35" },
+  { id: "espresso-machine", title: "New espresso machine", details: "Compact model, quiet grinder, easy maintenance.", priority: "Low", progress: "12" },
+];
 const initialNotes = [
-  "Protect next Sunday afternoon — no errands, no visitors.",
-  "Talk through the school decision after dinner, not in passing.",
+  { id: "quiet-sunday", title: "Quiet Sunday", detail: "Protect next Sunday afternoon — no errands, no visitors." },
+  { id: "school-decision", title: "School decision", detail: "Talk through the school decision after dinner, not in passing." },
 ];
 
 const navItems = [
