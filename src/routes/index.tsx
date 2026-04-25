@@ -73,6 +73,11 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const [overview, setOverview] = useState(initialOverview);
+  const [tasks, setTasks] = useState(initialTasks);
+  const [dates, setDates] = useState(initialDates);
+  const [wishes, setWishes] = useState(initialWishes);
+  const [notes, setNotes] = useState(initialNotes);
   const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
   const upcomingReminders = useMemo(() => {
     const taskReminders = tasks.map((task) => ({
@@ -97,6 +102,26 @@ function Index() {
 
   const updateReminder = (id: string, days: number | null) => {
     setReminderLeadTimes((current) => ({ ...current, [id]: days }));
+  };
+
+  const updateOverview = (field: keyof typeof initialOverview, value: string) => {
+    setOverview((current) => ({ ...current, [field]: value }));
+  };
+
+  const updateTask = (id: string, field: "title" | "meta", value: string) => {
+    setTasks((current) => current.map((task) => (task.id === id ? { ...task, [field]: value } : task)));
+  };
+
+  const updateDate = (id: string, field: "day" | "month" | "title" | "note", value: string) => {
+    setDates((current) => current.map((date) => (date.id === id ? { ...date, [field]: value } : date)));
+  };
+
+  const updateWish = (index: number, value: string) => {
+    setWishes((current) => current.map((wish, wishIndex) => (wishIndex === index ? value : wish)));
+  };
+
+  const updateNote = (index: number, value: string) => {
+    setNotes((current) => current.map((note, noteIndex) => (noteIndex === index ? value : note)));
   };
 
   const showReminders = () => {
