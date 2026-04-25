@@ -1,16 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
 const tasks = [
-  { title: "Confirm anniversary dinner", meta: "Adam · Due tonight", urgent: true },
-  { title: "Renew home insurance", meta: "Both · Friday", urgent: false },
-  { title: "Pick birthday gift for Maya", meta: "Sarah · Next week", urgent: false },
+  { id: "anniversary-dinner", title: "Confirm anniversary dinner", meta: "Adam · Due tonight", urgent: true, dueInDays: 0 },
+  { id: "home-insurance", title: "Renew home insurance", meta: "Both · Friday", urgent: false, dueInDays: 4 },
+  { id: "maya-gift", title: "Pick birthday gift for Maya", meta: "Sarah · Next week", urgent: false, dueInDays: 9 },
 ];
 
 const dates = [
-  { day: "12", month: "Nov", title: "Lake weekend", note: "Cabin, groceries, playlist" },
-  { day: "18", month: "Nov", title: "Parents dinner", note: "Bring dessert" },
-  { day: "02", month: "Dec", title: "Visa reminder", note: "Upload documents" },
+  { id: "lake-weekend", day: "12", month: "Nov", title: "Lake weekend", note: "Cabin, groceries, playlist", dueInDays: 7 },
+  { id: "parents-dinner", day: "18", month: "Nov", title: "Parents dinner", note: "Bring dessert", dueInDays: 13 },
+  { id: "visa-reminder", day: "02", month: "Dec", title: "Visa reminder", note: "Upload documents", dueInDays: 27 },
 ];
+
+const reminderOptions = [
+  { label: "Off", days: null },
+  { label: "1 day", days: 1 },
+  { label: "3 days", days: 3 },
+  { label: "1 week", days: 7 },
+];
+
+const defaultReminderLeadTimes = {
+  "anniversary-dinner": 1,
+  "home-insurance": 3,
+  "maya-gift": 7,
+  "lake-weekend": 7,
+  "parents-dinner": 1,
+  "visa-reminder": 7,
+};
 
 const wishes = ["Oak dining chairs", "Weekend in Lisbon", "New espresso machine"];
 const notes = [
