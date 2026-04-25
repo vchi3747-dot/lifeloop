@@ -102,7 +102,7 @@ function Index() {
     return [...taskReminders, ...dateReminders].filter(
       (item) => item.leadTime !== null && item.dueInDays <= item.leadTime,
     );
-  }, [reminderLeadTimes]);
+  }, [dates, reminderLeadTimes, tasks]);
 
   const updateReminder = (id: string, days: number | null) => {
     setReminderLeadTimes((current) => ({ ...current, [id]: days }));
@@ -112,21 +112,30 @@ function Index() {
     setOverview((current) => ({ ...current, [field]: value }));
   };
 
-  const updateTask = (id: string, field: "title" | "meta", value: string) => {
+  const updateTask = (id: string, field: "title" | "owner" | "date" | "details" | "dueInDays", value: string) => {
     setTasks((current) => current.map((task) => (task.id === id ? { ...task, [field]: value } : task)));
   };
 
-  const updateDate = (id: string, field: "day" | "month" | "title" | "note", value: string) => {
+  const updateDate = (id: string, field: "day" | "month" | "title" | "location" | "note" | "dueInDays", value: string) => {
     setDates((current) => current.map((date) => (date.id === id ? { ...date, [field]: value } : date)));
   };
 
-  const updateWish = (index: number, value: string) => {
-    setWishes((current) => current.map((wish, wishIndex) => (wishIndex === index ? value : wish)));
+  const updateWish = (id: string, field: "title" | "details" | "priority" | "progress", value: string) => {
+    setWishes((current) => current.map((wish) => (wish.id === id ? { ...wish, [field]: value } : wish)));
   };
 
-  const updateNote = (index: number, value: string) => {
-    setNotes((current) => current.map((note, noteIndex) => (noteIndex === index ? value : note)));
+  const updateNote = (id: string, field: "title" | "detail", value: string) => {
+    setNotes((current) => current.map((note) => (note.id === id ? { ...note, [field]: value } : note)));
   };
+
+  const addTask = () => setTasks((current) => [...current, { id: `task-${Date.now()}`, title: "New task", owner: "Both", date: "Set date", details: "Add task details", urgent: false, dueInDays: 7 }]);
+  const deleteTask = (id: string) => setTasks((current) => current.filter((task) => task.id !== id));
+  const addDate = () => setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]);
+  const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
+  const addWish = () => setWishes((current) => [...current, { id: `wish-${Date.now()}`, title: "New wishlist item", details: "Add details", priority: "Medium", progress: "0" }]);
+  const deleteWish = (id: string) => setWishes((current) => current.filter((wish) => wish.id !== id));
+  const addNote = () => setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]);
+  const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
   const showReminders = () => {
     if (upcomingReminders.length === 0) {
