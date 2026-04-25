@@ -206,8 +206,8 @@ function Index() {
                   <div key={task.title} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
                     <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${task.urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
                     <div className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-panel-foreground">{task.title}</span>
-                      <span className="mt-1 block text-xs text-muted-foreground">{task.meta}</span>
+                      <EditableText value={task.title} onChange={(value: string) => updateTask(task.id, "title", value)} className="block text-sm text-panel-foreground" ariaLabel="Edit task title" />
+                      <EditableText value={task.meta} onChange={(value: string) => updateTask(task.id, "meta", value)} className="mt-1 block text-xs text-muted-foreground" ariaLabel="Edit task details" />
                       <ReminderSelect id={task.id} value={reminderLeadTimes[task.id]} onChange={updateReminder} />
                     </div>
                   </div>
@@ -247,10 +247,8 @@ function Index() {
                 <div className="h-full w-[68%] rounded-full bg-ambient shadow-glow" />
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
-                {wishes.map((wish) => (
-                  <span key={wish} className="rounded-full border border-border bg-background/40 px-3 py-1.5 text-sm text-muted-foreground">
-                    {wish}
-                  </span>
+                {wishes.map((wish, index) => (
+                  <EditableText key={index} value={wish} onChange={(value: string) => updateWish(index, value)} className="max-w-full rounded-full border border-border bg-background/40 px-3 py-1.5 text-sm text-muted-foreground" ariaLabel="Edit wishlist item" />
                 ))}
               </div>
             </div>
@@ -260,9 +258,13 @@ function Index() {
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <h2 className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
               <div className="grid gap-3 md:grid-cols-2">
-                {notes.map((note) => (
-                  <article key={note} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
-                    <p className="text-base font-light leading-relaxed text-panel-foreground">“{note}”</p>
+                {notes.map((note, index) => (
+                  <article key={index} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
+                    <div className="flex items-start gap-1 text-base font-light leading-relaxed text-panel-foreground">
+                      <span aria-hidden="true">“</span>
+                      <EditableTextarea value={note} onChange={(value: string) => updateNote(index, value)} className="min-h-20 flex-1 text-base font-light leading-relaxed text-panel-foreground" ariaLabel="Edit vault note" />
+                      <span aria-hidden="true">”</span>
+                    </div>
                   </article>
                 ))}
               </div>
