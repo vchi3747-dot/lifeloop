@@ -386,6 +386,19 @@ function EditableDetail({ label, value, onChange }: { label: string; value: stri
   );
 }
 
+function DeleteButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="shrink-0 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/45 hover:text-destructive focus:outline-none focus:ring-2 focus:ring-ring"
+    >
+      Delete
+    </button>
+  );
+}
+
 function ReminderSelect({ id, value, onChange }: { id: string; value: number | null; onChange: (id: string, days: number | null) => void }) {
   return (
     <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Reminder lead time">
