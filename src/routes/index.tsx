@@ -1,26 +1,183 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+const tasks = [
+  { title: "Confirm anniversary dinner", meta: "Adam · Due tonight", urgent: true },
+  { title: "Renew home insurance", meta: "Both · Friday", urgent: false },
+  { title: "Pick birthday gift for Maya", meta: "Sarah · Next week", urgent: false },
+];
+
+const dates = [
+  { day: "12", month: "Nov", title: "Lake weekend", note: "Cabin, groceries, playlist" },
+  { day: "18", month: "Nov", title: "Parents dinner", note: "Bring dessert" },
+  { day: "02", month: "Dec", title: "Visa reminder", note: "Upload documents" },
+];
+
+const wishes = ["Oak dining chairs", "Weekend in Lisbon", "New espresso machine"];
+const notes = [
+  "Protect next Sunday afternoon — no errands, no visitors.",
+  "Talk through the school decision after dinner, not in passing.",
+];
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Couple Copilot — Private Life Dashboard" },
+      {
+        name: "description",
+        content: "A secure shared command center for couples to track tasks, dates, wishes, notes, and everything important between them.",
+      },
+      { property: "og:title", content: "Couple Copilot — Private Life Dashboard" },
+      {
+        property: "og:description",
+        content: "A secure shared command center for the important things between two partners.",
+      },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
+function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid">
+      <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+        <header className="rise-in flex flex-col gap-5 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
+          <div>
+            <div className="mb-3 flex items-center gap-3">
+              <span className="h-2.5 w-2.5 rounded-full bg-ambient shadow-glow" />
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-quiet">Private protocol active</p>
+            </div>
+            <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
+              Sarah & Adam
+            </h1>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-right text-sm text-muted-foreground sm:gap-8">
+            <Status label="Sync" value="Secure" highlight />
+            <Status label="This week" value="7 items" />
+            <Status label="Focus" value="Us" />
+          </div>
+        </header>
+
+        <div className="grid auto-rows-[minmax(150px,auto)] grid-cols-1 gap-4 lg:grid-cols-12">
+          <section className="rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console lg:col-span-8 lg:row-span-2" style={{ animationDelay: "80ms" }}>
+            <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
+            <div className="scanline absolute left-0 top-0 h-px w-full" />
+            <div className="relative flex min-h-[420px] flex-col justify-between rounded-xl border border-border bg-console/80 p-6 backdrop-blur md:p-8">
+              <div className="flex items-start justify-between gap-4">
+                <span className="rounded-full border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ambient">
+                  Next waypoint
+                </span>
+                <span className="text-sm tabular-nums text-muted-foreground">T-minus 12 days</span>
+              </div>
+
+              <div>
+                <p className="mb-4 text-sm uppercase tracking-[0.25em] text-muted-foreground">Important date</p>
+                <h2 className="max-w-3xl text-5xl font-light leading-none tracking-normal text-balance sm:text-6xl lg:text-7xl">
+                  Anniversary dinner and quiet weekend reset.
+                </h2>
+                <div className="mt-8 grid gap-4 border-t border-border pt-6 sm:grid-cols-3">
+                  <Detail label="Reservation" value="Friday · 19:30" />
+                  <Detail label="Checklist" value="Gift, sitter, taxi" />
+                  <Detail label="Decision" value="Keep Sunday free" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4 lg:row-span-2" style={{ animationDelay: "130ms" }}>
+            <div className="h-full rounded-xl border border-border bg-panel p-6">
+              <div className="mb-6 flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Action matrix</h2>
+                <span className="rounded-md bg-ambient-dim px-2 py-1 text-xs font-medium text-ambient">3 pending</span>
+              </div>
+              <div className="flex flex-col gap-3">
+                {tasks.map((task) => (
+                  <button key={task.title} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover focus:outline-none focus:ring-2 focus:ring-ring">
+                    <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${task.urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm text-panel-foreground">{task.title}</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">{task.meta}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-5" style={{ animationDelay: "180ms" }}>
+            <div className="h-full rounded-xl border border-border bg-panel p-6">
+              <h2 className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
+              <div className="mb-4 flex items-end justify-between gap-4">
+                <p className="text-xl font-light text-panel-foreground">Home upgrades fund</p>
+                <p className="text-2xl font-semibold tabular-nums text-ambient">68%</p>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-background">
+                <div className="h-full w-[68%] rounded-full bg-ambient shadow-glow" />
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {wishes.map((wish) => (
+                  <span key={wish} className="rounded-full border border-border bg-background/40 px-3 py-1.5 text-sm text-muted-foreground">
+                    {wish}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-7" style={{ animationDelay: "220ms" }}>
+            <div className="h-full rounded-xl border border-border bg-panel p-6">
+              <h2 className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
+              <div className="grid gap-3 md:grid-cols-2">
+                {notes.map((note) => (
+                  <article key={note} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
+                    <p className="text-base font-light leading-relaxed text-panel-foreground">“{note}”</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-12" style={{ animationDelay: "260ms" }}>
+            <div className="rounded-xl border border-border bg-panel p-6">
+              <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Calendar radar</h2>
+                <p className="text-sm text-muted-foreground">Dates, deadlines, and reminders you both should see.</p>
+              </div>
+              <div className="grid gap-3 md:grid-cols-3">
+                {dates.map((date) => (
+                  <article key={date.title} className="flex items-center gap-4 rounded-lg border border-border bg-background/35 p-4 transition-colors hover:bg-panel-hover">
+                    <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-ambient/35 bg-ambient-dim text-ambient">
+                      <span className="text-xs font-semibold uppercase tracking-widest">{date.month}</span>
+                      <span className="text-2xl font-semibold tabular-nums">{date.day}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-medium text-panel-foreground">{date.title}</h3>
+                      <p className="truncate text-sm text-muted-foreground">{date.note}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function Status({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
+  return (
+    <div>
+      <p className="text-[0.65rem] font-medium uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className={highlight ? "text-ambient" : "text-foreground"}>{value}</p>
     </div>
   );
 }
 
-function Index() {
-  return <PlaceholderIndex />;
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="mt-1 text-base text-foreground">{value}</p>
+    </div>
+  );
 }
