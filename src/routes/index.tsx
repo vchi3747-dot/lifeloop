@@ -285,8 +285,12 @@ function Index() {
                       <span className="text-2xl font-semibold tabular-nums">{date.day}</span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-lg font-medium text-panel-foreground">{date.title}</h3>
-                      <p className="truncate text-sm text-muted-foreground">{date.note}</p>
+                      <div className="mb-2 grid max-w-36 grid-cols-[1fr_1.2fr] gap-2">
+                        <EditableText value={date.month} onChange={(value: string) => updateDate(date.id, "month", value)} className="text-xs font-semibold uppercase tracking-widest text-muted-foreground" ariaLabel="Edit event month" />
+                        <EditableText value={date.day} onChange={(value: string) => updateDate(date.id, "day", value)} className="text-xs font-semibold uppercase tracking-widest text-muted-foreground" ariaLabel="Edit event day" />
+                      </div>
+                      <EditableText value={date.title} onChange={(value: string) => updateDate(date.id, "title", value)} className="text-lg font-medium text-panel-foreground" ariaLabel="Edit event title" />
+                      <EditableText value={date.note} onChange={(value: string) => updateDate(date.id, "note", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event note" />
                       <ReminderSelect id={date.id} value={reminderLeadTimes[date.id]} onChange={updateReminder} />
                     </div>
                   </article>
