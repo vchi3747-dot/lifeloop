@@ -36,6 +36,15 @@ const notes = [
   "Talk through the school decision after dinner, not in passing.",
 ];
 
+const navItems = [
+  { label: "Overview", href: "#overview" },
+  { label: "Tasks", href: "#tasks" },
+  { label: "Reminders", href: "#reminders" },
+  { label: "Wishlist", href: "#wishlist" },
+  { label: "Vault", href: "#vault" },
+  { label: "Calendar", href: "#calendar" },
+];
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -114,8 +123,22 @@ function Index() {
           </div>
         </header>
 
+        <nav className="rise-in sticky top-3 z-20 rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
+          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="shrink-0 rounded-xl border border-transparent px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring sm:px-4"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </nav>
+
         <div className="grid auto-rows-[minmax(150px,auto)] grid-cols-1 gap-4 lg:grid-cols-12">
-          <section className="rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console lg:col-span-8 lg:row-span-2" style={{ animationDelay: "80ms" }}>
+          <section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console lg:col-span-8 lg:row-span-2" style={{ animationDelay: "80ms" }}>
             <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
             <div className="scanline absolute left-0 top-0 h-px w-full" />
             <div className="relative flex min-h-[420px] flex-col justify-between rounded-xl border border-border bg-console/80 p-6 backdrop-blur md:p-8">
@@ -140,7 +163,7 @@ function Index() {
             </div>
           </section>
 
-          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4 lg:row-span-2" style={{ animationDelay: "130ms" }}>
+          <section id="tasks" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4 lg:row-span-2" style={{ animationDelay: "130ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Action matrix</h2>
@@ -161,7 +184,7 @@ function Index() {
             </div>
           </section>
 
-          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4" style={{ animationDelay: "160ms" }}>
+          <section id="reminders" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4" style={{ animationDelay: "160ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
@@ -181,7 +204,7 @@ function Index() {
             </div>
           </section>
 
-          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-5" style={{ animationDelay: "180ms" }}>
+          <section id="wishlist" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-5" style={{ animationDelay: "180ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <h2 className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
               <div className="mb-4 flex items-end justify-between gap-4">
@@ -201,7 +224,7 @@ function Index() {
             </div>
           </section>
 
-          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-7" style={{ animationDelay: "220ms" }}>
+          <section id="vault" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-7" style={{ animationDelay: "220ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <h2 className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
               <div className="grid gap-3 md:grid-cols-2">
@@ -214,7 +237,7 @@ function Index() {
             </div>
           </section>
 
-          <section className="rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-12" style={{ animationDelay: "260ms" }}>
+          <section id="calendar" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-12" style={{ animationDelay: "260ms" }}>
             <div className="rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Calendar radar</h2>
