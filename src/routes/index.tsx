@@ -113,11 +113,11 @@ function Index() {
   };
 
   const updateTask = (id: string, field: "title" | "owner" | "date" | "details" | "dueInDays", value: string) => {
-    setTasks((current) => current.map((task) => (task.id === id ? { ...task, [field]: value } : task)));
+    setTasks((current) => current.map((task) => (task.id === id ? { ...task, [field]: field === "dueInDays" ? Number(value) || 0 : value } : task)));
   };
 
   const updateDate = (id: string, field: "day" | "month" | "title" | "location" | "note" | "dueInDays", value: string) => {
-    setDates((current) => current.map((date) => (date.id === id ? { ...date, [field]: value } : date)));
+    setDates((current) => current.map((date) => (date.id === id ? { ...date, [field]: field === "dueInDays" ? Number(value) || 0 : value } : date)));
   };
 
   const updateWish = (id: string, field: "title" | "details" | "priority" | "progress", value: string) => {
