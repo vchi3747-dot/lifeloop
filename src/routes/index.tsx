@@ -160,6 +160,14 @@ function Index() {
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid pb-24 md:pb-0">
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+        <NotificationsBar
+          open={notifOpen}
+          onToggle={() => setNotifOpen((v) => !v)}
+          onClose={() => setNotifOpen(false)}
+          messages={partnerMessages}
+          reminders={upcomingReminders}
+          onMarkRead={markMessageRead}
+        />
         <header className="rise-in flex flex-col gap-5 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="mb-3 flex items-center gap-3">
