@@ -87,6 +87,7 @@ function Index() {
   const [wishes, setWishes] = useState(initialWishes);
   const [notes, setNotes] = useState(initialNotes);
   const [partnerMessages, setPartnerMessages] = useState(initialPartnerMessages);
+  const [notifOpen, setNotifOpen] = useState(false);
   const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
   const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
   const upcomingReminders = useMemo(() => {
