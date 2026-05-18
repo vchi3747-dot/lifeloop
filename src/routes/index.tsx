@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays } from "lucide-react";
+import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X } from "lucide-react";
 
 const initialTasks = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Adam", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
@@ -87,6 +87,7 @@ function Index() {
   const [wishes, setWishes] = useState(initialWishes);
   const [notes, setNotes] = useState(initialNotes);
   const [partnerMessages, setPartnerMessages] = useState(initialPartnerMessages);
+  const [notifOpen, setNotifOpen] = useState(false);
   const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
   const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
   const upcomingReminders = useMemo(() => {
@@ -159,6 +160,14 @@ function Index() {
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid pb-24 md:pb-0">
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+        <NotificationsBar
+          open={notifOpen}
+          onToggle={() => setNotifOpen((v) => !v)}
+          onClose={() => setNotifOpen(false)}
+          messages={partnerMessages}
+          reminders={upcomingReminders}
+          onMarkRead={markMessageRead}
+        />
         <header className="rise-in flex flex-col gap-5 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="mb-3 flex items-center gap-3">
@@ -478,6 +487,101 @@ function ReminderSelect({ id, value, onChange }: { id: string; value: number | n
           </button>
         );
       })}
+    </div>
+  );
+}
+
+type ReminderItem = { id: string; type: string; title: string; dueInDays: number; leadTime: number | null };
+type PartnerMessage = { id: string; from: string; preview: string; time: string };
+
+function NotificationsBar({
+  open,
+  onToggle,
+  onClose,
+  messages,
+  reminders,
+  onMarkRead,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  messages: PartnerMessage[];
+  reminders: ReminderItem[];
+  onMarkRead: (id: string) => void;
+}) {
+  const count = messages.length + reminders.length;
+  return (
+    <div className="rise-in sticky top-0 z-30 -mx-4 sm:-mx-6 lg:-mx-8">
+      <div className="border-b border-border bg-console/90 px-4 py-2 backdrop-blur sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3">
+          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-quiet">Notifications</p>
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={open}
+            aria-label="Toggle notifications"
+            className="relative inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            <Bell className="h-4 w-4" />
+            <span className="tabular-nums">{count}</span>
+            {count > 0 && (
+              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-ambient shadow-glow" />
+            )}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <div className="border-b border-border bg-console/95 px-4 py-4 shadow-console backdrop-blur sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-7xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Inbox</h2>
+              <button type="button" onClick={onClose} aria-label="Close notifications" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Unseen from partner</p>
+              {messages.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No new messages.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {messages.map((m) => (
+                    <li key={m.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{m.from} · {m.time}</p>
+                        <p className="mt-1 text-sm text-foreground">{m.preview}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onMarkRead(m.id)}
+                        className="shrink-0 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+                      >
+                        Mark read
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Reminders due</p>
+              {reminders.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nothing inside your lead windows.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {reminders.map((r) => (
+                    <li key={r.id} className="rounded-lg border border-border bg-background/35 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{r.type}</p>
+                      <p className="mt-1 text-sm text-foreground">{r.title}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{r.dueInDays === 0 ? "Due today" : `Due in ${r.dueInDays} days`}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
