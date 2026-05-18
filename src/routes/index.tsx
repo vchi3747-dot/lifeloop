@@ -53,11 +53,40 @@ const initialNotes = [
   { id: "school-decision", title: "School decision", detail: "Talk through the school decision after dinner, not in passing." },
 ];
 
+const initialExpenses = [
+  { id: "exp-rent", category: "Rent", amount: 1800, paidBy: "Adam", note: "Apartment lease" },
+  { id: "exp-grocery", category: "Groceries", amount: 420, paidBy: "Sarah", note: "Weekly shop" },
+  { id: "exp-utilities", category: "Utilities", amount: 180, paidBy: "Both", note: "Power + internet" },
+];
+
+const initialBills = [
+  { id: "bill-rent", title: "Rent", amount: 1800, sarahShare: 50, adamShare: 50, dueDay: "1st" },
+  { id: "bill-internet", title: "Internet", amount: 60, sarahShare: 50, adamShare: 50, dueDay: "5th" },
+  { id: "bill-streaming", title: "Streaming bundle", amount: 35, sarahShare: 60, adamShare: 40, dueDay: "12th" },
+];
+
+const initialBudgets = [
+  { id: "bud-food", category: "Food & dining", planned: 700, spent: 480 },
+  { id: "bud-travel", category: "Travel", planned: 400, spent: 120 },
+  { id: "bud-home", category: "Home", planned: 300, spent: 215 },
+];
+
+const initialEmergency = [
+  { id: "em-sarah", holder: "Sarah", amount: 4200, target: 6000, note: "High-yield savings" },
+  { id: "em-adam", holder: "Adam", amount: 3650, target: 6000, note: "Money market account" },
+];
+
+const initialEmis = [
+  { id: "emi-car", title: "Car loan", monthly: 320, remaining: 18, nextDue: "20 Nov", owner: "Adam" },
+  { id: "emi-laptop", title: "Laptop EMI", monthly: 95, remaining: 6, nextDue: "08 Nov", owner: "Sarah" },
+];
+
 const navItems = [
   { label: "Overview", href: "#overview", icon: LayoutDashboard },
   { label: "Tasks", href: "#tasks", icon: ListChecks },
   { label: "Reminders", href: "#reminders", icon: BellRing },
   { label: "Wishlist", href: "#wishlist", icon: Heart },
+  { label: "Money", href: "#money", icon: Wallet },
   { label: "Vault", href: "#vault", icon: NotebookPen },
   { label: "Calendar", href: "#calendar", icon: CalendarDays },
 ];
