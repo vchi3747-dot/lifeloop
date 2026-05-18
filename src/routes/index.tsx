@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays } from "lucide-react";
 
 const initialTasks = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Adam", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
@@ -50,12 +51,12 @@ const initialNotes = [
 ];
 
 const navItems = [
-  { label: "Overview", href: "#overview" },
-  { label: "Tasks", href: "#tasks" },
-  { label: "Reminders", href: "#reminders" },
-  { label: "Wishlist", href: "#wishlist" },
-  { label: "Vault", href: "#vault" },
-  { label: "Calendar", href: "#calendar" },
+  { label: "Overview", href: "#overview", icon: LayoutDashboard },
+  { label: "Tasks", href: "#tasks", icon: ListChecks },
+  { label: "Reminders", href: "#reminders", icon: BellRing },
+  { label: "Wishlist", href: "#wishlist", icon: Heart },
+  { label: "Vault", href: "#vault", icon: NotebookPen },
+  { label: "Calendar", href: "#calendar", icon: CalendarDays },
 ];
 
 export const Route = createFileRoute("/")({
@@ -151,7 +152,7 @@ function Index() {
   };
 
   return (
-    <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid">
+    <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid pb-24 md:pb-0">
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         <header className="rise-in flex flex-col gap-5 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
           <div>
@@ -170,7 +171,7 @@ function Index() {
           </div>
         </header>
 
-        <nav className="rise-in sticky top-3 z-20 rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
+        <nav className="rise-in sticky top-3 z-20 hidden rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur md:block" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {navItems.map((item) => (
               <a
@@ -344,6 +345,28 @@ function Index() {
           </section>
         </div>
       </section>
+
+      <nav
+        aria-label="Bottom navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-console/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-console backdrop-blur md:hidden"
+      >
+        <ul className="mx-auto flex max-w-md items-stretch justify-between gap-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li key={item.href} className="flex-1">
+                <a
+                  href={item.href}
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <Icon className="h-5 w-5" aria-hidden />
+                  <span>{item.label}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </main>
   );
 }
