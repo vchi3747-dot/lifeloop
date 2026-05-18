@@ -345,6 +345,28 @@ function Index() {
           </section>
         </div>
       </section>
+
+      <nav
+        aria-label="Bottom navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-console/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-console backdrop-blur md:hidden"
+      >
+        <ul className="mx-auto flex max-w-md items-stretch justify-between gap-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li key={item.href} className="flex-1">
+                <a
+                  href={item.href}
+                  className="flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <Icon className="h-5 w-5" aria-hidden />
+                  <span>{item.label}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
     </main>
   );
 }
