@@ -411,6 +411,153 @@ function Index() {
             </div>
           </section>
 
+          <section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-12" style={{ animationDelay: "200ms" }}>
+            <div className="h-full rounded-xl border border-border bg-panel p-6">
+              <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Money manager</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">Monthly outflow <span className="text-ambient tabular-nums">${monthlyTotal}</span> · Emergency reserve <span className="text-ambient tabular-nums">${emergencyTotal}</span></p>
+                </div>
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                {/* Monthly expenditure */}
+                <div className="rounded-xl border border-border bg-background/30 p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Monthly expenditure</h3>
+                    <button type="button" onClick={addExpense} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
+                  </div>
+                  <div className="space-y-2">
+                    {expenses.map((e) => (
+                      <div key={e.id} className="grid grid-cols-[1.2fr_0.8fr_0.8fr_auto] gap-2 rounded-lg border border-border bg-background/35 p-2">
+                        <EditableText value={e.category} onChange={(v) => updateExpense(e.id, "category", v)} className="text-sm text-panel-foreground" ariaLabel="Edit expense category" />
+                        <EditableText value={String(e.amount)} onChange={(v) => updateExpense(e.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Edit expense amount" />
+                        <EditableText value={e.paidBy} onChange={(v) => updateExpense(e.id, "paidBy", v)} className="text-xs text-muted-foreground" ariaLabel="Edit paid by" />
+                        <DeleteButton onClick={() => deleteExpense(e.id)} label="Delete expense" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Bill split */}
+                <div className="rounded-xl border border-border bg-background/30 p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Bill split</h3>
+                    <button type="button" onClick={addBill} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
+                  </div>
+                  <div className="space-y-2">
+                    {bills.map((b) => (
+                      <div key={b.id} className="rounded-lg border border-border bg-background/35 p-2">
+                        <div className="grid grid-cols-[1.2fr_0.7fr_0.6fr_auto] gap-2">
+                          <EditableText value={b.title} onChange={(v) => updateBill(b.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="Edit bill title" />
+                          <EditableText value={String(b.amount)} onChange={(v) => updateBill(b.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Edit bill amount" />
+                          <EditableText value={b.dueDay} onChange={(v) => updateBill(b.id, "dueDay", v)} className="text-xs text-muted-foreground" ariaLabel="Edit due day" />
+                          <DeleteButton onClick={() => deleteBill(b.id)} label="Delete bill" />
+                        </div>
+                        <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                          <label className="flex items-center gap-1">Sarah %
+                            <EditableText value={String(b.sarahShare)} onChange={(v) => updateBill(b.id, "sarahShare", v)} className="text-xs tabular-nums" ariaLabel="Sarah share" />
+                          </label>
+                          <label className="flex items-center gap-1">Adam %
+                            <EditableText value={String(b.adamShare)} onChange={(v) => updateBill(b.id, "adamShare", v)} className="text-xs tabular-nums" ariaLabel="Adam share" />
+                          </label>
+                        </div>
+                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">Sarah ${((b.amount * b.sarahShare) / 100).toFixed(2)} · Adam ${((b.amount * b.adamShare) / 100).toFixed(2)}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Budget planner */}
+                <div className="rounded-xl border border-border bg-background/30 p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Budget planner</h3>
+                    <button type="button" onClick={addBudget} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
+                  </div>
+                  <div className="space-y-2">
+                    {budgets.map((b) => {
+                      const pct = b.planned > 0 ? Math.min(100, Math.round((b.spent / b.planned) * 100)) : 0;
+                      const over = b.spent > b.planned;
+                      return (
+                        <div key={b.id} className="rounded-lg border border-border bg-background/35 p-2">
+                          <div className="grid grid-cols-[1.2fr_0.7fr_0.7fr_auto] gap-2">
+                            <EditableText value={b.category} onChange={(v) => updateBudget(b.id, "category", v)} className="text-sm text-panel-foreground" ariaLabel="Edit budget category" />
+                            <EditableText value={String(b.planned)} onChange={(v) => updateBudget(b.id, "planned", v)} className="text-sm tabular-nums" ariaLabel="Planned" />
+                            <EditableText value={String(b.spent)} onChange={(v) => updateBudget(b.id, "spent", v)} className={`text-sm tabular-nums ${over ? "text-destructive" : "text-ambient"}`} ariaLabel="Spent" />
+                            <DeleteButton onClick={() => deleteBudget(b.id)} label="Delete budget" />
+                          </div>
+                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
+                            <div className={`h-full ${over ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${pct}%` }} />
+                          </div>
+                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{pct}% used · ${Math.max(0, b.planned - b.spent)} left</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Emergency funds */}
+                <div className="rounded-xl border border-border bg-background/30 p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Emergency funds</h3>
+                    <button type="button" onClick={addEmergency} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
+                  </div>
+                  <div className="space-y-2">
+                    {emergency.map((e) => {
+                      const pct = e.target > 0 ? Math.min(100, Math.round((e.amount / e.target) * 100)) : 0;
+                      return (
+                        <div key={e.id} className="rounded-lg border border-border bg-background/35 p-2">
+                          <div className="grid grid-cols-[1fr_0.8fr_0.8fr_auto] gap-2">
+                            <EditableText value={e.holder} onChange={(v) => updateEmergency(e.id, "holder", v)} className="text-sm text-panel-foreground" ariaLabel="Holder" />
+                            <EditableText value={String(e.amount)} onChange={(v) => updateEmergency(e.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Amount" />
+                            <EditableText value={String(e.target)} onChange={(v) => updateEmergency(e.id, "target", v)} className="text-sm tabular-nums text-muted-foreground" ariaLabel="Target" />
+                            <DeleteButton onClick={() => deleteEmergency(e.id)} label="Delete emergency fund" />
+                          </div>
+                          <EditableText value={e.note} onChange={(v) => updateEmergency(e.id, "note", v)} className="mt-1 text-xs text-muted-foreground" ariaLabel="Note" />
+                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
+                            <div className="h-full bg-ambient shadow-glow" style={{ width: `${pct}%` }} />
+                          </div>
+                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{pct}% of target</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* EMI tracker */}
+                <div className="rounded-xl border border-border bg-background/30 p-4 lg:col-span-2">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">EMI tracker</h3>
+                    <button type="button" onClick={addEmi} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
+                  </div>
+                  <div className="grid gap-2 md:grid-cols-2">
+                    {emis.map((e) => (
+                      <div key={e.id} className="rounded-lg border border-border bg-background/35 p-2">
+                        <div className="grid grid-cols-[1.2fr_0.7fr_auto] gap-2">
+                          <EditableText value={e.title} onChange={(v) => updateEmi(e.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="EMI title" />
+                          <EditableText value={String(e.monthly)} onChange={(v) => updateEmi(e.id, "monthly", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Monthly amount" />
+                          <DeleteButton onClick={() => deleteEmi(e.id)} label="Delete EMI" />
+                        </div>
+                        <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
+                          <label className="flex flex-col">Owner
+                            <EditableText value={e.owner} onChange={(v) => updateEmi(e.id, "owner", v)} className="text-xs" ariaLabel="EMI owner" />
+                          </label>
+                          <label className="flex flex-col">Months left
+                            <EditableText value={String(e.remaining)} onChange={(v) => updateEmi(e.id, "remaining", v)} className="text-xs tabular-nums" ariaLabel="Months remaining" />
+                          </label>
+                          <label className="flex flex-col">Next due
+                            <EditableText value={e.nextDue} onChange={(v) => updateEmi(e.id, "nextDue", v)} className="text-xs" ariaLabel="Next due" />
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+
           <section id="vault" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-7" style={{ animationDelay: "220ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
