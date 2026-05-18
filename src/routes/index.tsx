@@ -160,23 +160,31 @@ function Index() {
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid pb-24 md:pb-0">
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
-        <NotificationsBar
-          open={notifOpen}
-          onToggle={() => setNotifOpen((v) => !v)}
-          onClose={() => setNotifOpen(false)}
-          messages={partnerMessages}
-          reminders={upcomingReminders}
-          onMarkRead={markMessageRead}
-        />
         <header className="rise-in flex flex-col gap-5 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="mb-3 flex items-center gap-3">
               <span className="h-2.5 w-2.5 rounded-full bg-ambient shadow-glow" />
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-quiet">Private protocol active</p>
             </div>
-            <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
-              Sarah & Adam
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
+                Sarah & Adam
+              </h1>
+              <button
+                type="button"
+                onClick={() => setNotifOpen((v) => !v)}
+                aria-expanded={notifOpen}
+                aria-label="Toggle notifications"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-console/70 text-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <Bell className="h-5 w-5" />
+                {(partnerMessages.length + upcomingReminders.length) > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ambient px-1 text-[0.65rem] font-semibold text-background shadow-glow">
+                    {partnerMessages.length + upcomingReminders.length}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-3 gap-3 text-right text-sm text-muted-foreground sm:gap-8">
             <Status label="Sync" value="Secure" highlight />
@@ -184,6 +192,15 @@ function Index() {
             <Status label="Focus" value="Us" />
           </div>
         </header>
+
+        {notifOpen && (
+          <NotificationsPanel
+            onClose={() => setNotifOpen(false)}
+            messages={partnerMessages}
+            reminders={upcomingReminders}
+            onMarkRead={markMessageRead}
+          />
+        )}
 
         <nav className="rise-in sticky top-3 z-20 hidden rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur md:block" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
