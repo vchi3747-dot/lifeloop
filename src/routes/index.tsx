@@ -16,13 +16,16 @@ const initialDates = [
 ];
 
 const initialOverview = {
-  countdown: "T-minus 12 days",
-  label: "Important date",
-  headline: "Anniversary dinner and quiet weekend reset.",
-  reservation: "Friday · 19:30",
-  checklist: "Gift, sitter, taxi",
-  decision: "Keep Sunday free",
+  today: "Today · Thursday, 14 Nov",
+  todayFocus: "Anniversary dinner tonight at 19:30.",
+  specialDay: "5th anniversary",
+  specialDayNote: "Five years since the first dinner at the lake.",
 };
+
+const initialPartnerMessages = [
+  { id: "msg-1", from: "Sarah", preview: "Booked the taxi for 19:00 — wear the navy shirt? 💙", time: "08:42" },
+  { id: "msg-2", from: "Sarah", preview: "Mum says happy anniversary, she'll call tomorrow.", time: "09:15" },
+];
 
 const reminderOptions = [
   { label: "Off", days: null },
