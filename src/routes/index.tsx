@@ -51,12 +51,12 @@ const initialNotes = [
 ];
 
 const navItems = [
-  { label: "Overview", href: "#overview" },
-  { label: "Tasks", href: "#tasks" },
-  { label: "Reminders", href: "#reminders" },
-  { label: "Wishlist", href: "#wishlist" },
-  { label: "Vault", href: "#vault" },
-  { label: "Calendar", href: "#calendar" },
+  { label: "Overview", href: "#overview", icon: LayoutDashboard },
+  { label: "Tasks", href: "#tasks", icon: ListChecks },
+  { label: "Reminders", href: "#reminders", icon: BellRing },
+  { label: "Wishlist", href: "#wishlist", icon: Heart },
+  { label: "Vault", href: "#vault", icon: NotebookPen },
+  { label: "Calendar", href: "#calendar", icon: CalendarDays },
 ];
 
 export const Route = createFileRoute("/")({
