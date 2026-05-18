@@ -173,6 +173,40 @@ function Index() {
   const addNote = () => setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]);
   const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
+  const [expenses, setExpenses] = useState(initialExpenses);
+  const [bills, setBills] = useState(initialBills);
+  const [budgets, setBudgets] = useState(initialBudgets);
+  const [emergency, setEmergency] = useState(initialEmergency);
+  const [emis, setEmis] = useState(initialEmis);
+
+  const updateExpense = (id: string, field: "category" | "amount" | "paidBy" | "note", value: string) =>
+    setExpenses((c) => c.map((e) => (e.id === id ? { ...e, [field]: field === "amount" ? Number(value) || 0 : value } : e)));
+  const addExpense = () => setExpenses((c) => [...c, { id: `exp-${Date.now()}`, category: "New expense", amount: 0, paidBy: "Both", note: "" }]);
+  const deleteExpense = (id: string) => setExpenses((c) => c.filter((e) => e.id !== id));
+
+  const updateBill = (id: string, field: "title" | "amount" | "sarahShare" | "adamShare" | "dueDay", value: string) =>
+    setBills((c) => c.map((b) => (b.id === id ? { ...b, [field]: field === "amount" || field === "sarahShare" || field === "adamShare" ? Number(value) || 0 : value } : b)));
+  const addBill = () => setBills((c) => [...c, { id: `bill-${Date.now()}`, title: "New bill", amount: 0, sarahShare: 50, adamShare: 50, dueDay: "1st" }]);
+  const deleteBill = (id: string) => setBills((c) => c.filter((b) => b.id !== id));
+
+  const updateBudget = (id: string, field: "category" | "planned" | "spent", value: string) =>
+    setBudgets((c) => c.map((b) => (b.id === id ? { ...b, [field]: field === "category" ? value : Number(value) || 0 } : b)));
+  const addBudget = () => setBudgets((c) => [...c, { id: `bud-${Date.now()}`, category: "New category", planned: 0, spent: 0 }]);
+  const deleteBudget = (id: string) => setBudgets((c) => c.filter((b) => b.id !== id));
+
+  const updateEmergency = (id: string, field: "holder" | "amount" | "target" | "note", value: string) =>
+    setEmergency((c) => c.map((e) => (e.id === id ? { ...e, [field]: field === "amount" || field === "target" ? Number(value) || 0 : value } : e)));
+  const addEmergency = () => setEmergency((c) => [...c, { id: `em-${Date.now()}`, holder: "New", amount: 0, target: 1000, note: "" }]);
+  const deleteEmergency = (id: string) => setEmergency((c) => c.filter((e) => e.id !== id));
+
+  const updateEmi = (id: string, field: "title" | "monthly" | "remaining" | "nextDue" | "owner", value: string) =>
+    setEmis((c) => c.map((e) => (e.id === id ? { ...e, [field]: field === "monthly" || field === "remaining" ? Number(value) || 0 : value } : e)));
+  const addEmi = () => setEmis((c) => [...c, { id: `emi-${Date.now()}`, title: "New EMI", monthly: 0, remaining: 12, nextDue: "Set date", owner: "Both" }]);
+  const deleteEmi = (id: string) => setEmis((c) => c.filter((e) => e.id !== id));
+
+  const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
+  const emergencyTotal = emergency.reduce((s, e) => s + e.amount, 0);
+
   const showReminders = () => {
     if (upcomingReminders.length === 0) {
       toast("No reminders due", { description: "Everything is outside your configured lead times." });
