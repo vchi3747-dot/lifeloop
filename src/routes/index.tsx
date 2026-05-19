@@ -493,14 +493,15 @@ function Index() {
                           <DeleteButton onClick={() => deleteBill(b.id)} label="Delete bill" />
                         </div>
                         <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-                          <label className="flex items-center gap-1">Sarah %
-                            <EditableText value={String(b.sarahShare)} onChange={(v) => updateBill(b.id, "sarahShare", v)} className="text-xs tabular-nums" ariaLabel="Sarah share" />
+                          <label className="flex items-center gap-1">{myName} %
+                            <EditableText value={String(b.sarahShare)} onChange={(v) => updateBill(b.id, "sarahShare", v)} className="text-xs tabular-nums" ariaLabel={`${myName} share`} />
                           </label>
-                          <label className="flex items-center gap-1">Adam %
-                            <EditableText value={String(b.adamShare)} onChange={(v) => updateBill(b.id, "adamShare", v)} className="text-xs tabular-nums" ariaLabel="Adam share" />
+                          <label className="flex items-center gap-1">{partnerName} %
+                            <EditableText value={String(b.adamShare)} onChange={(v) => updateBill(b.id, "adamShare", v)} className="text-xs tabular-nums" ariaLabel={`${partnerName} share`} />
                           </label>
                         </div>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">Sarah {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} · Adam {cur}{((b.amount * b.adamShare) / 100).toFixed(2)}</p>
+                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} · {partnerName} {cur}{((b.amount * b.adamShare) / 100).toFixed(2)}</p>
+
                       </div>
                     ))}
                   </div>
