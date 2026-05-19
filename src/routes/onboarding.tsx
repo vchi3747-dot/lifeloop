@@ -68,9 +68,14 @@ function OnboardingPage() {
             />
           )}
           {step === "couple" && (
-            <CoupleStep me={data!} onDone={() => refetch()} onBack={() => { setSkipCouple(false); setEditProfile(true); }} onSkip={() => setSkipCouple(true)} />
+            <CoupleStep
+              me={data!}
+              onDone={() => { setViewCouple(false); setSkipCouple(false); refetch(); }}
+              onBack={() => { setViewCouple(false); setSkipCouple(false); setEditProfile(true); }}
+              onSkip={() => { setViewCouple(false); setSkipCouple(true); }}
+            />
           )}
-          {step === "lock" && <LockStep onDone={(p) => { setPin(p); navigate({ to: "/" }); }} onBack={() => setSkipCouple(false)} />}
+          {step === "lock" && <LockStep onDone={(p) => { setPin(p); navigate({ to: "/" }); }} onBack={() => setViewCouple(true)} />}
         </div>
       </main>
     </div>
