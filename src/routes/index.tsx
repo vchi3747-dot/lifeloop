@@ -311,11 +311,15 @@ function Index() {
                 className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-console/70 text-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <Bell className="h-5 w-5" />
-                {(partnerMessages.length + upcomingReminders.length) > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ambient px-1 text-[0.65rem] font-semibold text-background shadow-glow">
-                    {partnerMessages.length + upcomingReminders.length}
-                  </span>
-                )}
+                {(() => {
+                  const partnerNotifs = notifications.filter((n) => n.actor !== myName).length;
+                  const total = partnerMessages.length + upcomingReminders.length + partnerNotifs;
+                  return total > 0 ? (
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ambient px-1 text-[0.65rem] font-semibold text-background shadow-glow animate-pulse">
+                      {total}
+                    </span>
+                  ) : null;
+                })()}
               </button>
               <Link
                 to="/settings"
@@ -339,6 +343,8 @@ function Index() {
             messages={partnerMessages}
             reminders={upcomingReminders}
             onMarkRead={markMessageRead}
+            notifications={notifications}
+            myName={myName}
           />
         )}
 
@@ -974,12 +980,18 @@ function NotificationsPanel({
   messages,
   reminders,
   onMarkRead,
+  notifications,
+  myName,
 }: {
   onClose: () => void;
   messages: PartnerMessage[];
   reminders: ReminderItem[];
   onMarkRead: (id: string) => void;
+  notifications: Notif[];
+  myName: string;
 }) {
+  const partnerUpdates = notifications.filter((n) => n.actor !== myName);
+  const yourActivity = notifications.filter((n) => n.actor === myName).slice(0, 5);
   return (
     <div className="rise-in rounded-2xl border border-border bg-console/95 p-4 shadow-console backdrop-blur sm:p-5">
       <div className="mb-3 flex items-center justify-between">
