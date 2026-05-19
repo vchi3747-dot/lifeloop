@@ -1,14 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon } from "lucide-react";
-import { useCurrencySymbol } from "@/lib/app-store";
+import { useApp, useCurrencySymbol } from "@/lib/app-store";
+import { getMe } from "@/lib/couple.functions";
 
 const initialTasks = [
-  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Adam", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
+  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
   { id: "home-insurance", title: "Renew home insurance", owner: "Both", date: "Friday", details: "Compare renewal quote with last year and approve the annual payment.", urgent: false, dueInDays: 4 },
-  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "Sarah", date: "Next week", details: "Shortlist two meaningful options and order before shipping cut-off.", urgent: false, dueInDays: 9 },
+  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", date: "Next week", details: "Shortlist two meaningful options and order before shipping cut-off.", urgent: false, dueInDays: 9 },
 ];
+
 
 const initialDates = [
   { id: "lake-weekend", day: "12", month: "Nov", title: "Lake weekend", location: "North cabin", note: "Cabin, groceries, playlist", dueInDays: 7 },
