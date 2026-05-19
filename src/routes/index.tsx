@@ -437,15 +437,18 @@ function Index() {
                 <button type="button" onClick={() => setTaskDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
               </div>
               <div className="flex flex-col gap-3">
-                {sortedTasks.map((task) => {
+                {sortedTasks.filter((t) => !t.done).map((task) => {
                   const d = daysUntil(task.dueDate);
                   const urgent = d !== null && d <= 1;
                   return (
-                    <div key={task.id} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
-                      <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
+                    <div key={task.id} className="group flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
+                      <Checkbox checked={task.done} onCheckedChange={() => toggleTaskDone(task.id)} className="mt-1" aria-label="Mark task done" />
                       <div className="min-w-0 flex-1">
-                        <p className="block text-sm text-panel-foreground">{task.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{task.owner}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="block text-sm text-panel-foreground">{task.title}</p>
+                          <PriorityBadge p={task.priority} />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner} · Added by {task.addedBy}</p>
                         {task.details && <p className="mt-2 text-xs text-muted-foreground">{task.details}</p>}
                         {task.dueDate ? (
                           <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
@@ -456,12 +459,27 @@ function Index() {
                         )}
                         <ReminderSelect id={task.id} value={reminderLeadTimes[task.id] ?? null} onChange={updateReminder} />
                       </div>
-                      <DeleteButton onClick={() => deleteTask(task.id)} label="Delete task" />
+                      <DeleteButton onConfirm={() => deleteTask(task.id)} label="Delete task" itemName={task.title} />
                     </div>
                   );
                 })}
-                {tasks.length === 0 && <p className="text-sm text-muted-foreground">No tasks yet. Tap Add to create one.</p>}
+                {sortedTasks.filter((t) => !t.done).length === 0 && <p className="text-sm text-muted-foreground">No open tasks. Tap Add to create one.</p>}
               </div>
+
+              {tasks.some((t) => t.done) && (
+                <div className="mt-6 border-t border-border pt-4">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed tasks</h3>
+                  <div className="flex flex-col gap-2">
+                    {tasks.filter((t) => t.done).map((task) => (
+                      <div key={task.id} className="flex items-center gap-3 rounded-lg p-2">
+                        <Checkbox checked onCheckedChange={() => toggleTaskDone(task.id)} aria-label="Reopen task" />
+                        <p className="flex-1 text-sm text-muted-foreground line-through">{task.title}</p>
+                        <DeleteButton onConfirm={() => deleteTask(task.id)} label="Delete task" itemName={task.title} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>)}
 
@@ -470,19 +488,55 @@ function Index() {
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
-                <button onClick={showReminders} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
-                  Check now
-                </button>
+                <div className="flex gap-2">
+                  <button onClick={showReminders} className="rounded-md border border-border bg-background/35 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring">Check now</button>
+                  <button type="button" onClick={() => setReminderDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
+                </div>
               </div>
               <div className="space-y-3">
+                {reminders.filter((r) => !r.done).map((r) => {
+                  const d = daysUntil(r.dueDate);
+                  const urgent = d !== null && d <= (r.leadDays ?? 0);
+                  return (
+                    <div key={r.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
+                      <Checkbox checked={r.done} onCheckedChange={() => toggleReminderDone(r.id)} className="mt-1" aria-label="Mark reminder done" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-panel-foreground">{r.title}</p>
+                        <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
+                          Due {format(new Date(r.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`} · alert {r.leadDays}d before
+                        </p>
+                        <p className="mt-1 text-[0.7rem] text-muted-foreground">Added by {r.addedBy}</p>
+                      </div>
+                      <DeleteButton onConfirm={() => deleteReminder(r.id)} label="Delete reminder" itemName={r.title} />
+                    </div>
+                  );
+                })}
+                {reminders.filter((r) => !r.done).length === 0 && upcomingReminders.length === 0 && (
+                  <p className="text-sm text-muted-foreground">No reminders yet. Tap Add to create one.</p>
+                )}
                 {upcomingReminders.slice(0, 3).map((item) => (
-                  <article key={item.id} className="rounded-lg border border-border bg-background/35 p-3">
+                  <article key={`auto-${item.id}`} className="rounded-lg border border-border bg-background/20 p-3">
+                    <p className="text-xs uppercase tracking-widest text-muted-foreground">From {item.type.toLowerCase()}</p>
                     <p className="text-sm text-panel-foreground">{item.title}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`} · {item.leadTime}-day alert</p>
                   </article>
                 ))}
-                {upcomingReminders.length === 0 && <p className="text-sm text-muted-foreground">No reminders inside the active lead windows.</p>}
               </div>
+
+              {reminders.some((r) => r.done) && (
+                <div className="mt-6 border-t border-border pt-4">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed reminders</h3>
+                  <div className="flex flex-col gap-2">
+                    {reminders.filter((r) => r.done).map((r) => (
+                      <div key={r.id} className="flex items-center gap-3 rounded-lg p-2">
+                        <Checkbox checked onCheckedChange={() => toggleReminderDone(r.id)} aria-label="Reopen reminder" />
+                        <p className="flex-1 text-sm text-muted-foreground line-through">{r.title}</p>
+                        <DeleteButton onConfirm={() => deleteReminder(r.id)} label="Delete reminder" itemName={r.title} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>)}
 
@@ -494,7 +548,7 @@ function Index() {
                 <button type="button" onClick={() => setWishDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
               </div>
               <div className="mt-1 grid gap-3">
-                {wishes.map((wish) => {
+                {wishes.filter((w) => !w.done).map((wish) => {
                   const d = daysUntil(wish.dueDate);
                   const pct = wish.isProduct && !wish.financesArranged && wish.price > 0
                     ? Math.min(100, Math.round((wish.saved / wish.price) * 100))
@@ -502,12 +556,14 @@ function Index() {
                   return (
                     <article key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
                       <div className="flex items-start gap-3">
+                        <Checkbox checked={wish.done} onCheckedChange={() => toggleWishDone(wish.id)} className="mt-1" aria-label="Mark wish fulfilled" />
                         <div className="min-w-0 flex-1 space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-sm text-panel-foreground">{wish.title}</p>
-                            <span className="rounded-full border border-border px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{wish.priority}</span>
+                            <PriorityBadge p={wish.priority} />
                           </div>
                           {wish.details && <p className="text-xs text-muted-foreground">{wish.details}</p>}
+                          <p className="text-[0.7rem] text-muted-foreground">Added by {wish.addedBy}</p>
                           {wish.dueDate && (
                             <p className="text-xs text-muted-foreground tabular-nums">
                               Due {format(new Date(wish.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`}
@@ -537,15 +593,33 @@ function Index() {
                             </div>
                           )}
                         </div>
-                        <DeleteButton onClick={() => deleteWish(wish.id)} label="Delete wishlist item" />
+                        <DeleteButton onConfirm={() => deleteWish(wish.id)} label="Delete wishlist item" itemName={wish.title} />
                       </div>
                     </article>
                   );
                 })}
-                {wishes.length === 0 && <p className="text-sm text-muted-foreground">No wishes yet. Tap Add to create one.</p>}
+                {wishes.filter((w) => !w.done).length === 0 && <p className="text-sm text-muted-foreground">No active wishes. Tap Add to create one.</p>}
               </div>
+
+              {wishes.some((w) => w.done) && (
+                <div className="mt-6 border-t border-border pt-4">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Fulfilled wishes</h3>
+                  <div className="flex flex-col gap-2">
+                    {wishes.filter((w) => w.done).map((w) => (
+                      <div key={w.id} className="flex items-center gap-3 rounded-lg p-2">
+                        <Checkbox checked onCheckedChange={() => toggleWishDone(w.id)} aria-label="Reopen wish" />
+                        <p className="flex-1 text-sm text-muted-foreground line-through">{w.title}</p>
+                        <DeleteButton onConfirm={() => deleteWish(w.id)} label="Delete wishlist item" itemName={w.title} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>)}
+
+
+
 
 
           {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
