@@ -921,15 +921,6 @@ function Index() {
             );
           })}
 
-          <li className="flex-1">
-            <Link
-              to="/settings"
-              className="flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              <SettingsIcon className="h-5 w-5" aria-hidden />
-              <span>Settings</span>
-            </Link>
-          </li>
         </ul>
       </nav>
       <AddTaskDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} onAdd={addTask} myName={myName} partnerName={partnerName} />
