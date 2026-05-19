@@ -464,7 +464,6 @@ function Index() {
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
                 <div className="flex gap-2">
-                  <button onClick={showReminders} className="rounded-md border border-border bg-background/35 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring">Check now</button>
                   <button type="button" onClick={() => setReminderDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
                 </div>
               </div>
@@ -480,22 +479,15 @@ function Index() {
                         <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
                           Due {format(new Date(r.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`} · alert {r.leadDays}d before
                         </p>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground">Added by {r.addedBy}</p>
+                        <p className="mt-2 text-right text-[0.7rem] text-muted-foreground">Added by {r.addedBy}</p>
                       </div>
                       <DeleteButton onConfirm={() => deleteReminder(r.id)} label="Delete reminder" itemName={r.title} />
                     </div>
                   );
                 })}
-                {reminders.filter((r) => !r.done).length === 0 && upcomingReminders.length === 0 && (
+                {reminders.filter((r) => !r.done).length === 0 && (
                   <p className="text-sm text-muted-foreground">No reminders yet. Tap Add to create one.</p>
                 )}
-                {upcomingReminders.slice(0, 3).map((item) => (
-                  <article key={`auto-${item.id}`} className="rounded-lg border border-border bg-background/20 p-3">
-                    <p className="text-xs uppercase tracking-widest text-muted-foreground">From {item.type.toLowerCase()}</p>
-                    <p className="text-sm text-panel-foreground">{item.title}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`} · {item.leadTime}-day alert</p>
-                  </article>
-                ))}
               </div>
 
               {reminders.some((r) => r.done) && (
@@ -503,11 +495,16 @@ function Index() {
                   <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed reminders</h3>
                   <div className="flex flex-col gap-2">
                     {reminders.filter((r) => r.done).map((r) => (
-                      <div key={r.id} className="flex items-center gap-3 rounded-lg p-2">
-                        <Checkbox checked onCheckedChange={() => toggleReminderDone(r.id)} aria-label="Reopen reminder" />
-                        <p className="flex-1 text-sm text-muted-foreground line-through">{r.title}</p>
-                        <DeleteButton onConfirm={() => deleteReminder(r.id)} label="Delete reminder" itemName={r.title} />
-                      </div>
+                      <CompletedRow
+                        key={r.id}
+                        title={r.title}
+                        addedBy={r.addedBy}
+                        onToggle={() => toggleReminderDone(r.id)}
+                        onDelete={() => deleteReminder(r.id)}
+                        deleteLabel="Delete reminder"
+                      >
+                        <p className="text-xs text-muted-foreground">Was due {format(new Date(r.dueDate), "PPP")} · alert {r.leadDays}d before</p>
+                      </CompletedRow>
                     ))}
                   </div>
                 </div>
