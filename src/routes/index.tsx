@@ -535,7 +535,6 @@ function Index() {
                             <PriorityBadge p={wish.priority} />
                           </div>
                           {wish.details && <p className="text-xs text-muted-foreground">{wish.details}</p>}
-                          <p className="text-[0.7rem] text-muted-foreground">Added by {wish.addedBy}</p>
                           {wish.dueDate && (
                             <p className="text-xs text-muted-foreground tabular-nums">
                               Due {format(new Date(wish.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`}
@@ -564,6 +563,7 @@ function Index() {
                               )}
                             </div>
                           )}
+                          <p className="pt-1 text-right text-[0.7rem] text-muted-foreground">Added by {wish.addedBy}</p>
                         </div>
                         <DeleteButton onConfirm={() => deleteWish(wish.id)} label="Delete wishlist item" itemName={wish.title} />
                       </div>
@@ -578,11 +578,18 @@ function Index() {
                   <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Fulfilled wishes</h3>
                   <div className="flex flex-col gap-2">
                     {wishes.filter((w) => w.done).map((w) => (
-                      <div key={w.id} className="flex items-center gap-3 rounded-lg p-2">
-                        <Checkbox checked onCheckedChange={() => toggleWishDone(w.id)} aria-label="Reopen wish" />
-                        <p className="flex-1 text-sm text-muted-foreground line-through">{w.title}</p>
-                        <DeleteButton onConfirm={() => deleteWish(w.id)} label="Delete wishlist item" itemName={w.title} />
-                      </div>
+                      <CompletedRow
+                        key={w.id}
+                        title={w.title}
+                        addedBy={w.addedBy}
+                        onToggle={() => toggleWishDone(w.id)}
+                        onDelete={() => deleteWish(w.id)}
+                        deleteLabel="Delete wishlist item"
+                      >
+                        {w.details && <p className="text-xs text-muted-foreground">{w.details}</p>}
+                        <p className="text-xs text-muted-foreground">Priority: {w.priority}{w.isProduct ? ` · ${cur}${w.price}` : ""}</p>
+                        {w.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(w.dueDate), "PPP")}</p>}
+                      </CompletedRow>
                     ))}
                   </div>
                 </div>
