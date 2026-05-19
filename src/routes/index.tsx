@@ -882,29 +882,6 @@ function Index() {
 
 
 
-          {activeTab === "vault" && (<section id="vault" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "220ms" }}>
-            <div className="h-full rounded-xl border border-border bg-panel p-6">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
-                <button type="button" onClick={addNote} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                {notes.map((note) => (
-                  <article key={note.id} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
-                    <div className="mb-3 flex items-start gap-3">
-                      <EditableText value={note.title} onChange={(value: string) => updateNote(note.id, "title", value)} className="text-sm font-medium text-panel-foreground" ariaLabel="Edit note title" />
-                      <DeleteButton onConfirm={() => deleteNote(note.id)} label="Delete vault note" />
-                    </div>
-                    <div className="flex items-start gap-1 text-base font-light leading-relaxed text-panel-foreground">
-                      <span aria-hidden="true">“</span>
-                      <EditableTextarea value={note.detail} onChange={(value: string) => updateNote(note.id, "detail", value)} className="min-h-20 flex-1 text-base font-light leading-relaxed text-panel-foreground" ariaLabel="Edit vault note" />
-                      <span aria-hidden="true">”</span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>)}
 
 
           {activeTab === "calendar" && (<section id="calendar" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "260ms" }}>
