@@ -416,7 +416,7 @@ function Index() {
                           <p className="block text-sm text-panel-foreground">{task.title}</p>
                           <PriorityBadge p={task.priority} />
                         </div>
-                        <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner} · Added by {task.addedBy}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner}</p>
                         {task.details && <p className="mt-2 text-xs text-muted-foreground">{task.details}</p>}
                         {task.dueDate ? (
                           <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
@@ -425,7 +425,7 @@ function Index() {
                         ) : (
                           <p className="mt-1 text-xs text-muted-foreground">No due date</p>
                         )}
-                        <ReminderSelect id={task.id} value={reminderLeadTimes[task.id] ?? null} onChange={updateReminder} />
+                        <p className="mt-2 text-right text-[0.7rem] text-muted-foreground">Added by {task.addedBy}</p>
                       </div>
                       <DeleteButton onConfirm={() => deleteTask(task.id)} label="Delete task" itemName={task.title} />
                     </div>
@@ -439,11 +439,18 @@ function Index() {
                   <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed tasks</h3>
                   <div className="flex flex-col gap-2">
                     {tasks.filter((t) => t.done).map((task) => (
-                      <div key={task.id} className="flex items-center gap-3 rounded-lg p-2">
-                        <Checkbox checked onCheckedChange={() => toggleTaskDone(task.id)} aria-label="Reopen task" />
-                        <p className="flex-1 text-sm text-muted-foreground line-through">{task.title}</p>
-                        <DeleteButton onConfirm={() => deleteTask(task.id)} label="Delete task" itemName={task.title} />
-                      </div>
+                      <CompletedRow
+                        key={task.id}
+                        title={task.title}
+                        addedBy={task.addedBy}
+                        onToggle={() => toggleTaskDone(task.id)}
+                        onDelete={() => deleteTask(task.id)}
+                        deleteLabel="Delete task"
+                      >
+                        {task.details && <p className="text-xs text-muted-foreground">{task.details}</p>}
+                        <p className="text-xs text-muted-foreground">Owner: {task.owner} · Priority: {task.priority}</p>
+                        {task.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(task.dueDate), "PPP")}</p>}
+                      </CompletedRow>
                     ))}
                   </div>
                 </div>
