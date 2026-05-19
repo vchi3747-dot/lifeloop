@@ -66,7 +66,7 @@ function OnboardingPage() {
             />
           )}
           {step === "couple" && (
-            <CoupleStep me={data!} onDone={() => refetch()} onBack={() => setEditProfile(true)} />
+            <CoupleStep me={data!} onDone={() => refetch()} onBack={() => { setSkipCouple(false); setEditProfile(true); }} onSkip={() => setSkipCouple(true)} />
           )}
           {step === "lock" && <LockStep onDone={(p) => { setPin(p); navigate({ to: "/" }); }} />}
         </div>
