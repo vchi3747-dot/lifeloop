@@ -19,6 +19,7 @@ function OnboardingPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const getMeFn = useServerFn(getMe);
+  const [editProfile, setEditProfile] = useState(false);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["me"],
@@ -31,12 +32,13 @@ function OnboardingPage() {
   }, [isReady, auth.user, navigate]);
 
   const step: Step = useMemo(() => {
+    if (editProfile) return "profile";
     if (!data) return "profile";
     if (!data.profile?.onboarded_at) return "profile";
     if (!data.couple) return "couple";
     if (!lock.pin) return "lock";
     return "done";
-  }, [data, lock.pin]);
+  }, [data, lock.pin, editProfile]);
 
   useEffect(() => {
     if (step === "done") navigate({ to: "/" });
@@ -53,8 +55,18 @@ function OnboardingPage() {
       <main className="relative mx-auto max-w-xl px-4 py-10">
         <Stepper step={step} />
         <div className="mt-6 rounded-3xl border border-border bg-console/55 p-6 shadow-console backdrop-blur-2xl">
-          {step === "profile" && <ProfileStep onDone={() => qc.invalidateQueries({ queryKey: ["me"] })} />}
-          {step === "couple" && <CoupleStep me={data!} onDone={() => refetch()} />}
+          {step === "profile" && (
+            <ProfileStep
+              initial={data?.profile ?? null}
+              onDone={() => {
+                setEditProfile(false);
+                qc.invalidateQueries({ queryKey: ["me"] });
+              }}
+            />
+          )}
+          {step === "couple" && (
+            <CoupleStep me={data!} onDone={() => refetch()} onBack={() => setEditProfile(true)} />
+          )}
           {step === "lock" && <LockStep onDone={(p) => { setPin(p); navigate({ to: "/" }); }} />}
         </div>
       </main>
