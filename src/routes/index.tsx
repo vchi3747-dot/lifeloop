@@ -934,7 +934,7 @@ function CompletedRow({
   onToggle: () => void;
   onDelete: () => void;
   deleteLabel: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
