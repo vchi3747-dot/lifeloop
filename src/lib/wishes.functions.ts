@@ -72,7 +72,7 @@ export const updateWish = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const coupleId = await getCoupleId(supabase, userId);
-    const patch: Record<string, unknown> = { updated_by: userId };
+    const patch: { updated_by: string; done?: boolean; finances_arranged?: boolean; saved?: number } = { updated_by: userId };
     if (data.done !== undefined) patch.done = data.done;
     if (data.financesArranged !== undefined) patch.finances_arranged = data.financesArranged;
     if (data.saved !== undefined) patch.saved = data.saved;
