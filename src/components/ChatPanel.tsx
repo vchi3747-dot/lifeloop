@@ -130,7 +130,18 @@ export function ChatPanel({
           messages.map((m) => {
             const mine = m.sender_id === myId;
             return (
-              <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+              <div key={m.id} className={`group flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"}`}>
+                {mine && (
+                  <button
+                    type="button"
+                    onClick={() => saveToVault(m)}
+                    aria-label="Save to vault"
+                    title="Save to vault"
+                    className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-ambient"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <div
                   className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${
                     mine
@@ -143,6 +154,17 @@ export function ChatPanel({
                     {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </p>
                 </div>
+                {!mine && (
+                  <button
+                    type="button"
+                    onClick={() => saveToVault(m)}
+                    aria-label="Save to vault"
+                    title="Save to vault"
+                    className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-ambient"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             );
           })
