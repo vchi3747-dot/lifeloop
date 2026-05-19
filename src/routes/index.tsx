@@ -205,15 +205,41 @@ function Index() {
 
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [wishDialogOpen, setWishDialogOpen] = useState(false);
-  const addTask = (t: NewTask) => setTasks((c) => [...c, { id: `task-${Date.now()}`, ...t }]);
+  const [reminderDialogOpen, setReminderDialogOpen] = useState(false);
+
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [notifications, setNotifications] = useState<Notif[]>([]);
+
+  const pushNotif = (text: string) => {
+    setNotifications((cur) => [
+      { id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, actor: myName, text, at: new Date().toISOString() },
+      ...cur,
+    ].slice(0, 50));
+  };
+
+  const addTask = (t: NewTask) => {
+    setTasks((c) => [...c, { id: `task-${Date.now()}`, done: false, addedBy: myName, ...t }]);
+    pushNotif(`added task "${t.title}"`);
+  };
+  const toggleTaskDone = (id: string) => setTasks((c) => c.map((t) => t.id === id ? { ...t, done: !t.done } : t));
   const deleteTask = (id: string) => setTasks((current) => current.filter((task) => task.id !== id));
-  const addDate = () => setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]);
+  const addDate = () => { setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]); pushNotif("added a calendar entry"); };
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
-  const addWish = (w: NewWish) => setWishes((c) => [...c, { id: `wish-${Date.now()}`, ...w }]);
+  const addWish = (w: NewWish) => {
+    setWishes((c) => [...c, { id: `wish-${Date.now()}`, done: false, addedBy: myName, ...w }]);
+    pushNotif(`added wish "${w.title}"`);
+  };
+  const toggleWishDone = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, done: !w.done } : w));
   const deleteWish = (id: string) => setWishes((current) => current.filter((wish) => wish.id !== id));
   const updateWishSaved = (id: string, value: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, saved: Number(value) || 0 } : w));
   const toggleWishFinances = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, financesArranged: !w.financesArranged } : w));
-  const addNote = () => setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]);
+  const addReminder = (r: NewReminder) => {
+    setReminders((c) => [...c, { id: `rem-${Date.now()}`, done: false, addedBy: myName, ...r }]);
+    pushNotif(`added reminder "${r.title}"`);
+  };
+  const toggleReminderDone = (id: string) => setReminders((c) => c.map((r) => r.id === id ? { ...r, done: !r.done } : r));
+  const deleteReminder = (id: string) => setReminders((c) => c.filter((r) => r.id !== id));
+  const addNote = () => { setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]); pushNotif("added a vault note"); };
   const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
   const [expenses, setExpenses] = useState(initialExpenses);
