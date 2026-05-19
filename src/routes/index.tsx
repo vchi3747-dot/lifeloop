@@ -182,7 +182,41 @@ function Index() {
     return () => { supabase.removeChannel(channel); };
   }, [coupleId, qc]);
   const [dates, setDates] = useState(initialDates);
-  const [wishes, setWishes] = useState(initialWishes);
+  const listWishesFn = useServerFn(listWishes);
+  const createWishFn = useServerFn(createWish);
+  const updateWishFn = useServerFn(updateWish);
+  const deleteWishFn2 = useServerFn(deleteWishFn);
+  const { data: wishesData } = useQuery({
+    queryKey: ["wishes", coupleId],
+    queryFn: () => listWishesFn(),
+    enabled: !!coupleId,
+  });
+  const wishes: Wish[] = useMemo(() => {
+    const rows = wishesData?.wishes ?? [];
+    return rows.map((r: any): Wish => ({
+      id: r.id,
+      title: r.title,
+      details: r.details ?? "",
+      priority: (r.priority as Priority) ?? "Medium",
+      dueDate: r.due_date ? new Date(r.due_date).toISOString() : null,
+      isProduct: !!r.is_product,
+      financesArranged: !!r.finances_arranged,
+      price: Number(r.price ?? 0),
+      saved: Number(r.saved ?? 0),
+      done: !!r.done,
+      addedBy: r.created_by === auth.user?.id ? myName : partnerName,
+    }));
+  }, [wishesData, auth.user?.id, myName, partnerName]);
+
+  useEffect(() => {
+    if (!coupleId) return;
+    const ch = supabase.channel(`wishes:${coupleId}`).on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "wishlist_items", filter: `couple_id=eq.${coupleId}` },
+      () => qc.invalidateQueries({ queryKey: ["wishes", coupleId] }),
+    ).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [coupleId, qc]);
   const [notes, setNotes] = useState(initialNotes);
   const [partnerMessages, setPartnerMessages] = useState(initialPartnerMessages);
   const [notifOpen, setNotifOpen] = useState(false);
