@@ -31,9 +31,27 @@ export function ChatPanel({
   const qc = useQueryClient();
   const listFn = useServerFn(listMessages);
   const sendFn = useServerFn(sendMessage);
+  const vaultFn = useServerFn(createVaultItem);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+
+  const saveToVault = async (m: Msg) => {
+    const who = m.sender_id === myId ? myName : partnerName;
+    try {
+      await vaultFn({
+        data: {
+          label: `${who} · ${new Date(m.created_at).toLocaleString()}`,
+          value: m.body,
+          category: "chat",
+        },
+      });
+      toast.success("Saved to vault");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to save");
+    }
+  };
+
 
   const { data, isLoading } = useQuery({
     queryKey: ["messages", coupleId],
