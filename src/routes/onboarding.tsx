@@ -19,6 +19,7 @@ function OnboardingPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const getMeFn = useServerFn(getMe);
+  const [editProfile, setEditProfile] = useState(false);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["me"],
@@ -31,12 +32,13 @@ function OnboardingPage() {
   }, [isReady, auth.user, navigate]);
 
   const step: Step = useMemo(() => {
+    if (editProfile) return "profile";
     if (!data) return "profile";
     if (!data.profile?.onboarded_at) return "profile";
     if (!data.couple) return "couple";
     if (!lock.pin) return "lock";
     return "done";
-  }, [data, lock.pin]);
+  }, [data, lock.pin, editProfile]);
 
   useEffect(() => {
     if (step === "done") navigate({ to: "/" });
@@ -53,8 +55,18 @@ function OnboardingPage() {
       <main className="relative mx-auto max-w-xl px-4 py-10">
         <Stepper step={step} />
         <div className="mt-6 rounded-3xl border border-border bg-console/55 p-6 shadow-console backdrop-blur-2xl">
-          {step === "profile" && <ProfileStep onDone={() => qc.invalidateQueries({ queryKey: ["me"] })} />}
-          {step === "couple" && <CoupleStep me={data!} onDone={() => refetch()} />}
+          {step === "profile" && (
+            <ProfileStep
+              initial={data?.profile ?? null}
+              onDone={() => {
+                setEditProfile(false);
+                qc.invalidateQueries({ queryKey: ["me"] });
+              }}
+            />
+          )}
+          {step === "couple" && (
+            <CoupleStep me={data!} onDone={() => refetch()} onBack={() => setEditProfile(true)} />
+          )}
           {step === "lock" && <LockStep onDone={(p) => { setPin(p); navigate({ to: "/" }); }} />}
         </div>
       </main>
@@ -84,13 +96,13 @@ function Stepper({ step }: { step: Step }) {
   );
 }
 
-function ProfileStep({ onDone }: { onDone: () => void }) {
+function ProfileStep({ initial, onDone }: { initial: { name: string | null; dob: string | null; gender: "male" | "female" | "other" | "prefer_not_to_say" | null; relationship_status: "married" | "unmarried" | null; partner_name: string | null } | null; onDone: () => void }) {
   const upsertFn = useServerFn(upsertMyProfile);
-  const [name, setName] = useState("");
-  const [dob, setDob] = useState("");
-  const [gender, setGender] = useState<"male" | "female" | "other" | "prefer_not_to_say">("male");
-  const [status, setStatus] = useState<"married" | "unmarried">("unmarried");
-  const [partnerName, setPartnerName] = useState("");
+  const [name, setName] = useState(initial?.name ?? "");
+  const [dob, setDob] = useState(initial?.dob ?? "");
+  const [gender, setGender] = useState<"male" | "female" | "other" | "prefer_not_to_say">(initial?.gender ?? "male");
+  const [status, setStatus] = useState<"married" | "unmarried">(initial?.relationship_status ?? "unmarried");
+  const [partnerName, setPartnerName] = useState(initial?.partner_name ?? "");
   const [busy, setBusy] = useState(false);
 
   const partnerLabel = useMemo<"spouse" | "girlfriend" | "boyfriend" | "partner">(() => {
@@ -162,7 +174,7 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
   );
 }
 
-function CoupleStep({ me, onDone }: { me: Awaited<ReturnType<typeof getMe>>; onDone: () => void }) {
+function CoupleStep({ me, onDone, onBack }: { me: Awaited<ReturnType<typeof getMe>>; onDone: () => void; onBack: () => void }) {
   const createFn = useServerFn(createCouple);
   const joinFn = useServerFn(joinCouple);
   const [mode, setMode] = useState<"choose" | "create" | "join">(me.couple ? "create" : "choose");
@@ -219,6 +231,9 @@ function CoupleStep({ me, onDone }: { me: Awaited<ReturnType<typeof getMe>>; onD
           <h2 className="text-xl font-semibold">Connect with your partner</h2>
           <p className="mt-1 text-sm text-muted-foreground">Either of you can start — the other joins with the code.</p>
         </header>
+        <button onClick={onBack} className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4">
+          ← Back to profile
+        </button>
         <button onClick={() => setMode("create")}
           className="flex w-full items-center justify-between rounded-2xl border border-border bg-background/40 p-4 text-left backdrop-blur hover:border-ambient/50">
           <span className="flex items-center gap-3">
