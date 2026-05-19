@@ -108,7 +108,7 @@ const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "timeline", label: "Timeline", icon: LayoutDashboard },
   { id: "chat", label: "Chat", icon: MessageCircle },
   { id: "tasks", label: "Tasks", icon: ListChecks },
-  { id: "reminders", label: "Reminders", icon: BellRing },
+  { id: "reminders", label: "Reminders", icon: AlarmClock },
   { id: "wishlist", label: "Wishlist", icon: Heart },
   { id: "money", label: "Money", icon: Wallet },
   { id: "vault", label: "Vault", icon: NotebookPen },
