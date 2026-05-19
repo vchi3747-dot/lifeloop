@@ -245,6 +245,10 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     letter-spacing: 0;
+    background-image:
+      radial-gradient(circle at 12% 8%, oklch(from var(--ambient) l c h / 22%), transparent 45%),
+      radial-gradient(circle at 88% 90%, oklch(from var(--primary) l c h / 18%), transparent 50%);
+    background-attachment: fixed;
   }
 }
 
@@ -282,4 +286,29 @@
       animation: none;
     }
   }
+
+  .glass {
+    background: color-mix(in oklab, var(--console) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--border);
+  }
+
+  .glass-strong {
+    background: color-mix(in oklab, var(--console) 92%, transparent);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+  }
+
+  .neon-edge {
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--ambient) 35%, transparent),
+      0 0 24px color-mix(in oklab, var(--ambient) 35%, transparent);
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 18px color-mix(in oklab, var(--ambient) 30%, transparent); }
+    50%      { box-shadow: 0 0 36px color-mix(in oklab, var(--ambient) 55%, transparent); }
+  }
+  .pulse-glow { animation: pulse-glow 2.8s ease-in-out infinite; }
 }
