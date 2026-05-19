@@ -37,10 +37,11 @@ function OnboardingPage() {
     if (editProfile) return "profile";
     if (!data) return "profile";
     if (!data.profile?.onboarded_at) return "profile";
+    if (viewCouple) return "couple";
     if (!data.couple && !skipCouple) return "couple";
     if (!lock.pin) return "lock";
     return "done";
-  }, [data, lock.pin, editProfile, skipCouple]);
+  }, [data, lock.pin, editProfile, skipCouple, viewCouple]);
 
   useEffect(() => {
     if (step === "done") navigate({ to: "/" });
