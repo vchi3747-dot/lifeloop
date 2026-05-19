@@ -737,15 +737,78 @@ function Index() {
 
           {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
-              <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Money manager</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">Monthly outflow <span className="text-ambient tabular-nums">{cur}{monthlyTotal}</span> · Emergency reserve <span className="text-ambient tabular-nums">{cur}{emergencyTotal}</span></p>
-                </div>
+          {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
+            <div className="h-full rounded-xl border border-border bg-panel p-4 sm:p-6">
+              <div className="mb-4 flex flex-col gap-1">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Money manager</h2>
+                <p className="text-xs text-muted-foreground">
+                  Monthly outflow <span className="text-ambient tabular-nums">{cur}{monthlyTotal}</span> · Emergency reserve <span className="text-ambient tabular-nums">{cur}{emergencyTotal}</span>
+                </p>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2">
-                {/* Monthly expenditure */}
+              {/* Section pills */}
+              <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {([
+                  { id: "overview", label: "Overview" },
+                  { id: "expenses", label: "Expenses" },
+                  { id: "bills", label: "Bills" },
+                  { id: "budget", label: "Budget" },
+                  { id: "emergency", label: "Emergency" },
+                  { id: "emi", label: "EMIs" },
+                ] as { id: MoneySection; label: string }[]).map((s) => {
+                  const active = moneySection === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setMoneySection(s.id)}
+                      className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
+                        active
+                          ? "border-ambient/45 bg-ambient-dim text-ambient"
+                          : "border-border bg-background/30 text-muted-foreground hover:text-ambient"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {moneySection === "overview" && (
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                  <MoneyStat label="Monthly out" value={`${cur}${monthlyTotal}`} hint={`${expenses.length + bills.length + emis.length} items`} onClick={() => setMoneySection("expenses")} />
+                  <MoneyStat label="Bills" value={`${cur}${bills.reduce((s, b) => s + b.amount, 0)}`} hint={`${bills.length} active`} onClick={() => setMoneySection("bills")} />
+                  <MoneyStat
+                    label="Budget used"
+                    value={`${(() => {
+                      const planned = budgets.reduce((s, b) => s + b.planned, 0);
+                      const spent = budgets.reduce((s, b) => s + b.spent, 0);
+                      return planned ? Math.round((spent / planned) * 100) : 0;
+                    })()}%`}
+                    hint={`${budgets.length} categories`}
+                    onClick={() => setMoneySection("budget")}
+                  />
+                  <MoneyStat
+                    label="Emergency"
+                    value={`${cur}${emergencyTotal}`}
+                    hint={`of ${cur}${emergency.reduce((s, e) => s + e.target, 0)} goal`}
+                    onClick={() => setMoneySection("emergency")}
+                  />
+                  <MoneyStat
+                    label="EMI / month"
+                    value={`${cur}${emis.reduce((s, e) => s + e.monthly, 0)}`}
+                    hint={`${emis.length} loans`}
+                    onClick={() => setMoneySection("emi")}
+                  />
+                  <MoneyStat
+                    label="Per partner"
+                    value={`${cur}${Math.round(monthlyTotal / 2)}`}
+                    hint="50/50 split avg"
+                  />
+                </div>
+              )}
+
+              {moneySection === "expenses" && (
                 <div className="rounded-xl border border-border bg-background/30 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Monthly expenditure</h3>
@@ -762,8 +825,9 @@ function Index() {
                     ))}
                   </div>
                 </div>
+              )}
 
-                {/* Bill split */}
+              {moneySection === "bills" && (
                 <div className="rounded-xl border border-border bg-background/30 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Bill split</h3>
@@ -787,13 +851,13 @@ function Index() {
                           </label>
                         </div>
                         <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} · {partnerName} {cur}{((b.amount * b.adamShare) / 100).toFixed(2)}</p>
-
                       </div>
                     ))}
                   </div>
                 </div>
+              )}
 
-                {/* Budget planner */}
+              {moneySection === "budget" && (
                 <div className="rounded-xl border border-border bg-background/30 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Budget planner</h3>
@@ -820,8 +884,9 @@ function Index() {
                     })}
                   </div>
                 </div>
+              )}
 
-                {/* Emergency funds */}
+              {moneySection === "emergency" && (
                 <div className="rounded-xl border border-border bg-background/30 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Emergency funds</h3>
@@ -848,9 +913,10 @@ function Index() {
                     })}
                   </div>
                 </div>
+              )}
 
-                {/* EMI tracker */}
-                <div className="rounded-xl border border-border bg-background/30 p-4 lg:col-span-2">
+              {moneySection === "emi" && (
+                <div className="rounded-xl border border-border bg-background/30 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">EMI tracker</h3>
                     <button type="button" onClick={addEmi} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
@@ -878,7 +944,7 @@ function Index() {
                     ))}
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           </section>)}
 
