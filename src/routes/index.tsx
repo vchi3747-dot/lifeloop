@@ -3,9 +3,10 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon } from "lucide-react";
+import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
+import { ChatPanel } from "@/components/ChatPanel";
 
 const initialTasks = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
