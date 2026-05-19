@@ -273,8 +273,12 @@ function CoupleStep({ me, onDone }: { me: Awaited<ReturnType<typeof getMe>>; onD
               </button>
             </div>
             <p className="text-center text-xs text-muted-foreground">Waiting for your partner to join…</p>
+            <button onClick={onDone}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-ambient px-4 py-3 text-sm font-semibold text-ambient-foreground shadow-glow transition hover:brightness-110">
+              Continue without partner for now <ArrowRight className="h-4 w-4" />
+            </button>
             <button onClick={() => onDone()} className="block w-full text-center text-xs text-muted-foreground hover:text-foreground">
-              Refresh
+              Refresh status
             </button>
           </>
         )}
