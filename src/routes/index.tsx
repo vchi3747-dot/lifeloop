@@ -459,31 +459,58 @@ function Index() {
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
-                <button type="button" onClick={addWish} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
+                <button type="button" onClick={() => setWishDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
               </div>
-              <div className="mb-4 flex items-end justify-between gap-4">
-                <p className="text-xl font-light text-panel-foreground">Home upgrades fund</p>
-                <p className="text-2xl font-semibold tabular-nums text-ambient">68%</p>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-background">
-                <div className="h-full w-[68%] rounded-full bg-ambient shadow-glow" />
-              </div>
-              <div className="mt-5 grid gap-3">
-                {wishes.map((wish) => (
-                  <article key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
-                    <div className="flex items-start gap-3">
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <EditableText value={wish.title} onChange={(value: string) => updateWish(wish.id, "title", value)} className="text-sm text-panel-foreground" ariaLabel="Edit wishlist item" />
-                        <EditableTextarea value={wish.details} onChange={(value: string) => updateWish(wish.id, "details", value)} className="min-h-14 text-xs text-muted-foreground" ariaLabel="Edit wishlist details" />
-                        <div className="grid grid-cols-2 gap-2">
-                          <EditableText value={wish.priority} onChange={(value: string) => updateWish(wish.id, "priority", value)} className="text-xs text-muted-foreground" ariaLabel="Edit wishlist priority" />
-                          <EditableText value={wish.progress} onChange={(value: string) => updateWish(wish.id, "progress", value)} className="text-xs text-muted-foreground" ariaLabel="Edit wishlist progress" />
+              <div className="mt-1 grid gap-3">
+                {wishes.map((wish) => {
+                  const d = daysUntil(wish.dueDate);
+                  const pct = wish.isProduct && !wish.financesArranged && wish.price > 0
+                    ? Math.min(100, Math.round((wish.saved / wish.price) * 100))
+                    : null;
+                  return (
+                    <article key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
+                      <div className="flex items-start gap-3">
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm text-panel-foreground">{wish.title}</p>
+                            <span className="rounded-full border border-border px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{wish.priority}</span>
+                          </div>
+                          {wish.details && <p className="text-xs text-muted-foreground">{wish.details}</p>}
+                          {wish.dueDate && (
+                            <p className="text-xs text-muted-foreground tabular-nums">
+                              Due {format(new Date(wish.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`}
+                            </p>
+                          )}
+                          {wish.isProduct && (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                <span>Product · {cur}{wish.price}</span>
+                                <button type="button" onClick={() => toggleWishFinances(wish.id)} className={`rounded-full border px-2 py-0.5 text-[0.65rem] uppercase tracking-widest transition-colors ${wish.financesArranged ? "border-ambient/45 bg-ambient-dim text-ambient" : "border-border text-muted-foreground hover:border-ambient/35"}`}>
+                                  {wish.financesArranged ? "Finances arranged" : "Not arranged"}
+                                </button>
+                              </div>
+                              {!wish.financesArranged && wish.price > 0 && (
+                                <>
+                                  <div className="h-2 overflow-hidden rounded-full bg-background">
+                                    <div className="h-full rounded-full bg-ambient shadow-glow" style={{ width: `${pct}%` }} />
+                                  </div>
+                                  <div className="flex items-center justify-between text-[0.7rem] text-muted-foreground tabular-nums">
+                                    <span>{cur}{wish.saved} saved · {pct}%</span>
+                                    <label className="flex items-center gap-1">Saved
+                                      <input type="number" value={wish.saved} onChange={(e) => updateWishSaved(wish.id, e.target.value)} className="w-20 rounded-md border border-border bg-background/40 px-1 py-0.5 text-right text-foreground focus:outline-none focus:ring-2 focus:ring-ring" aria-label="Edit saved amount" />
+                                    </label>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
                         </div>
+                        <DeleteButton onClick={() => deleteWish(wish.id)} label="Delete wishlist item" />
                       </div>
-                      <DeleteButton onClick={() => deleteWish(wish.id)} label="Delete wishlist item" />
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
+                {wishes.length === 0 && <p className="text-sm text-muted-foreground">No wishes yet. Tap Add to create one.</p>}
               </div>
             </div>
           </section>)}
