@@ -285,10 +285,25 @@ function CoupleSection() {
               <code className="flex-1 select-all rounded-md bg-background/60 px-3 py-2 text-lg font-bold tracking-[0.3em] tabular-nums">{couple.invite_code}</code>
               <button onClick={() => copy(couple.invite_code)} className="rounded-md border border-border bg-background/60 p-2 hover:border-ambient/40"><Copy className="h-4 w-4" /></button>
             </div>
-            <p className="mt-2 text-[0.7rem] text-muted-foreground">Share this code with your partner. They can enter it below from their own Settings → Couple. Expires in 7 days.</p>
+            <p className="mt-2 text-[0.7rem] text-muted-foreground">Share this with your partner so they can pair with you. Expires in 7 days.</p>
           </div>
-          <button onClick={onLeave} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-xs hover:border-destructive/40">
-            <RefreshCw className="h-3.5 w-3.5" /> Cancel & start over
+          <div className="rounded-xl border border-border bg-background/40 p-3">
+            <p className="text-sm font-semibold">Have your partner's code?</p>
+            <p className="mt-1 text-[0.7rem] text-muted-foreground">Enter it below to pair instantly. Your pending code will be discarded.</p>
+            <div className="mt-3 flex gap-2">
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 12))}
+                placeholder="Partner's code"
+                className="flex-1 rounded-lg border border-border bg-background/60 px-3 py-2 text-sm tracking-[0.2em] tabular-nums outline-none focus:border-ambient focus:ring-2 focus:ring-ring"
+              />
+              <button onClick={onJoin} disabled={busy} className="rounded-lg bg-ambient px-3 py-1.5 text-xs font-semibold text-ambient-foreground shadow-glow disabled:opacity-40">
+                Pair
+              </button>
+            </div>
+          </div>
+          <button onClick={onLeave} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-xs text-muted-foreground hover:border-destructive/40 hover:text-destructive">
+            <RefreshCw className="h-3.5 w-3.5" /> Discard my code
           </button>
         </div>
       ) : hasNone ? (
