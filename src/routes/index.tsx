@@ -145,8 +145,6 @@ function Index() {
   const [notifOpen, setNotifOpen] = useState(false);
   const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
 
-  const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
-
   const sortedTasks = useMemo(() => {
     return [...tasks].sort((a, b) => {
       const da = daysUntil(a.dueDate); const db = daysUntil(b.dueDate);
@@ -157,25 +155,7 @@ function Index() {
     });
   }, [tasks]);
 
-  const upcomingReminders = useMemo(() => {
-    const taskReminders = tasks
-      .map((task) => ({ id: task.id, type: "Task", title: task.title, dueInDays: daysUntil(task.dueDate), leadTime: reminderLeadTimes[task.id] ?? null }))
-      .filter((r): r is { id: string; type: string; title: string; dueInDays: number; leadTime: number | null } => r.dueInDays !== null);
-    const dateReminders = dates.map((date) => ({
-      id: date.id,
-      type: "Date",
-      title: date.title,
-      dueInDays: date.dueInDays,
-      leadTime: reminderLeadTimes[date.id] ?? null,
-    }));
-    return [...taskReminders, ...dateReminders].filter(
-      (item) => item.leadTime !== null && item.dueInDays <= item.leadTime,
-    );
-  }, [dates, reminderLeadTimes, tasks]);
 
-  const updateReminder = (id: string, days: number | null) => {
-    setReminderLeadTimes((current) => ({ ...current, [id]: days }));
-  };
 
   const updateOverview = (field: keyof typeof initialOverview, value: string) => {
     setOverview((current) => ({ ...current, [field]: value }));
