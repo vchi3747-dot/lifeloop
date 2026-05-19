@@ -866,8 +866,9 @@ function Index() {
           </li>
         </ul>
       </nav>
-      <AddTaskDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} onAdd={addTask} />
+      <AddTaskDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} onAdd={addTask} myName={myName} partnerName={partnerName} />
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
+      <AddReminderDialog open={reminderDialogOpen} onOpenChange={setReminderDialogOpen} onAdd={addReminder} />
     </main>
   );
 }
