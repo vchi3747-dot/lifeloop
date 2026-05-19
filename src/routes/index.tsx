@@ -223,6 +223,27 @@ function Index() {
     ].slice(0, 50));
   };
 
+  // Realtime: stream couple notifications (e.g. partner's task changes) into the bell
+  useEffect(() => {
+    if (!coupleId) return;
+    const channel = supabase
+      .channel(`notifs:${coupleId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications", filter: `couple_id=eq.${coupleId}` },
+        (payload) => {
+          const row = payload.new as { id: string; actor_id: string; message: string | null; created_at: string };
+          const actor = row.actor_id === auth.user?.id ? myName : partnerName;
+          setNotifications((cur) => {
+            if (cur.some((n) => n.id === row.id)) return cur;
+            return [{ id: row.id, actor, text: row.message ?? "updated something", at: row.created_at }, ...cur].slice(0, 50);
+          });
+        },
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [coupleId, auth.user?.id, myName, partnerName]);
+
   const addTask = async (t: NewTask) => {
     try {
       await createTaskFn({ data: {
