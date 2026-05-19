@@ -20,6 +20,7 @@ function OnboardingPage() {
   const qc = useQueryClient();
   const getMeFn = useServerFn(getMe);
   const [editProfile, setEditProfile] = useState(false);
+  const [skipCouple, setSkipCouple] = useState(false);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["me"],
@@ -35,10 +36,10 @@ function OnboardingPage() {
     if (editProfile) return "profile";
     if (!data) return "profile";
     if (!data.profile?.onboarded_at) return "profile";
-    if (!data.couple) return "couple";
+    if (!data.couple && !skipCouple) return "couple";
     if (!lock.pin) return "lock";
     return "done";
-  }, [data, lock.pin, editProfile]);
+  }, [data, lock.pin, editProfile, skipCouple]);
 
   useEffect(() => {
     if (step === "done") navigate({ to: "/" });
@@ -65,7 +66,7 @@ function OnboardingPage() {
             />
           )}
           {step === "couple" && (
-            <CoupleStep me={data!} onDone={() => refetch()} onBack={() => setEditProfile(true)} />
+            <CoupleStep me={data!} onDone={() => refetch()} onBack={() => { setSkipCouple(false); setEditProfile(true); }} onSkip={() => setSkipCouple(true)} />
           )}
           {step === "lock" && <LockStep onDone={(p) => { setPin(p); navigate({ to: "/" }); }} />}
         </div>
@@ -174,7 +175,7 @@ function ProfileStep({ initial, onDone }: { initial: { name: string | null; dob:
   );
 }
 
-function CoupleStep({ me, onDone, onBack }: { me: Awaited<ReturnType<typeof getMe>>; onDone: () => void; onBack: () => void }) {
+function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typeof getMe>>; onDone: () => void; onBack: () => void; onSkip: () => void }) {
   const createFn = useServerFn(createCouple);
   const joinFn = useServerFn(joinCouple);
   const [mode, setMode] = useState<"choose" | "create" | "join">(me.couple ? "create" : "choose");
@@ -255,6 +256,9 @@ function CoupleStep({ me, onDone, onBack }: { me: Awaited<ReturnType<typeof getM
             </span>
           </span>
           <ArrowRight className="h-4 w-4" />
+        </button>
+        <button onClick={onSkip} className="block w-full text-center text-xs text-muted-foreground hover:text-foreground">
+          Skip for now — you can pair later from Settings
         </button>
       </div>
     );
