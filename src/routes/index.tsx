@@ -1041,6 +1041,34 @@ function NotificationsPanel({
             </ul>
           )}
         </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Partner updates</p>
+          {partnerUpdates.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No partner activity yet.</p>
+          ) : (
+            <ul className="space-y-2">
+              {partnerUpdates.slice(0, 10).map((n) => (
+                <li key={n.id} className="rounded-lg border border-border bg-background/35 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{n.actor} · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+                  <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {yourActivity.length > 0 && (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your recent activity</p>
+            <ul className="space-y-2">
+              {yourActivity.map((n) => (
+                <li key={n.id} className="rounded-lg border border-border bg-background/20 p-3">
+                  <p className="text-xs text-muted-foreground">You · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+                  <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );
