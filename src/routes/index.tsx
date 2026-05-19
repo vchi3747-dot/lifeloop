@@ -3,16 +3,33 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { format } from "date-fns";
 import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
 import { ChatPanel } from "@/components/ChatPanel";
+import { AddTaskDialog, type NewTask } from "@/components/AddTaskDialog";
+import { AddWishDialog, type NewWish } from "@/components/AddWishDialog";
 
-const initialTasks = [
-  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
-  { id: "home-insurance", title: "Renew home insurance", owner: "Both", date: "Friday", details: "Compare renewal quote with last year and approve the annual payment.", urgent: false, dueInDays: 4 },
-  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", date: "Next week", details: "Shortlist two meaningful options and order before shipping cut-off.", urgent: false, dueInDays: 9 },
+function daysUntil(iso: string | null): number | null {
+  if (!iso) return null;
+  const d = new Date(iso); d.setHours(0,0,0,0);
+  const t = new Date(); t.setHours(0,0,0,0);
+  return Math.round((d.getTime() - t.getTime()) / 86400000);
+}
+function isoInDays(n: number) {
+  const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + n);
+  return d.toISOString();
+}
+
+const initialTasks: Task[] = [
+  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", dueDate: isoInDays(0) },
+  { id: "home-insurance", title: "Renew home insurance", owner: "Both", details: "Compare renewal quote with last year and approve the annual payment.", dueDate: isoInDays(4) },
+  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", details: "Shortlist two meaningful options and order before shipping cut-off.", dueDate: isoInDays(9) },
 ];
+
+type Task = { id: string; title: string; owner: string; details: string; dueDate: string | null };
+type Wish = { id: string; title: string; details: string; priority: string; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number };
 
 
 const initialDates = [
@@ -49,10 +66,10 @@ const defaultReminderLeadTimes = {
   "visa-reminder": 7,
 };
 
-const initialWishes = [
-  { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", progress: "68" },
-  { id: "lisbon-weekend", title: "Weekend in Lisbon", details: "Three-night spring escape with a food tour.", priority: "Medium", progress: "35" },
-  { id: "espresso-machine", title: "New espresso machine", details: "Compact model, quiet grinder, easy maintenance.", priority: "Low", progress: "12" },
+const initialWishes: Wish[] = [
+  { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", dueDate: null, isProduct: true, financesArranged: false, price: 1200, saved: 816 },
+  { id: "lisbon-weekend", title: "Weekend in Lisbon", details: "Three-night spring escape with a food tour.", priority: "Medium", dueDate: isoInDays(120), isProduct: false, financesArranged: true, price: 0, saved: 0 },
+  { id: "espresso-machine", title: "New espresso machine", details: "Compact model, quiet grinder, easy maintenance.", priority: "Low", dueDate: null, isProduct: true, financesArranged: false, price: 800, saved: 96 },
 ];
 const initialNotes = [
   { id: "quiet-sunday", title: "Quiet Sunday", detail: "Protect next Sunday afternoon — no errands, no visitors." },
@@ -137,22 +154,28 @@ function Index() {
   const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
 
   const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
+
+  const sortedTasks = useMemo(() => {
+    return [...tasks].sort((a, b) => {
+      const da = daysUntil(a.dueDate); const db = daysUntil(b.dueDate);
+      if (da === null && db === null) return 0;
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return da - db;
+    });
+  }, [tasks]);
+
   const upcomingReminders = useMemo(() => {
-    const taskReminders = tasks.map((task) => ({
-      id: task.id,
-      type: "Task",
-      title: task.title,
-      dueInDays: task.dueInDays,
-      leadTime: reminderLeadTimes[task.id],
-    }));
+    const taskReminders = tasks
+      .map((task) => ({ id: task.id, type: "Task", title: task.title, dueInDays: daysUntil(task.dueDate), leadTime: reminderLeadTimes[task.id] ?? null }))
+      .filter((r): r is { id: string; type: string; title: string; dueInDays: number; leadTime: number | null } => r.dueInDays !== null);
     const dateReminders = dates.map((date) => ({
       id: date.id,
       type: "Date",
       title: date.title,
       dueInDays: date.dueInDays,
-      leadTime: reminderLeadTimes[date.id],
+      leadTime: reminderLeadTimes[date.id] ?? null,
     }));
-
     return [...taskReminders, ...dateReminders].filter(
       (item) => item.leadTime !== null && item.dueInDays <= item.leadTime,
     );
@@ -166,28 +189,24 @@ function Index() {
     setOverview((current) => ({ ...current, [field]: value }));
   };
 
-  const updateTask = (id: string, field: "title" | "owner" | "date" | "details" | "dueInDays", value: string) => {
-    setTasks((current) => current.map((task) => (task.id === id ? { ...task, [field]: field === "dueInDays" ? Number(value) || 0 : value } : task)));
-  };
-
   const updateDate = (id: string, field: "day" | "month" | "title" | "location" | "note" | "dueInDays", value: string) => {
     setDates((current) => current.map((date) => (date.id === id ? { ...date, [field]: field === "dueInDays" ? Number(value) || 0 : value } : date)));
-  };
-
-  const updateWish = (id: string, field: "title" | "details" | "priority" | "progress", value: string) => {
-    setWishes((current) => current.map((wish) => (wish.id === id ? { ...wish, [field]: value } : wish)));
   };
 
   const updateNote = (id: string, field: "title" | "detail", value: string) => {
     setNotes((current) => current.map((note) => (note.id === id ? { ...note, [field]: value } : note)));
   };
 
-  const addTask = () => setTasks((current) => [...current, { id: `task-${Date.now()}`, title: "New task", owner: "Both", date: "Set date", details: "Add task details", urgent: false, dueInDays: 7 }]);
+  const [taskDialogOpen, setTaskDialogOpen] = useState(false);
+  const [wishDialogOpen, setWishDialogOpen] = useState(false);
+  const addTask = (t: NewTask) => setTasks((c) => [...c, { id: `task-${Date.now()}`, ...t }]);
   const deleteTask = (id: string) => setTasks((current) => current.filter((task) => task.id !== id));
   const addDate = () => setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]);
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
-  const addWish = () => setWishes((current) => [...current, { id: `wish-${Date.now()}`, title: "New wishlist item", details: "Add details", priority: "Medium", progress: "0" }]);
+  const addWish = (w: NewWish) => setWishes((c) => [...c, { id: `wish-${Date.now()}`, ...w }]);
   const deleteWish = (id: string) => setWishes((current) => current.filter((wish) => wish.id !== id));
+  const updateWishSaved = (id: string, value: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, saved: Number(value) || 0 } : w));
+  const toggleWishFinances = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, financesArranged: !w.financesArranged } : w));
   const addNote = () => setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]);
   const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
@@ -383,25 +402,33 @@ function Index() {
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Action matrix</h2>
-                <button type="button" onClick={addTask} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
+                <button type="button" onClick={() => setTaskDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
               </div>
               <div className="flex flex-col gap-3">
-                {tasks.map((task) => (
-                  <div key={task.id} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
-                    <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${task.urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
-                    <div className="min-w-0 flex-1">
-                      <EditableText value={task.title} onChange={(value: string) => updateTask(task.id, "title", value)} className="block text-sm text-panel-foreground" ariaLabel="Edit task title" />
-                      <div className="mt-1 grid grid-cols-2 gap-2">
-                        <EditableText value={task.owner} onChange={(value: string) => updateTask(task.id, "owner", value)} className="text-xs text-muted-foreground" ariaLabel="Edit task owner" />
-                        <EditableText value={task.date} onChange={(value: string) => updateTask(task.id, "date", value)} className="text-xs text-muted-foreground" ariaLabel="Edit task date" />
+                {sortedTasks.map((task) => {
+                  const d = daysUntil(task.dueDate);
+                  const urgent = d !== null && d <= 1;
+                  return (
+                    <div key={task.id} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
+                      <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
+                      <div className="min-w-0 flex-1">
+                        <p className="block text-sm text-panel-foreground">{task.title}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{task.owner}</p>
+                        {task.details && <p className="mt-2 text-xs text-muted-foreground">{task.details}</p>}
+                        {task.dueDate ? (
+                          <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
+                            Due {format(new Date(task.dueDate), "PPP")} · {d === 0 ? "today" : d === 1 ? "tomorrow" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`}
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-xs text-muted-foreground">No due date</p>
+                        )}
+                        <ReminderSelect id={task.id} value={reminderLeadTimes[task.id] ?? null} onChange={updateReminder} />
                       </div>
-                      <EditableTextarea value={task.details} onChange={(value: string) => updateTask(task.id, "details", value)} className="mt-2 min-h-14 text-xs text-muted-foreground" ariaLabel="Edit task details" />
-                      <EditableText value={String(task.dueInDays)} onChange={(value: string) => updateTask(task.id, "dueInDays", value)} className="mt-1 max-w-28 text-xs text-muted-foreground" ariaLabel="Edit task days remaining" />
-                      <ReminderSelect id={task.id} value={reminderLeadTimes[task.id]} onChange={updateReminder} />
+                      <DeleteButton onClick={() => deleteTask(task.id)} label="Delete task" />
                     </div>
-                    <DeleteButton onClick={() => deleteTask(task.id)} label="Delete task" />
-                  </div>
-                ))}
+                  );
+                })}
+                {tasks.length === 0 && <p className="text-sm text-muted-foreground">No tasks yet. Tap Add to create one.</p>}
               </div>
             </div>
           </section>)}
@@ -432,31 +459,58 @@ function Index() {
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
-                <button type="button" onClick={addWish} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
+                <button type="button" onClick={() => setWishDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
               </div>
-              <div className="mb-4 flex items-end justify-between gap-4">
-                <p className="text-xl font-light text-panel-foreground">Home upgrades fund</p>
-                <p className="text-2xl font-semibold tabular-nums text-ambient">68%</p>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-background">
-                <div className="h-full w-[68%] rounded-full bg-ambient shadow-glow" />
-              </div>
-              <div className="mt-5 grid gap-3">
-                {wishes.map((wish) => (
-                  <article key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
-                    <div className="flex items-start gap-3">
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <EditableText value={wish.title} onChange={(value: string) => updateWish(wish.id, "title", value)} className="text-sm text-panel-foreground" ariaLabel="Edit wishlist item" />
-                        <EditableTextarea value={wish.details} onChange={(value: string) => updateWish(wish.id, "details", value)} className="min-h-14 text-xs text-muted-foreground" ariaLabel="Edit wishlist details" />
-                        <div className="grid grid-cols-2 gap-2">
-                          <EditableText value={wish.priority} onChange={(value: string) => updateWish(wish.id, "priority", value)} className="text-xs text-muted-foreground" ariaLabel="Edit wishlist priority" />
-                          <EditableText value={wish.progress} onChange={(value: string) => updateWish(wish.id, "progress", value)} className="text-xs text-muted-foreground" ariaLabel="Edit wishlist progress" />
+              <div className="mt-1 grid gap-3">
+                {wishes.map((wish) => {
+                  const d = daysUntil(wish.dueDate);
+                  const pct = wish.isProduct && !wish.financesArranged && wish.price > 0
+                    ? Math.min(100, Math.round((wish.saved / wish.price) * 100))
+                    : null;
+                  return (
+                    <article key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
+                      <div className="flex items-start gap-3">
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm text-panel-foreground">{wish.title}</p>
+                            <span className="rounded-full border border-border px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{wish.priority}</span>
+                          </div>
+                          {wish.details && <p className="text-xs text-muted-foreground">{wish.details}</p>}
+                          {wish.dueDate && (
+                            <p className="text-xs text-muted-foreground tabular-nums">
+                              Due {format(new Date(wish.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`}
+                            </p>
+                          )}
+                          {wish.isProduct && (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                <span>Product · {cur}{wish.price}</span>
+                                <button type="button" onClick={() => toggleWishFinances(wish.id)} className={`rounded-full border px-2 py-0.5 text-[0.65rem] uppercase tracking-widest transition-colors ${wish.financesArranged ? "border-ambient/45 bg-ambient-dim text-ambient" : "border-border text-muted-foreground hover:border-ambient/35"}`}>
+                                  {wish.financesArranged ? "Finances arranged" : "Not arranged"}
+                                </button>
+                              </div>
+                              {!wish.financesArranged && wish.price > 0 && (
+                                <>
+                                  <div className="h-2 overflow-hidden rounded-full bg-background">
+                                    <div className="h-full rounded-full bg-ambient shadow-glow" style={{ width: `${pct}%` }} />
+                                  </div>
+                                  <div className="flex items-center justify-between text-[0.7rem] text-muted-foreground tabular-nums">
+                                    <span>{cur}{wish.saved} saved · {pct}%</span>
+                                    <label className="flex items-center gap-1">Saved
+                                      <input type="number" value={wish.saved} onChange={(e) => updateWishSaved(wish.id, e.target.value)} className="w-20 rounded-md border border-border bg-background/40 px-1 py-0.5 text-right text-foreground focus:outline-none focus:ring-2 focus:ring-ring" aria-label="Edit saved amount" />
+                                    </label>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          )}
                         </div>
+                        <DeleteButton onClick={() => deleteWish(wish.id)} label="Delete wishlist item" />
                       </div>
-                      <DeleteButton onClick={() => deleteWish(wish.id)} label="Delete wishlist item" />
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
+                {wishes.length === 0 && <p className="text-sm text-muted-foreground">No wishes yet. Tap Add to create one.</p>}
               </div>
             </div>
           </section>)}
@@ -706,6 +760,8 @@ function Index() {
           </li>
         </ul>
       </nav>
+      <AddTaskDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} onAdd={addTask} />
+      <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
     </main>
   );
 }
