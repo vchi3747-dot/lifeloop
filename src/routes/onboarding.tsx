@@ -33,7 +33,7 @@ function OnboardingPage() {
   const step: Step = useMemo(() => {
     if (!data) return "profile";
     if (!data.profile?.onboarded_at) return "profile";
-    if (!data.couple || data.couple.status !== "active") return "couple";
+    if (!data.couple) return "couple";
     if (!lock.pin) return "lock";
     return "done";
   }, [data, lock.pin]);
