@@ -1,11 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { format } from "date-fns";
-import { LayoutDashboard, ListChecks, BellRing, AlarmClock, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle, Trash2, ChevronDown } from "lucide-react";
+import { LayoutDashboard, ListChecks, AlarmClock, Heart, CalendarDays, Bell, X, Wallet, MessageCircle, Trash2, ChevronDown } from "lucide-react";
 import { HamburgerMenu } from "@/components/HamburgerMenu";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
