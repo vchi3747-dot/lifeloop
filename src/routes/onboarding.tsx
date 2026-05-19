@@ -96,13 +96,13 @@ function Stepper({ step }: { step: Step }) {
   );
 }
 
-function ProfileStep({ onDone }: { onDone: () => void }) {
+function ProfileStep({ initial, onDone }: { initial: { name: string | null; dob: string | null; gender: "male" | "female" | "other" | "prefer_not_to_say" | null; relationship_status: "married" | "unmarried" | null; partner_name: string | null } | null; onDone: () => void }) {
   const upsertFn = useServerFn(upsertMyProfile);
-  const [name, setName] = useState("");
-  const [dob, setDob] = useState("");
-  const [gender, setGender] = useState<"male" | "female" | "other" | "prefer_not_to_say">("male");
-  const [status, setStatus] = useState<"married" | "unmarried">("unmarried");
-  const [partnerName, setPartnerName] = useState("");
+  const [name, setName] = useState(initial?.name ?? "");
+  const [dob, setDob] = useState(initial?.dob ?? "");
+  const [gender, setGender] = useState<"male" | "female" | "other" | "prefer_not_to_say">(initial?.gender ?? "male");
+  const [status, setStatus] = useState<"married" | "unmarried">(initial?.relationship_status ?? "unmarried");
+  const [partnerName, setPartnerName] = useState(initial?.partner_name ?? "");
   const [busy, setBusy] = useState(false);
 
   const partnerLabel = useMemo<"spouse" | "girlfriend" | "boyfriend" | "partner">(() => {
