@@ -1,11 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { format } from "date-fns";
-import { LayoutDashboard, ListChecks, BellRing, AlarmClock, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle, Trash2, ChevronDown } from "lucide-react";
+import { LayoutDashboard, ListChecks, AlarmClock, Heart, CalendarDays, Bell, X, Wallet, MessageCircle, Trash2, ChevronDown } from "lucide-react";
+import { HamburgerMenu } from "@/components/HamburgerMenu";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
 import { ChatPanel } from "@/components/ChatPanel";
@@ -102,7 +103,7 @@ const initialEmis = [
   { id: "emi-laptop", title: "Laptop EMI", monthly: 95, remaining: 6, nextDue: "08 Nov", owner: "Sarah" },
 ];
 
-type TabId = "timeline" | "tasks" | "reminders" | "wishlist" | "money" | "vault" | "calendar" | "chat";
+type TabId = "timeline" | "tasks" | "reminders" | "wishlist" | "money" | "calendar" | "chat";
 
 const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "timeline", label: "Timeline", icon: LayoutDashboard },
@@ -111,7 +112,6 @@ const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "reminders", label: "Reminders", icon: AlarmClock },
   { id: "wishlist", label: "Wishlist", icon: Heart },
   { id: "money", label: "Money", icon: Wallet },
-  { id: "vault", label: "Vault", icon: NotebookPen },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
 ];
 
@@ -469,13 +469,7 @@ function Index() {
                   ) : null;
                 })()}
               </button>
-              <Link
-                to="/settings"
-                aria-label="Open settings"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-console/70 text-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <SettingsIcon className="h-5 w-5" />
-              </Link>
+              <HamburgerMenu coupleId={coupleId} />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3 text-right text-sm text-muted-foreground sm:gap-8">
@@ -888,29 +882,6 @@ function Index() {
 
 
 
-          {activeTab === "vault" && (<section id="vault" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "220ms" }}>
-            <div className="h-full rounded-xl border border-border bg-panel p-6">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
-                <button type="button" onClick={addNote} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                {notes.map((note) => (
-                  <article key={note.id} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
-                    <div className="mb-3 flex items-start gap-3">
-                      <EditableText value={note.title} onChange={(value: string) => updateNote(note.id, "title", value)} className="text-sm font-medium text-panel-foreground" ariaLabel="Edit note title" />
-                      <DeleteButton onConfirm={() => deleteNote(note.id)} label="Delete vault note" />
-                    </div>
-                    <div className="flex items-start gap-1 text-base font-light leading-relaxed text-panel-foreground">
-                      <span aria-hidden="true">“</span>
-                      <EditableTextarea value={note.detail} onChange={(value: string) => updateNote(note.id, "detail", value)} className="min-h-20 flex-1 text-base font-light leading-relaxed text-panel-foreground" ariaLabel="Edit vault note" />
-                      <span aria-hidden="true">”</span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>)}
 
 
           {activeTab === "calendar" && (<section id="calendar" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "260ms" }}>

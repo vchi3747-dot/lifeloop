@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Lock, Send } from "lucide-react";
+import { Loader2, Lock, Send, BookmarkPlus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listMessages, sendMessage } from "@/lib/chat.functions";
+import { createVaultItem } from "@/lib/vault.functions";
 
 type Msg = {
   id: string;
@@ -30,9 +31,27 @@ export function ChatPanel({
   const qc = useQueryClient();
   const listFn = useServerFn(listMessages);
   const sendFn = useServerFn(sendMessage);
+  const vaultFn = useServerFn(createVaultItem);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+
+  const saveToVault = async (m: Msg) => {
+    const who = m.sender_id === myId ? myName : partnerName;
+    try {
+      await vaultFn({
+        data: {
+          label: `${who} · ${new Date(m.created_at).toLocaleString()}`,
+          value: m.body,
+          category: "chat",
+        },
+      });
+      toast.success("Saved to vault");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to save");
+    }
+  };
+
 
   const { data, isLoading } = useQuery({
     queryKey: ["messages", coupleId],
@@ -111,7 +130,18 @@ export function ChatPanel({
           messages.map((m) => {
             const mine = m.sender_id === myId;
             return (
-              <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+              <div key={m.id} className={`group flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"}`}>
+                {mine && (
+                  <button
+                    type="button"
+                    onClick={() => saveToVault(m)}
+                    aria-label="Save to vault"
+                    title="Save to vault"
+                    className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-ambient"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <div
                   className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${
                     mine
@@ -124,6 +154,17 @@ export function ChatPanel({
                     {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </p>
                 </div>
+                {!mine && (
+                  <button
+                    type="button"
+                    onClick={() => saveToVault(m)}
+                    aria-label="Save to vault"
+                    title="Save to vault"
+                    className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-ambient"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             );
           })
