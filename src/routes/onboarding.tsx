@@ -257,6 +257,9 @@ function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typ
           </span>
           <ArrowRight className="h-4 w-4" />
         </button>
+        <button onClick={onSkip} className="block w-full text-center text-xs text-muted-foreground hover:text-foreground">
+          Skip for now — you can pair later from Settings
+        </button>
       </div>
     );
   }
