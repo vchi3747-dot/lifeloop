@@ -175,7 +175,7 @@ function ProfileStep({ initial, onDone }: { initial: { name: string | null; dob:
   );
 }
 
-function CoupleStep({ me, onDone, onBack }: { me: Awaited<ReturnType<typeof getMe>>; onDone: () => void; onBack: () => void }) {
+function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typeof getMe>>; onDone: () => void; onBack: () => void; onSkip: () => void }) {
   const createFn = useServerFn(createCouple);
   const joinFn = useServerFn(joinCouple);
   const [mode, setMode] = useState<"choose" | "create" | "join">(me.couple ? "create" : "choose");
