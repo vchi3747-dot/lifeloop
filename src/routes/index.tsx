@@ -315,20 +315,53 @@ function Index() {
   };
   const addDate = () => { setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]); pushNotif("added a calendar entry"); };
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
-  const addWish = (w: NewWish) => {
-    setWishes((c) => [...c, { id: `wish-${Date.now()}`, done: false, addedBy: myName, ...w }]);
-    pushNotif(`added wish "${w.title}"`);
+  const addWish = async (w: NewWish) => {
+    try {
+      await createWishFn({ data: {
+        title: w.title,
+        details: w.details || null,
+        priority: w.priority,
+        dueDate: w.dueDate,
+        isProduct: w.isProduct,
+        financesArranged: w.financesArranged,
+        price: w.price,
+        saved: w.saved,
+      } });
+      qc.invalidateQueries({ queryKey: ["wishes", coupleId] });
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed to add wish"); }
   };
-  const toggleWishDone = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, done: !w.done } : w));
-  const deleteWish = (id: string) => setWishes((current) => current.filter((wish) => wish.id !== id));
-  const updateWishSaved = (id: string, value: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, saved: Number(value) || 0 } : w));
-  const toggleWishFinances = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, financesArranged: !w.financesArranged } : w));
-  const addReminder = (r: NewReminder) => {
-    setReminders((c) => [...c, { id: `rem-${Date.now()}`, done: false, addedBy: myName, ...r }]);
-    pushNotif(`added reminder "${r.title}"`);
+  const toggleWishDone = async (id: string) => {
+    const current = wishes.find((x) => x.id === id); if (!current) return;
+    try { await updateWishFn({ data: { id, done: !current.done } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update wish"); }
   };
-  const toggleReminderDone = (id: string) => setReminders((c) => c.map((r) => r.id === id ? { ...r, done: !r.done } : r));
-  const deleteReminder = (id: string) => setReminders((c) => c.filter((r) => r.id !== id));
+  const deleteWish = async (id: string) => {
+    try { await deleteWishFn2({ data: { id } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to delete wish"); }
+  };
+  const updateWishSaved = async (id: string, value: string) => {
+    const saved = Number(value) || 0;
+    try { await updateWishFn({ data: { id, saved } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update wish"); }
+  };
+  const toggleWishFinances = async (id: string) => {
+    const current = wishes.find((x) => x.id === id); if (!current) return;
+    try { await updateWishFn({ data: { id, financesArranged: !current.financesArranged } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update wish"); }
+  };
+  const addReminder = async (r: NewReminder) => {
+    try { await createReminderFn({ data: { title: r.title, dueDate: r.dueDate, leadDays: r.leadDays } }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to add reminder"); }
+  };
+  const toggleReminderDone = async (id: string) => {
+    const current = reminders.find((x) => x.id === id); if (!current) return;
+    try { await toggleReminderFn({ data: { id, done: !current.done } }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update reminder"); }
+  };
+  const deleteReminder = async (id: string) => {
+    try { await deleteReminderFn2({ data: { id } }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to delete reminder"); }
+  };
   const addNote = () => { setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]); pushNotif("added a vault note"); };
   const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
