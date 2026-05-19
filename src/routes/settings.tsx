@@ -40,8 +40,8 @@ function SettingsPage() {
     }
   };
 
-  const logout = () => {
-    app.signOut();
+  const logout = async () => {
+    await app.signOut();
     navigate({ to: "/login" });
   };
 

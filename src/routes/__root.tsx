@@ -74,12 +74,17 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  const [queryClient] = useState(() => new QueryClient({
+    defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
+  }));
   return (
-    <AppProvider>
-      <AppGate>
-        <Outlet />
-      </AppGate>
-      <Toaster theme="dark" position="top-center" richColors />
-    </AppProvider>
+    <QueryClientProvider client={queryClient}>
+      <AppProvider>
+        <AppGate>
+          <Outlet />
+        </AppGate>
+        <Toaster theme="dark" position="top-center" richColors />
+      </AppProvider>
+    </QueryClientProvider>
   );
 }
