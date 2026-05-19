@@ -57,21 +57,6 @@ const initialPartnerMessages = [
   { id: "msg-2", from: "Sarah", preview: "Mum says happy anniversary, she'll call tomorrow.", time: "09:15" },
 ];
 
-const reminderOptions = [
-  { label: "Off", days: null },
-  { label: "1 day", days: 1 },
-  { label: "3 days", days: 3 },
-  { label: "1 week", days: 7 },
-];
-
-const defaultReminderLeadTimes = {
-  "anniversary-dinner": 1,
-  "home-insurance": 3,
-  "maya-gift": 7,
-  "lake-weekend": 7,
-  "parents-dinner": 1,
-  "visa-reminder": 7,
-};
 
 const initialWishes: Wish[] = [
   { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", dueDate: null, isProduct: true, financesArranged: false, price: 1200, saved: 816, done: false, addedBy: "Sarah" },
