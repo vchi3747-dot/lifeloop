@@ -921,29 +921,46 @@ function PriorityBadge({ p }: { p: "Low" | "Medium" | "High" }) {
   return <span className={`rounded-full border px-2 py-0.5 text-[0.6rem] uppercase tracking-widest ${cls}`}>{p}</span>;
 }
 
-function ReminderSelect({ id, value, onChange }: { id: string; value: number | null; onChange: (id: string, days: number | null) => void }) {
+function CompletedRow({
+  title,
+  addedBy,
+  onToggle,
+  onDelete,
+  deleteLabel,
+  children,
+}: {
+  title: string;
+  addedBy: string;
+  onToggle: () => void;
+  onDelete: () => void;
+  deleteLabel: string;
+  children?: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Reminder lead time">
-      {reminderOptions.map((option) => {
-        const active = value === option.days;
-        return (
-          <button
-            key={option.label}
-            type="button"
-            onClick={() => onChange(id, option.days)}
-            className={`rounded-md border px-2 py-1 text-[0.7rem] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
-              active
-                ? "border-ambient/50 bg-ambient-dim text-ambient"
-                : "border-border bg-background/35 text-muted-foreground hover:border-ambient/35 hover:text-panel-foreground"
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+    <Collapsible open={open} onOpenChange={setOpen} className="rounded-lg border border-border/60 bg-background/20">
+      <div className="flex items-center gap-3 p-2">
+        <Checkbox checked onCheckedChange={onToggle} aria-label="Reopen item" />
+        <p className="flex-1 text-sm text-muted-foreground line-through">{title}</p>
+        <CollapsibleTrigger
+          type="button"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-panel-hover hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          aria-label={open ? "Collapse details" : "Expand details"}
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+        </CollapsibleTrigger>
+        <DeleteButton onConfirm={onDelete} label={deleteLabel} itemName={title} />
+      </div>
+      <CollapsibleContent>
+        <div className="space-y-1 border-t border-border/50 px-3 py-2">
+          {children}
+          <p className="pt-1 text-right text-[0.7rem] text-muted-foreground">Added by {addedBy}</p>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
+
 
 type ReminderItem = { id: string; type: string; title: string; dueInDays: number; leadTime: number | null };
 type PartnerMessage = { id: string; from: string; preview: string; time: string };
