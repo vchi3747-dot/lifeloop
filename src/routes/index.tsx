@@ -66,10 +66,10 @@ const defaultReminderLeadTimes = {
   "visa-reminder": 7,
 };
 
-const initialWishes = [
-  { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", progress: "68" },
-  { id: "lisbon-weekend", title: "Weekend in Lisbon", details: "Three-night spring escape with a food tour.", priority: "Medium", progress: "35" },
-  { id: "espresso-machine", title: "New espresso machine", details: "Compact model, quiet grinder, easy maintenance.", priority: "Low", progress: "12" },
+const initialWishes: Wish[] = [
+  { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", dueDate: null, isProduct: true, financesArranged: false, price: 1200, saved: 816 },
+  { id: "lisbon-weekend", title: "Weekend in Lisbon", details: "Three-night spring escape with a food tour.", priority: "Medium", dueDate: isoInDays(120), isProduct: false, financesArranged: true, price: 0, saved: 0 },
+  { id: "espresso-machine", title: "New espresso machine", details: "Compact model, quiet grinder, easy maintenance.", priority: "Low", dueDate: null, isProduct: true, financesArranged: false, price: 800, saved: 96 },
 ];
 const initialNotes = [
   { id: "quiet-sunday", title: "Quiet Sunday", detail: "Protect next Sunday afternoon — no errands, no visitors." },
