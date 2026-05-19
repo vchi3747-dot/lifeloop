@@ -249,6 +249,13 @@ function Index() {
                   </span>
                 )}
               </button>
+              <Link
+                to="/settings"
+                aria-label="Open settings"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-console/70 text-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <SettingsIcon className="h-5 w-5" />
+              </Link>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3 text-right text-sm text-muted-foreground sm:gap-8">
@@ -636,6 +643,15 @@ function Index() {
               </li>
             );
           })}
+          <li className="flex-1">
+            <Link
+              to="/settings"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              <SettingsIcon className="h-5 w-5" aria-hidden />
+              <span>Settings</span>
+            </Link>
+          </li>
         </ul>
       </nav>
     </main>
