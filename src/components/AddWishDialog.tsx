@@ -9,12 +9,13 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 export type NewWish = {
   title: string;
   details: string;
-  priority: string;
+  priority: "Low" | "Medium" | "High";
   dueDate: string | null;
   isProduct: boolean;
   financesArranged: boolean;
@@ -33,7 +34,7 @@ export function AddWishDialog({
 }) {
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
-  const [priority, setPriority] = useState("Medium");
+  const [priority, setPriority] = useState<"Low" | "Medium" | "High">("Medium");
   const [hasDue, setHasDue] = useState(false);
   const [date, setDate] = useState<Date | undefined>();
   const [isProduct, setIsProduct] = useState(false);
@@ -51,7 +52,7 @@ export function AddWishDialog({
     onAdd({
       title: title.trim(),
       details: details.trim(),
-      priority: priority.trim() || "Medium",
+      priority,
       dueDate: hasDue && date ? date.toISOString() : null,
       isProduct,
       financesArranged: isProduct ? financesArranged : true,
@@ -68,7 +69,17 @@ export function AddWishDialog({
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>Title</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Oak dining chairs" autoFocus /></div>
           <div className="space-y-1.5"><Label>Details</Label><Textarea value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Optional notes" rows={2} /></div>
-          <div className="space-y-1.5"><Label>Priority</Label><Input value={priority} onChange={(e) => setPriority(e.target.value)} placeholder="Low / Medium / High" /></div>
+          <div className="space-y-1.5">
+            <Label>Priority</Label>
+            <Select value={priority} onValueChange={(v) => setPriority(v as "Low" | "Medium" | "High")}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Low">Low</SelectItem>
+                <SelectItem value="Medium">Medium</SelectItem>
+                <SelectItem value="High">High</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
           <div className="flex items-center justify-between rounded-md border border-border p-3">
             <Label htmlFor="wish-has-due" className="cursor-pointer">Has due date?</Label>

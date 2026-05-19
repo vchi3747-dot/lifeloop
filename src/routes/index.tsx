@@ -4,12 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle } from "lucide-react";
+import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle, Trash2 } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
 import { ChatPanel } from "@/components/ChatPanel";
 import { AddTaskDialog, type NewTask } from "@/components/AddTaskDialog";
 import { AddWishDialog, type NewWish } from "@/components/AddWishDialog";
+import { AddReminderDialog, type NewReminder } from "@/components/AddReminderDialog";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
@@ -22,14 +25,17 @@ function isoInDays(n: number) {
   return d.toISOString();
 }
 
-const initialTasks: Task[] = [
-  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", dueDate: isoInDays(0) },
-  { id: "home-insurance", title: "Renew home insurance", owner: "Both", details: "Compare renewal quote with last year and approve the annual payment.", dueDate: isoInDays(4) },
-  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", details: "Shortlist two meaningful options and order before shipping cut-off.", dueDate: isoInDays(9) },
-];
+type Priority = "Low" | "Medium" | "High";
+type Task = { id: string; title: string; owner: string; details: string; priority: Priority; dueDate: string | null; done: boolean; addedBy: string };
+type Wish = { id: string; title: string; details: string; priority: Priority; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number; done: boolean; addedBy: string };
+type Reminder = { id: string; title: string; dueDate: string; leadDays: number; done: boolean; addedBy: string };
+type Notif = { id: string; actor: string; text: string; at: string };
 
-type Task = { id: string; title: string; owner: string; details: string; dueDate: string | null };
-type Wish = { id: string; title: string; details: string; priority: string; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number };
+const initialTasks: Task[] = [
+  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", priority: "High", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", dueDate: isoInDays(0), done: false, addedBy: "Sarah" },
+  { id: "home-insurance", title: "Renew home insurance", owner: "Both", priority: "Medium", details: "Compare renewal quote with last year and approve the annual payment.", dueDate: isoInDays(4), done: false, addedBy: "Adam" },
+  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", priority: "Low", details: "Shortlist two meaningful options and order before shipping cut-off.", dueDate: isoInDays(9), done: false, addedBy: "Sarah" },
+];
 
 
 const initialDates = [
@@ -67,9 +73,9 @@ const defaultReminderLeadTimes = {
 };
 
 const initialWishes: Wish[] = [
-  { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", dueDate: null, isProduct: true, financesArranged: false, price: 1200, saved: 816 },
-  { id: "lisbon-weekend", title: "Weekend in Lisbon", details: "Three-night spring escape with a food tour.", priority: "Medium", dueDate: isoInDays(120), isProduct: false, financesArranged: true, price: 0, saved: 0 },
-  { id: "espresso-machine", title: "New espresso machine", details: "Compact model, quiet grinder, easy maintenance.", priority: "Low", dueDate: null, isProduct: true, financesArranged: false, price: 800, saved: 96 },
+  { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", dueDate: null, isProduct: true, financesArranged: false, price: 1200, saved: 816, done: false, addedBy: "Sarah" },
+  { id: "lisbon-weekend", title: "Weekend in Lisbon", details: "Three-night spring escape with a food tour.", priority: "Medium", dueDate: isoInDays(120), isProduct: false, financesArranged: true, price: 0, saved: 0, done: false, addedBy: "Adam" },
+  { id: "espresso-machine", title: "New espresso machine", details: "Compact model, quiet grinder, easy maintenance.", priority: "Low", dueDate: null, isProduct: true, financesArranged: false, price: 800, saved: 96, done: false, addedBy: "Sarah" },
 ];
 const initialNotes = [
   { id: "quiet-sunday", title: "Quiet Sunday", detail: "Protect next Sunday afternoon — no errands, no visitors." },
@@ -199,15 +205,41 @@ function Index() {
 
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [wishDialogOpen, setWishDialogOpen] = useState(false);
-  const addTask = (t: NewTask) => setTasks((c) => [...c, { id: `task-${Date.now()}`, ...t }]);
+  const [reminderDialogOpen, setReminderDialogOpen] = useState(false);
+
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [notifications, setNotifications] = useState<Notif[]>([]);
+
+  const pushNotif = (text: string) => {
+    setNotifications((cur) => [
+      { id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, actor: myName, text, at: new Date().toISOString() },
+      ...cur,
+    ].slice(0, 50));
+  };
+
+  const addTask = (t: NewTask) => {
+    setTasks((c) => [...c, { id: `task-${Date.now()}`, done: false, addedBy: myName, ...t }]);
+    pushNotif(`added task "${t.title}"`);
+  };
+  const toggleTaskDone = (id: string) => setTasks((c) => c.map((t) => t.id === id ? { ...t, done: !t.done } : t));
   const deleteTask = (id: string) => setTasks((current) => current.filter((task) => task.id !== id));
-  const addDate = () => setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]);
+  const addDate = () => { setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]); pushNotif("added a calendar entry"); };
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
-  const addWish = (w: NewWish) => setWishes((c) => [...c, { id: `wish-${Date.now()}`, ...w }]);
+  const addWish = (w: NewWish) => {
+    setWishes((c) => [...c, { id: `wish-${Date.now()}`, done: false, addedBy: myName, ...w }]);
+    pushNotif(`added wish "${w.title}"`);
+  };
+  const toggleWishDone = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, done: !w.done } : w));
   const deleteWish = (id: string) => setWishes((current) => current.filter((wish) => wish.id !== id));
   const updateWishSaved = (id: string, value: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, saved: Number(value) || 0 } : w));
   const toggleWishFinances = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, financesArranged: !w.financesArranged } : w));
-  const addNote = () => setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]);
+  const addReminder = (r: NewReminder) => {
+    setReminders((c) => [...c, { id: `rem-${Date.now()}`, done: false, addedBy: myName, ...r }]);
+    pushNotif(`added reminder "${r.title}"`);
+  };
+  const toggleReminderDone = (id: string) => setReminders((c) => c.map((r) => r.id === id ? { ...r, done: !r.done } : r));
+  const deleteReminder = (id: string) => setReminders((c) => c.filter((r) => r.id !== id));
+  const addNote = () => { setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]); pushNotif("added a vault note"); };
   const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
   const [expenses, setExpenses] = useState(initialExpenses);
@@ -279,11 +311,15 @@ function Index() {
                 className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-console/70 text-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <Bell className="h-5 w-5" />
-                {(partnerMessages.length + upcomingReminders.length) > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ambient px-1 text-[0.65rem] font-semibold text-background shadow-glow">
-                    {partnerMessages.length + upcomingReminders.length}
-                  </span>
-                )}
+                {(() => {
+                  const partnerNotifs = notifications.filter((n) => n.actor !== myName).length;
+                  const total = partnerMessages.length + upcomingReminders.length + partnerNotifs;
+                  return total > 0 ? (
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ambient px-1 text-[0.65rem] font-semibold text-background shadow-glow animate-pulse">
+                      {total}
+                    </span>
+                  ) : null;
+                })()}
               </button>
               <Link
                 to="/settings"
@@ -307,6 +343,8 @@ function Index() {
             messages={partnerMessages}
             reminders={upcomingReminders}
             onMarkRead={markMessageRead}
+            notifications={notifications}
+            myName={myName}
           />
         )}
 
@@ -405,15 +443,18 @@ function Index() {
                 <button type="button" onClick={() => setTaskDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
               </div>
               <div className="flex flex-col gap-3">
-                {sortedTasks.map((task) => {
+                {sortedTasks.filter((t) => !t.done).map((task) => {
                   const d = daysUntil(task.dueDate);
                   const urgent = d !== null && d <= 1;
                   return (
-                    <div key={task.id} className="group flex w-full items-start gap-4 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
-                      <span className={`mt-0.5 h-5 w-5 rounded-full border transition-colors ${urgent ? "border-ambient shadow-glow" : "border-muted-foreground/45 group-hover:border-ambient"}`} />
+                    <div key={task.id} className="group flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
+                      <Checkbox checked={task.done} onCheckedChange={() => toggleTaskDone(task.id)} className="mt-1" aria-label="Mark task done" />
                       <div className="min-w-0 flex-1">
-                        <p className="block text-sm text-panel-foreground">{task.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{task.owner}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="block text-sm text-panel-foreground">{task.title}</p>
+                          <PriorityBadge p={task.priority} />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner} · Added by {task.addedBy}</p>
                         {task.details && <p className="mt-2 text-xs text-muted-foreground">{task.details}</p>}
                         {task.dueDate ? (
                           <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
@@ -424,12 +465,27 @@ function Index() {
                         )}
                         <ReminderSelect id={task.id} value={reminderLeadTimes[task.id] ?? null} onChange={updateReminder} />
                       </div>
-                      <DeleteButton onClick={() => deleteTask(task.id)} label="Delete task" />
+                      <DeleteButton onConfirm={() => deleteTask(task.id)} label="Delete task" itemName={task.title} />
                     </div>
                   );
                 })}
-                {tasks.length === 0 && <p className="text-sm text-muted-foreground">No tasks yet. Tap Add to create one.</p>}
+                {sortedTasks.filter((t) => !t.done).length === 0 && <p className="text-sm text-muted-foreground">No open tasks. Tap Add to create one.</p>}
               </div>
+
+              {tasks.some((t) => t.done) && (
+                <div className="mt-6 border-t border-border pt-4">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed tasks</h3>
+                  <div className="flex flex-col gap-2">
+                    {tasks.filter((t) => t.done).map((task) => (
+                      <div key={task.id} className="flex items-center gap-3 rounded-lg p-2">
+                        <Checkbox checked onCheckedChange={() => toggleTaskDone(task.id)} aria-label="Reopen task" />
+                        <p className="flex-1 text-sm text-muted-foreground line-through">{task.title}</p>
+                        <DeleteButton onConfirm={() => deleteTask(task.id)} label="Delete task" itemName={task.title} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>)}
 
@@ -438,19 +494,55 @@ function Index() {
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
-                <button onClick={showReminders} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
-                  Check now
-                </button>
+                <div className="flex gap-2">
+                  <button onClick={showReminders} className="rounded-md border border-border bg-background/35 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring">Check now</button>
+                  <button type="button" onClick={() => setReminderDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
+                </div>
               </div>
               <div className="space-y-3">
+                {reminders.filter((r) => !r.done).map((r) => {
+                  const d = daysUntil(r.dueDate);
+                  const urgent = d !== null && d <= (r.leadDays ?? 0);
+                  return (
+                    <div key={r.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
+                      <Checkbox checked={r.done} onCheckedChange={() => toggleReminderDone(r.id)} className="mt-1" aria-label="Mark reminder done" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-panel-foreground">{r.title}</p>
+                        <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
+                          Due {format(new Date(r.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`} · alert {r.leadDays}d before
+                        </p>
+                        <p className="mt-1 text-[0.7rem] text-muted-foreground">Added by {r.addedBy}</p>
+                      </div>
+                      <DeleteButton onConfirm={() => deleteReminder(r.id)} label="Delete reminder" itemName={r.title} />
+                    </div>
+                  );
+                })}
+                {reminders.filter((r) => !r.done).length === 0 && upcomingReminders.length === 0 && (
+                  <p className="text-sm text-muted-foreground">No reminders yet. Tap Add to create one.</p>
+                )}
                 {upcomingReminders.slice(0, 3).map((item) => (
-                  <article key={item.id} className="rounded-lg border border-border bg-background/35 p-3">
+                  <article key={`auto-${item.id}`} className="rounded-lg border border-border bg-background/20 p-3">
+                    <p className="text-xs uppercase tracking-widest text-muted-foreground">From {item.type.toLowerCase()}</p>
                     <p className="text-sm text-panel-foreground">{item.title}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`} · {item.leadTime}-day alert</p>
                   </article>
                 ))}
-                {upcomingReminders.length === 0 && <p className="text-sm text-muted-foreground">No reminders inside the active lead windows.</p>}
               </div>
+
+              {reminders.some((r) => r.done) && (
+                <div className="mt-6 border-t border-border pt-4">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed reminders</h3>
+                  <div className="flex flex-col gap-2">
+                    {reminders.filter((r) => r.done).map((r) => (
+                      <div key={r.id} className="flex items-center gap-3 rounded-lg p-2">
+                        <Checkbox checked onCheckedChange={() => toggleReminderDone(r.id)} aria-label="Reopen reminder" />
+                        <p className="flex-1 text-sm text-muted-foreground line-through">{r.title}</p>
+                        <DeleteButton onConfirm={() => deleteReminder(r.id)} label="Delete reminder" itemName={r.title} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>)}
 
@@ -462,7 +554,7 @@ function Index() {
                 <button type="button" onClick={() => setWishDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
               </div>
               <div className="mt-1 grid gap-3">
-                {wishes.map((wish) => {
+                {wishes.filter((w) => !w.done).map((wish) => {
                   const d = daysUntil(wish.dueDate);
                   const pct = wish.isProduct && !wish.financesArranged && wish.price > 0
                     ? Math.min(100, Math.round((wish.saved / wish.price) * 100))
@@ -470,12 +562,14 @@ function Index() {
                   return (
                     <article key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
                       <div className="flex items-start gap-3">
+                        <Checkbox checked={wish.done} onCheckedChange={() => toggleWishDone(wish.id)} className="mt-1" aria-label="Mark wish fulfilled" />
                         <div className="min-w-0 flex-1 space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-sm text-panel-foreground">{wish.title}</p>
-                            <span className="rounded-full border border-border px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{wish.priority}</span>
+                            <PriorityBadge p={wish.priority} />
                           </div>
                           {wish.details && <p className="text-xs text-muted-foreground">{wish.details}</p>}
+                          <p className="text-[0.7rem] text-muted-foreground">Added by {wish.addedBy}</p>
                           {wish.dueDate && (
                             <p className="text-xs text-muted-foreground tabular-nums">
                               Due {format(new Date(wish.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`}
@@ -505,15 +599,33 @@ function Index() {
                             </div>
                           )}
                         </div>
-                        <DeleteButton onClick={() => deleteWish(wish.id)} label="Delete wishlist item" />
+                        <DeleteButton onConfirm={() => deleteWish(wish.id)} label="Delete wishlist item" itemName={wish.title} />
                       </div>
                     </article>
                   );
                 })}
-                {wishes.length === 0 && <p className="text-sm text-muted-foreground">No wishes yet. Tap Add to create one.</p>}
+                {wishes.filter((w) => !w.done).length === 0 && <p className="text-sm text-muted-foreground">No active wishes. Tap Add to create one.</p>}
               </div>
+
+              {wishes.some((w) => w.done) && (
+                <div className="mt-6 border-t border-border pt-4">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Fulfilled wishes</h3>
+                  <div className="flex flex-col gap-2">
+                    {wishes.filter((w) => w.done).map((w) => (
+                      <div key={w.id} className="flex items-center gap-3 rounded-lg p-2">
+                        <Checkbox checked onCheckedChange={() => toggleWishDone(w.id)} aria-label="Reopen wish" />
+                        <p className="flex-1 text-sm text-muted-foreground line-through">{w.title}</p>
+                        <DeleteButton onConfirm={() => deleteWish(w.id)} label="Delete wishlist item" itemName={w.title} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>)}
+
+
+
 
 
           {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
@@ -538,7 +650,7 @@ function Index() {
                         <EditableText value={e.category} onChange={(v) => updateExpense(e.id, "category", v)} className="text-sm text-panel-foreground" ariaLabel="Edit expense category" />
                         <EditableText value={String(e.amount)} onChange={(v) => updateExpense(e.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Edit expense amount" />
                         <EditableText value={e.paidBy} onChange={(v) => updateExpense(e.id, "paidBy", v)} className="text-xs text-muted-foreground" ariaLabel="Edit paid by" />
-                        <DeleteButton onClick={() => deleteExpense(e.id)} label="Delete expense" />
+                        <DeleteButton onConfirm={() => deleteExpense(e.id)} label="Delete expense" />
                       </div>
                     ))}
                   </div>
@@ -557,7 +669,7 @@ function Index() {
                           <EditableText value={b.title} onChange={(v) => updateBill(b.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="Edit bill title" />
                           <EditableText value={String(b.amount)} onChange={(v) => updateBill(b.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Edit bill amount" />
                           <EditableText value={b.dueDay} onChange={(v) => updateBill(b.id, "dueDay", v)} className="text-xs text-muted-foreground" ariaLabel="Edit due day" />
-                          <DeleteButton onClick={() => deleteBill(b.id)} label="Delete bill" />
+                          <DeleteButton onConfirm={() => deleteBill(b.id)} label="Delete bill" />
                         </div>
                         <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                           <label className="flex items-center gap-1">{myName} %
@@ -590,7 +702,7 @@ function Index() {
                             <EditableText value={b.category} onChange={(v) => updateBudget(b.id, "category", v)} className="text-sm text-panel-foreground" ariaLabel="Edit budget category" />
                             <EditableText value={String(b.planned)} onChange={(v) => updateBudget(b.id, "planned", v)} className="text-sm tabular-nums" ariaLabel="Planned" />
                             <EditableText value={String(b.spent)} onChange={(v) => updateBudget(b.id, "spent", v)} className={`text-sm tabular-nums ${over ? "text-destructive" : "text-ambient"}`} ariaLabel="Spent" />
-                            <DeleteButton onClick={() => deleteBudget(b.id)} label="Delete budget" />
+                            <DeleteButton onConfirm={() => deleteBudget(b.id)} label="Delete budget" />
                           </div>
                           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
                             <div className={`h-full ${over ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${pct}%` }} />
@@ -617,7 +729,7 @@ function Index() {
                             <EditableText value={e.holder} onChange={(v) => updateEmergency(e.id, "holder", v)} className="text-sm text-panel-foreground" ariaLabel="Holder" />
                             <EditableText value={String(e.amount)} onChange={(v) => updateEmergency(e.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Amount" />
                             <EditableText value={String(e.target)} onChange={(v) => updateEmergency(e.id, "target", v)} className="text-sm tabular-nums text-muted-foreground" ariaLabel="Target" />
-                            <DeleteButton onClick={() => deleteEmergency(e.id)} label="Delete emergency fund" />
+                            <DeleteButton onConfirm={() => deleteEmergency(e.id)} label="Delete emergency fund" />
                           </div>
                           <EditableText value={e.note} onChange={(v) => updateEmergency(e.id, "note", v)} className="mt-1 text-xs text-muted-foreground" ariaLabel="Note" />
                           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
@@ -642,7 +754,7 @@ function Index() {
                         <div className="grid grid-cols-[1.2fr_0.7fr_auto] gap-2">
                           <EditableText value={e.title} onChange={(v) => updateEmi(e.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="EMI title" />
                           <EditableText value={String(e.monthly)} onChange={(v) => updateEmi(e.id, "monthly", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Monthly amount" />
-                          <DeleteButton onClick={() => deleteEmi(e.id)} label="Delete EMI" />
+                          <DeleteButton onConfirm={() => deleteEmi(e.id)} label="Delete EMI" />
                         </div>
                         <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
                           <label className="flex flex-col">Owner
@@ -676,7 +788,7 @@ function Index() {
                   <article key={note.id} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
                     <div className="mb-3 flex items-start gap-3">
                       <EditableText value={note.title} onChange={(value: string) => updateNote(note.id, "title", value)} className="text-sm font-medium text-panel-foreground" ariaLabel="Edit note title" />
-                      <DeleteButton onClick={() => deleteNote(note.id)} label="Delete vault note" />
+                      <DeleteButton onConfirm={() => deleteNote(note.id)} label="Delete vault note" />
                     </div>
                     <div className="flex items-start gap-1 text-base font-light leading-relaxed text-panel-foreground">
                       <span aria-hidden="true">“</span>
@@ -714,7 +826,7 @@ function Index() {
                       <EditableText value={String(date.dueInDays)} onChange={(value: string) => updateDate(date.id, "dueInDays", value)} className="mt-1 max-w-28 text-xs text-muted-foreground" ariaLabel="Edit event days remaining" />
                       <ReminderSelect id={date.id} value={reminderLeadTimes[date.id]} onChange={updateReminder} />
                     </div>
-                    <DeleteButton onClick={() => deleteDate(date.id)} label="Delete calendar item" />
+                    <DeleteButton onConfirm={() => deleteDate(date.id)} label="Delete calendar item" />
                   </article>
                 ))}
               </div>
@@ -760,8 +872,9 @@ function Index() {
           </li>
         </ul>
       </nav>
-      <AddTaskDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} onAdd={addTask} />
+      <AddTaskDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} onAdd={addTask} myName={myName} partnerName={partnerName} />
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
+      <AddReminderDialog open={reminderDialogOpen} onOpenChange={setReminderDialogOpen} onAdd={addReminder} />
     </main>
   );
 }
@@ -807,17 +920,32 @@ function EditableDetail({ label, value, onChange }: { label: string; value: stri
   );
 }
 
-function DeleteButton({ onClick, label }: { onClick: () => void; label: string }) {
+function DeleteButton({ onConfirm, label, itemName }: { onConfirm: () => void; label: string; itemName?: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="shrink-0 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/45 hover:text-destructive focus:outline-none focus:ring-2 focus:ring-ring"
-    >
-      Delete
-    </button>
+    <ConfirmDelete
+      onConfirm={onConfirm}
+      title={itemName ? `Delete "${itemName}"?` : "Delete this item?"}
+      description="This action cannot be undone."
+      trigger={
+        <button
+          type="button"
+          aria-label={label}
+          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/45 hover:text-destructive focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      }
+    />
   );
+}
+
+function PriorityBadge({ p }: { p: "Low" | "Medium" | "High" }) {
+  const cls = p === "High"
+    ? "border-destructive/45 text-destructive"
+    : p === "Medium"
+      ? "border-ambient/45 text-ambient"
+      : "border-border text-muted-foreground";
+  return <span className={`rounded-full border px-2 py-0.5 text-[0.6rem] uppercase tracking-widest ${cls}`}>{p}</span>;
 }
 
 function ReminderSelect({ id, value, onChange }: { id: string; value: number | null; onChange: (id: string, days: number | null) => void }) {
@@ -852,12 +980,18 @@ function NotificationsPanel({
   messages,
   reminders,
   onMarkRead,
+  notifications,
+  myName,
 }: {
   onClose: () => void;
   messages: PartnerMessage[];
   reminders: ReminderItem[];
   onMarkRead: (id: string) => void;
+  notifications: Notif[];
+  myName: string;
 }) {
+  const partnerUpdates = notifications.filter((n) => n.actor !== myName);
+  const yourActivity = notifications.filter((n) => n.actor === myName).slice(0, 5);
   return (
     <div className="rise-in rounded-2xl border border-border bg-console/95 p-4 shadow-console backdrop-blur sm:p-5">
       <div className="mb-3 flex items-center justify-between">
@@ -907,6 +1041,34 @@ function NotificationsPanel({
             </ul>
           )}
         </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Partner updates</p>
+          {partnerUpdates.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No partner activity yet.</p>
+          ) : (
+            <ul className="space-y-2">
+              {partnerUpdates.slice(0, 10).map((n) => (
+                <li key={n.id} className="rounded-lg border border-border bg-background/35 p-3">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{n.actor} · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+                  <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {yourActivity.length > 0 && (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your recent activity</p>
+            <ul className="space-y-2">
+              {yourActivity.map((n) => (
+                <li key={n.id} className="rounded-lg border border-border bg-background/20 p-3">
+                  <p className="text-xs text-muted-foreground">You · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+                  <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );
