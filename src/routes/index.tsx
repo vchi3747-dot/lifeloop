@@ -140,7 +140,44 @@ function Index() {
   const myName = me?.profile?.name?.trim() || "You";
   const partnerName = (me?.partner?.name?.trim() || me?.profile?.partner_name?.trim() || "Partner");
   const [activeTab, setActiveTab] = useState<TabId>("overview");
-  const [tasks, setTasks] = useState(initialTasks);
+  const qc = useQueryClient();
+  const listTasksFn = useServerFn(listTasks);
+  const createTaskFn = useServerFn(createTask);
+  const toggleTaskFn = useServerFn(toggleTask);
+  const deleteTaskFn2 = useServerFn(deleteTaskFn);
+  const coupleId = me?.couple?.id;
+  const { data: tasksData } = useQuery({
+    queryKey: ["tasks", coupleId],
+    queryFn: () => listTasksFn(),
+    enabled: !!coupleId,
+  });
+  const tasks: Task[] = useMemo(() => {
+    const rows = tasksData?.tasks ?? [];
+    return rows.map((r: any): Task => ({
+      id: r.id,
+      title: r.title,
+      details: r.details ?? "",
+      priority: (r.priority as Priority) ?? "Medium",
+      owner: r.owner_label ?? "Both",
+      dueDate: r.due_date ? new Date(r.due_date).toISOString() : null,
+      done: !!r.done,
+      addedBy: r.created_by === auth.user?.id ? myName : partnerName,
+    }));
+  }, [tasksData, auth.user?.id, myName, partnerName]);
+
+  // Realtime sync for tasks
+  useEffect(() => {
+    if (!coupleId) return;
+    const channel = supabase
+      .channel(`tasks:${coupleId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tasks", filter: `couple_id=eq.${coupleId}` },
+        () => qc.invalidateQueries({ queryKey: ["tasks", coupleId] }),
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [coupleId, qc]);
   const [dates, setDates] = useState(initialDates);
   const [wishes, setWishes] = useState(initialWishes);
   const [notes, setNotes] = useState(initialNotes);
