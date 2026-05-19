@@ -135,6 +135,28 @@ export const joinCouple = createServerFn({ method: "POST" })
     if (couple.invite_expires_at && new Date(couple.invite_expires_at) < new Date()) {
       throw new Error("Invite code expired");
     }
+    if (couple.created_by === userId) {
+      throw new Error("That's your own invite code — share it with your partner");
+    }
+
+    // If user already has a pending solo couple, clean it up so they can join their partner's
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("couple_id")
+      .eq("id", userId)
+      .maybeSingle();
+    if (me?.couple_id && me.couple_id !== couple.id) {
+      const { count: myCount } = await supabase
+        .from("couple_members")
+        .select("*", { count: "exact", head: true })
+        .eq("couple_id", me.couple_id);
+      if ((myCount ?? 0) <= 1) {
+        await supabase.from("couple_members").delete().eq("user_id", userId);
+        await supabase.from("profiles").update({ couple_id: null }).eq("id", userId);
+      } else {
+        throw new Error("You're already in an active couple. Leave it first.");
+      }
+    }
 
     const { count } = await supabase
       .from("couple_members")
