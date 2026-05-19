@@ -99,10 +99,10 @@ const initialEmis = [
   { id: "emi-laptop", title: "Laptop EMI", monthly: 95, remaining: 6, nextDue: "08 Nov", owner: "Sarah" },
 ];
 
-type TabId = "overview" | "tasks" | "reminders" | "wishlist" | "money" | "vault" | "calendar" | "chat";
+type TabId = "timeline" | "tasks" | "reminders" | "wishlist" | "money" | "vault" | "calendar" | "chat";
 
 const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "timeline", label: "Timeline", icon: LayoutDashboard },
   { id: "chat", label: "Chat", icon: MessageCircle },
   { id: "tasks", label: "Tasks", icon: ListChecks },
   { id: "reminders", label: "Reminders", icon: BellRing },
