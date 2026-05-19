@@ -538,9 +538,12 @@ export type Database = {
           couple_id: string
           created_at: string
           created_by: string
+          details: string | null
           done: boolean
           due_date: string | null
           id: string
+          owner_label: string | null
+          priority: string
           title: string
           updated_at: string
           updated_by: string | null
@@ -550,9 +553,12 @@ export type Database = {
           couple_id: string
           created_at?: string
           created_by: string
+          details?: string | null
           done?: boolean
           due_date?: string | null
           id?: string
+          owner_label?: string | null
+          priority?: string
           title: string
           updated_at?: string
           updated_by?: string | null
@@ -562,9 +568,12 @@ export type Database = {
           couple_id?: string
           created_at?: string
           created_by?: string
+          details?: string | null
           done?: boolean
           due_date?: string | null
           id?: string
+          owner_label?: string | null
+          priority?: string
           title?: string
           updated_at?: string
           updated_by?: string | null
