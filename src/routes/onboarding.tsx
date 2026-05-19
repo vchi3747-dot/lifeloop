@@ -231,6 +231,9 @@ function CoupleStep({ me, onDone, onBack }: { me: Awaited<ReturnType<typeof getM
           <h2 className="text-xl font-semibold">Connect with your partner</h2>
           <p className="mt-1 text-sm text-muted-foreground">Either of you can start — the other joins with the code.</p>
         </header>
+        <button onClick={onBack} className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4">
+          ← Back to profile
+        </button>
         <button onClick={() => setMode("create")}
           className="flex w-full items-center justify-between rounded-2xl border border-border bg-background/40 p-4 text-left backdrop-blur hover:border-ambient/50">
           <span className="flex items-center gap-3">
