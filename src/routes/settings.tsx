@@ -1,8 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2, Heart, Copy, RefreshCw, UserPlus, LogOut as Leave } from "lucide-react";
 import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { CURRENCIES, THEMES, biometricSupported, registerBiometric, useApp } from "@/lib/app-store";
+import { getMe, createCouple, joinCouple, leaveCouple } from "@/lib/couple.functions";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -190,6 +193,8 @@ function SettingsPage() {
           </div>
         </Section>
 
+        <CoupleSection />
+
         <Section icon={<Lock className="h-4 w-4" />} title="Account" subtitle="">
           <button
             onClick={logout}
@@ -215,6 +220,104 @@ function Section({ icon, title, subtitle, children }: { icon: React.ReactNode; t
       </div>
       {children}
     </section>
+  );
+}
+
+function CoupleSection() {
+  const qc = useQueryClient();
+  const fetchMe = useServerFn(getMe);
+  const createFn = useServerFn(createCouple);
+  const joinFn = useServerFn(joinCouple);
+  const leaveFn = useServerFn(leaveCouple);
+  const { data, isLoading } = useQuery({ queryKey: ["me-couple"], queryFn: () => fetchMe() });
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["me-couple"] });
+
+  const onCreate = async () => {
+    setBusy(true);
+    try { await createFn(); toast.success("Invite code generated"); refresh(); }
+    catch (e: any) { toast.error(e.message ?? "Failed"); }
+    finally { setBusy(false); }
+  };
+  const onJoin = async () => {
+    if (code.trim().length < 4) return toast.error("Enter the invite code");
+    setBusy(true);
+    try { await joinFn({ data: { code: code.trim() } }); toast.success("Joined couple!"); setCode(""); refresh(); }
+    catch (e: any) { toast.error(e.message ?? "Failed"); }
+    finally { setBusy(false); }
+  };
+  const onLeave = async () => {
+    if (!confirm("Leave this couple? Your shared data will no longer be visible to you.")) return;
+    setBusy(true);
+    try { await leaveFn(); toast.success("Left couple"); refresh(); }
+    catch (e: any) { toast.error(e.message ?? "Failed"); }
+    finally { setBusy(false); }
+  };
+  const copy = (txt: string) => { navigator.clipboard.writeText(txt); toast.success("Copied"); };
+
+  const couple = data?.couple as any;
+  const partner = data?.partner as any;
+  const isActive = couple && couple.status === "active" && partner;
+  const isPending = couple && (!partner || couple.status !== "active");
+  const hasNone = !couple;
+
+  return (
+    <Section icon={<Heart className="h-4 w-4" />} title="Couple" subtitle="Invite your partner or join with a code">
+      {isLoading ? (
+        <p className="text-xs text-muted-foreground">Loading…</p>
+      ) : isActive ? (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-border bg-background/40 p-3">
+            <p className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Connected with</p>
+            <p className="mt-1 text-sm font-semibold">{partner.name ?? "Partner"}</p>
+          </div>
+          <button onClick={onLeave} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/20 disabled:opacity-40">
+            <Leave className="h-3.5 w-3.5" /> Leave couple
+          </button>
+        </div>
+      ) : isPending ? (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-ambient/40 bg-ambient-dim p-3">
+            <p className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Your invite code</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="flex-1 select-all rounded-md bg-background/60 px-3 py-2 text-lg font-bold tracking-[0.3em] tabular-nums">{couple.invite_code}</code>
+              <button onClick={() => copy(couple.invite_code)} className="rounded-md border border-border bg-background/60 p-2 hover:border-ambient/40"><Copy className="h-4 w-4" /></button>
+            </div>
+            <p className="mt-2 text-[0.7rem] text-muted-foreground">Share this code with your partner. They can enter it below from their own Settings → Couple. Expires in 7 days.</p>
+          </div>
+          <button onClick={onLeave} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-xs hover:border-destructive/40">
+            <RefreshCw className="h-3.5 w-3.5" /> Cancel & start over
+          </button>
+        </div>
+      ) : hasNone ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-border bg-background/40 p-3">
+            <p className="text-sm font-semibold">Create a couple</p>
+            <p className="mt-1 text-[0.7rem] text-muted-foreground">Generates an invite code to share with your partner.</p>
+            <button onClick={onCreate} disabled={busy} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-ambient px-3 py-1.5 text-xs font-semibold text-ambient-foreground shadow-glow disabled:opacity-40">
+              <UserPlus className="h-3.5 w-3.5" /> Generate invite code
+            </button>
+          </div>
+          <div className="rounded-xl border border-border bg-background/40 p-3">
+            <p className="text-sm font-semibold">Join with a code</p>
+            <p className="mt-1 text-[0.7rem] text-muted-foreground">Already have an invite code from your partner?</p>
+            <div className="mt-3 flex gap-2">
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 12))}
+                placeholder="ABCD23"
+                className="flex-1 rounded-lg border border-border bg-background/60 px-3 py-2 text-sm tracking-[0.2em] tabular-nums outline-none focus:border-ambient focus:ring-2 focus:ring-ring"
+              />
+              <button onClick={onJoin} disabled={busy} className="rounded-lg bg-ambient px-3 py-1.5 text-xs font-semibold text-ambient-foreground shadow-glow disabled:opacity-40">
+                Join
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </Section>
   );
 }
 
