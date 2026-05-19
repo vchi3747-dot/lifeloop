@@ -242,18 +242,14 @@ function Index() {
   const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
   const emergencyTotal = emergency.reduce((s, e) => s + e.amount, 0);
 
-  const showReminders = () => {
-    if (upcomingReminders.length === 0) {
-      toast("No reminders due", { description: "Everything is outside your configured lead times." });
-      return;
-    }
+  const upcomingReminders = useMemo(() => {
+    return reminders
+      .filter((r) => !r.done)
+      .map((r) => ({ id: r.id, type: "Reminder" as const, title: r.title, dueInDays: daysUntil(r.dueDate) ?? 0, leadTime: r.leadDays }))
+      .filter((r) => r.dueInDays <= (r.leadTime ?? 0));
+  }, [reminders]);
 
-    upcomingReminders.forEach((item) => {
-      toast(`${item.type}: ${item.title}`, {
-        description: item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`,
-      });
-    });
-  };
+
 
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid pb-24 md:pb-0">
