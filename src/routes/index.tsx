@@ -247,8 +247,9 @@ function Index() {
             </div>
             <div className="flex items-center gap-3">
               <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
-                Sarah & Adam
+                {myName} & {partnerName}
               </h1>
+
               <button
                 type="button"
                 onClick={() => setNotifOpen((v) => !v)}
