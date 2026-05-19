@@ -1,37 +1,78 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { Fingerprint, Lock, Delete } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Fingerprint, Lock, Delete, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { biometricSupported, useApp, verifyBiometric } from "@/lib/app-store";
+import { getMe } from "@/lib/couple.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 const PUBLIC_ROUTES = new Set(["/login"]);
+const ONBOARDING_ROUTE = "/onboarding";
 
 export function AppGate({ children }: { children: React.ReactNode }) {
   const { isReady, auth, lock } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
+  const qc = useQueryClient();
+  const getMeFn = useServerFn(getMe);
+
+  // Invalidate queries on auth change.
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+      qc.invalidateQueries();
+    });
+    return () => subscription.unsubscribe();
+  }, [qc]);
+
+  const onPublic = PUBLIC_ROUTES.has(location.pathname);
+  const onOnboarding = location.pathname.startsWith(ONBOARDING_ROUTE);
+
+  const { data: me, isLoading } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => getMeFn(),
+    enabled: isReady && !!auth.user,
+    staleTime: 30_000,
+  });
 
   useEffect(() => {
     if (!isReady) return;
-    const onPublic = PUBLIC_ROUTES.has(location.pathname);
-    if (!auth.phone && !onPublic) {
+    if (!auth.user && !onPublic) {
       navigate({ to: "/login" });
-    } else if (auth.phone && onPublic) {
-      navigate({ to: "/" });
+      return;
     }
-  }, [isReady, auth.phone, location.pathname, navigate]);
+    if (auth.user && onPublic) {
+      navigate({ to: "/" });
+      return;
+    }
+    if (auth.user && me) {
+      const needsOnboarding =
+        !me.profile?.onboarded_at ||
+        !me.couple ||
+        me.couple.status !== "active";
+      if (needsOnboarding && !onOnboarding) {
+        navigate({ to: "/onboarding" });
+      } else if (!needsOnboarding && onOnboarding) {
+        navigate({ to: "/" });
+      }
+    }
+  }, [isReady, auth.user, me, location.pathname, onPublic, onOnboarding, navigate]);
 
-  if (!isReady) {
-    return <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">Loading…</div>;
+  if (!isReady || (auth.user && isLoading && !onPublic)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
+        <Loader2 className="h-5 w-5 animate-spin text-ambient" />
+      </div>
+    );
   }
 
-  const onPublic = PUBLIC_ROUTES.has(location.pathname);
-  if (!auth.phone && !onPublic) return null;
+  if (!auth.user && !onPublic) return null;
 
   return (
     <>
       {children}
-      {auth.phone && lock.locked && <LockOverlay />}
+      {auth.user && lock.locked && <LockOverlay />}
     </>
   );
 }
@@ -52,10 +93,7 @@ function LockOverlay() {
         toast.success("Unlocked");
       } else {
         setShake(true);
-        setTimeout(() => {
-          setShake(false);
-          setEntry("");
-        }, 450);
+        setTimeout(() => { setShake(false); setEntry(""); }, 450);
       }
     }
   };
@@ -64,12 +102,8 @@ function LockOverlay() {
 
   const tryBio = async () => {
     const ok = await verifyBiometric();
-    if (ok) {
-      unlock();
-      toast.success("Biometric unlocked");
-    } else {
-      toast.error("Biometric not recognised");
-    }
+    if (ok) { unlock(); toast.success("Biometric unlocked"); }
+    else { toast.error("Biometric not recognised"); }
   };
 
   const len = lock.pin?.length ?? 6;
@@ -85,41 +119,29 @@ function LockOverlay() {
         </div>
         <div className="mb-5 flex justify-center gap-3">
           {Array.from({ length: len }).map((_, i) => (
-            <span
-              key={i}
-              className={`h-3.5 w-3.5 rounded-full border ${i < entry.length ? "border-ambient bg-ambient shadow-glow" : "border-border"}`}
-            />
+            <span key={i}
+              className={`h-3.5 w-3.5 rounded-full border ${i < entry.length ? "border-ambient bg-ambient shadow-glow" : "border-border"}`} />
           ))}
         </div>
         <div className="grid grid-cols-3 gap-2">
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-            <button
-              key={d}
-              onClick={() => append(d)}
-              className="rounded-2xl border border-border bg-background/40 py-4 text-lg font-semibold tabular-nums backdrop-blur hover:bg-panel-hover hover:border-ambient/45"
-            >
+          {["1","2","3","4","5","6","7","8","9"].map((d) => (
+            <button key={d} onClick={() => append(d)}
+              className="rounded-2xl border border-border bg-background/40 py-4 text-lg font-semibold tabular-nums backdrop-blur hover:bg-panel-hover hover:border-ambient/45">
               {d}
             </button>
           ))}
-          <button
-            onClick={tryBio}
-            disabled={!biometricSupported()}
+          <button onClick={tryBio} disabled={!biometricSupported()}
             className="rounded-2xl border border-border bg-background/40 py-4 text-ambient backdrop-blur hover:bg-panel-hover disabled:opacity-40"
-            aria-label="Biometric unlock"
-          >
+            aria-label="Biometric unlock">
             <Fingerprint className="mx-auto h-5 w-5" />
           </button>
-          <button
-            onClick={() => append("0")}
-            className="rounded-2xl border border-border bg-background/40 py-4 text-lg font-semibold tabular-nums backdrop-blur hover:bg-panel-hover hover:border-ambient/45"
-          >
+          <button onClick={() => append("0")}
+            className="rounded-2xl border border-border bg-background/40 py-4 text-lg font-semibold tabular-nums backdrop-blur hover:bg-panel-hover hover:border-ambient/45">
             0
           </button>
-          <button
-            onClick={back}
+          <button onClick={back}
             className="rounded-2xl border border-border bg-background/40 py-4 text-muted-foreground backdrop-blur hover:bg-panel-hover"
-            aria-label="Delete"
-          >
+            aria-label="Delete">
             <Delete className="mx-auto h-5 w-5" />
           </button>
         </div>
