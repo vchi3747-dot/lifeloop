@@ -47,10 +47,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       return;
     }
     if (auth.user && me) {
-      const needsOnboarding =
-        !me.profile?.onboarded_at ||
-        !me.couple ||
-        me.couple.status !== "active";
+      // Onboarding is complete once profile is filled and a couple exists.
+      // The partner may still be pending — that's fine, user can continue solo.
+      const needsOnboarding = !me.profile?.onboarded_at || !me.couple;
       if (needsOnboarding && !onOnboarding) {
         navigate({ to: "/onboarding" });
       } else if (!needsOnboarding && onOnboarding) {
