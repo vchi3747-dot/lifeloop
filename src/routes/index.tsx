@@ -432,57 +432,9 @@ function Index() {
             />
           )}
 
-          {activeTab === "overview" && (<section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
-
-            <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
-            <div className="scanline absolute left-0 top-0 h-px w-full" />
-            <div className="relative flex min-h-[420px] flex-col gap-6 rounded-xl border border-border bg-console/80 p-6 backdrop-blur md:p-8">
-              <div className="flex items-start justify-between gap-4">
-                <span className="rounded-full border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ambient">
-                  Today
-                </span>
-                <EditableText value={overview.today} onChange={(value: string) => updateOverview("today", value)} className="max-w-56 text-right text-sm tabular-nums text-muted-foreground" ariaLabel="Edit today date" />
-              </div>
-
-              <div>
-                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">Today's focus</p>
-                <EditableTextarea value={overview.todayFocus} onChange={(value: string) => updateOverview("todayFocus", value)} className="max-w-3xl text-3xl font-light leading-tight tracking-normal text-balance sm:text-4xl lg:text-5xl" ariaLabel="Edit today focus" />
-              </div>
-
-              <div className="rounded-xl border border-ambient/35 bg-ambient-dim/60 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ambient">Special day · <EditableText value={overview.specialDay} onChange={(value: string) => updateOverview("specialDay", value)} className="inline-block w-auto max-w-48 text-ambient" ariaLabel="Edit special day name" /></p>
-                <EditableText value={overview.specialDayNote} onChange={(value: string) => updateOverview("specialDayNote", value)} className="mt-2 text-base text-foreground" ariaLabel="Edit special day note" />
-              </div>
-
-              <div className="border-t border-border pt-5">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">Unseen from partner</p>
-                  <span className="rounded-full border border-ambient/35 bg-ambient-dim px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-widest text-ambient">{partnerMessages.length} new</span>
-                </div>
-                {partnerMessages.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">All caught up — no new messages.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {partnerMessages.map((msg) => (
-                      <li key={msg.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{msg.from} · {msg.time}</p>
-                          <p className="mt-1 text-sm text-foreground">{msg.preview}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => markMessageRead(msg.id)}
-                          className="shrink-0 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
-                        >
-                          Mark read
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          </section>)}
+          {activeTab === "timeline" && (
+            <TimelinePanel coupleId={coupleId} myId={auth.user?.id} myName={myName} partnerName={partnerName} />
+          )}
 
 
           {activeTab === "tasks" && (<section id="tasks" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "130ms" }}>
