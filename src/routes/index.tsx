@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { format } from "date-fns";
-import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle, Trash2, ChevronDown } from "lucide-react";
+import { LayoutDashboard, ListChecks, BellRing, AlarmClock, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle, Trash2, ChevronDown } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
 import { ChatPanel } from "@/components/ChatPanel";
@@ -108,7 +108,7 @@ const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "timeline", label: "Timeline", icon: LayoutDashboard },
   { id: "chat", label: "Chat", icon: MessageCircle },
   { id: "tasks", label: "Tasks", icon: ListChecks },
-  { id: "reminders", label: "Reminders", icon: BellRing },
+  { id: "reminders", label: "Reminders", icon: AlarmClock },
   { id: "wishlist", label: "Wishlist", icon: Heart },
   { id: "money", label: "Money", icon: Wallet },
   { id: "vault", label: "Vault", icon: NotebookPen },
