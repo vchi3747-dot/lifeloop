@@ -418,7 +418,7 @@ function Index() {
               <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Money manager</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">Monthly outflow <span className="text-ambient tabular-nums">${monthlyTotal}</span> · Emergency reserve <span className="text-ambient tabular-nums">${emergencyTotal}</span></p>
+                  <p className="mt-1 text-xs text-muted-foreground">Monthly outflow <span className="text-ambient tabular-nums">{cur}{monthlyTotal}</span> · Emergency reserve <span className="text-ambient tabular-nums">{cur}{emergencyTotal}</span></p>
                 </div>
               </div>
 
@@ -464,7 +464,7 @@ function Index() {
                             <EditableText value={String(b.adamShare)} onChange={(v) => updateBill(b.id, "adamShare", v)} className="text-xs tabular-nums" ariaLabel="Adam share" />
                           </label>
                         </div>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">Sarah ${((b.amount * b.sarahShare) / 100).toFixed(2)} · Adam ${((b.amount * b.adamShare) / 100).toFixed(2)}</p>
+                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">Sarah {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} · Adam {cur}{((b.amount * b.adamShare) / 100).toFixed(2)}</p>
                       </div>
                     ))}
                   </div>
@@ -491,7 +491,7 @@ function Index() {
                           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
                             <div className={`h-full ${over ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${pct}%` }} />
                           </div>
-                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{pct}% used · ${Math.max(0, b.planned - b.spent)} left</p>
+                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{pct}% used · {cur}{Math.max(0, b.planned - b.spent)} left</p>
                         </div>
                       );
                     })}
