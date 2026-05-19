@@ -532,6 +532,48 @@ export type Database = {
           },
         ]
       }
+      reminders: {
+        Row: {
+          couple_id: string
+          created_at: string
+          created_by: string
+          done: boolean
+          due_date: string
+          id: string
+          lead_days: number
+          owner_label: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          couple_id: string
+          created_at?: string
+          created_by: string
+          done?: boolean
+          due_date: string
+          id?: string
+          lead_days?: number
+          owner_label?: string | null
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          done?: boolean
+          due_date?: string
+          id?: string
+          lead_days?: number
+          owner_label?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           assigned_to: string | null
@@ -637,10 +679,18 @@ export type Database = {
           couple_id: string
           created_at: string
           created_by: string
+          details: string | null
+          done: boolean
+          due_date: string | null
+          finances_arranged: boolean
           for_whom: string | null
           id: string
+          is_product: boolean
           notes: string | null
+          owner_label: string | null
           price: number | null
+          priority: string
+          saved: number
           title: string
           updated_at: string
           updated_by: string | null
@@ -650,10 +700,18 @@ export type Database = {
           couple_id: string
           created_at?: string
           created_by: string
+          details?: string | null
+          done?: boolean
+          due_date?: string | null
+          finances_arranged?: boolean
           for_whom?: string | null
           id?: string
+          is_product?: boolean
           notes?: string | null
+          owner_label?: string | null
           price?: number | null
+          priority?: string
+          saved?: number
           title: string
           updated_at?: string
           updated_by?: string | null
@@ -663,10 +721,18 @@ export type Database = {
           couple_id?: string
           created_at?: string
           created_by?: string
+          details?: string | null
+          done?: boolean
+          due_date?: string | null
+          finances_arranged?: boolean
           for_whom?: string | null
           id?: string
+          is_product?: boolean
           notes?: string | null
+          owner_label?: string | null
           price?: number | null
+          priority?: string
+          saved?: number
           title?: string
           updated_at?: string
           updated_by?: string | null
