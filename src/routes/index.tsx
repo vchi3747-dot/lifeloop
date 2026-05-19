@@ -914,17 +914,32 @@ function EditableDetail({ label, value, onChange }: { label: string; value: stri
   );
 }
 
-function DeleteButton({ onClick, label }: { onClick: () => void; label: string }) {
+function DeleteButton({ onConfirm, label, itemName }: { onConfirm: () => void; label: string; itemName?: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="shrink-0 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/45 hover:text-destructive focus:outline-none focus:ring-2 focus:ring-ring"
-    >
-      Delete
-    </button>
+    <ConfirmDelete
+      onConfirm={onConfirm}
+      title={itemName ? `Delete "${itemName}"?` : "Delete this item?"}
+      description="This action cannot be undone."
+      trigger={
+        <button
+          type="button"
+          aria-label={label}
+          className="shrink-0 inline-flex items-center gap-1 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-destructive/45 hover:text-destructive focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      }
+    />
   );
+}
+
+function PriorityBadge({ p }: { p: "Low" | "Medium" | "High" }) {
+  const cls = p === "High"
+    ? "border-destructive/45 text-destructive"
+    : p === "Medium"
+      ? "border-ambient/45 text-ambient"
+      : "border-border text-muted-foreground";
+  return <span className={`rounded-full border px-2 py-0.5 text-[0.6rem] uppercase tracking-widest ${cls}`}>{p}</span>;
 }
 
 function ReminderSelect({ id, value, onChange }: { id: string; value: number | null; onChange: (id: string, days: number | null) => void }) {
