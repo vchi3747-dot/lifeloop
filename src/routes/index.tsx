@@ -112,6 +112,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [overview, setOverview] = useState(initialOverview);
+  const cur = useCurrencySymbol();
   const [tasks, setTasks] = useState(initialTasks);
   const [dates, setDates] = useState(initialDates);
   const [wishes, setWishes] = useState(initialWishes);
