@@ -4,12 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle } from "lucide-react";
+import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle, Trash2 } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
 import { ChatPanel } from "@/components/ChatPanel";
 import { AddTaskDialog, type NewTask } from "@/components/AddTaskDialog";
 import { AddWishDialog, type NewWish } from "@/components/AddWishDialog";
+import { AddReminderDialog, type NewReminder } from "@/components/AddReminderDialog";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { Checkbox } from "@/components/ui/checkbox";
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
@@ -22,14 +25,17 @@ function isoInDays(n: number) {
   return d.toISOString();
 }
 
-const initialTasks: Task[] = [
-  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", dueDate: isoInDays(0) },
-  { id: "home-insurance", title: "Renew home insurance", owner: "Both", details: "Compare renewal quote with last year and approve the annual payment.", dueDate: isoInDays(4) },
-  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", details: "Shortlist two meaningful options and order before shipping cut-off.", dueDate: isoInDays(9) },
-];
+type Priority = "Low" | "Medium" | "High";
+type Task = { id: string; title: string; owner: string; details: string; priority: Priority; dueDate: string | null; done: boolean; addedBy: string };
+type Wish = { id: string; title: string; details: string; priority: Priority; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number; done: boolean; addedBy: string };
+type Reminder = { id: string; title: string; dueDate: string; leadDays: number; done: boolean; addedBy: string };
+type Notif = { id: string; actor: string; text: string; at: string };
 
-type Task = { id: string; title: string; owner: string; details: string; dueDate: string | null };
-type Wish = { id: string; title: string; details: string; priority: string; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number };
+const initialTasks: Task[] = [
+  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", priority: "High", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", dueDate: isoInDays(0), done: false, addedBy: "Sarah" },
+  { id: "home-insurance", title: "Renew home insurance", owner: "Both", priority: "Medium", details: "Compare renewal quote with last year and approve the annual payment.", dueDate: isoInDays(4), done: false, addedBy: "Adam" },
+  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", priority: "Low", details: "Shortlist two meaningful options and order before shipping cut-off.", dueDate: isoInDays(9), done: false, addedBy: "Sarah" },
+];
 
 
 const initialDates = [
@@ -67,9 +73,9 @@ const defaultReminderLeadTimes = {
 };
 
 const initialWishes: Wish[] = [
-  { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", dueDate: null, isProduct: true, financesArranged: false, price: 1200, saved: 816 },
-  { id: "lisbon-weekend", title: "Weekend in Lisbon", details: "Three-night spring escape with a food tour.", priority: "Medium", dueDate: isoInDays(120), isProduct: false, financesArranged: true, price: 0, saved: 0 },
-  { id: "espresso-machine", title: "New espresso machine", details: "Compact model, quiet grinder, easy maintenance.", priority: "Low", dueDate: null, isProduct: true, financesArranged: false, price: 800, saved: 96 },
+  { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", dueDate: null, isProduct: true, financesArranged: false, price: 1200, saved: 816, done: false, addedBy: "Sarah" },
+  { id: "lisbon-weekend", title: "Weekend in Lisbon", details: "Three-night spring escape with a food tour.", priority: "Medium", dueDate: isoInDays(120), isProduct: false, financesArranged: true, price: 0, saved: 0, done: false, addedBy: "Adam" },
+  { id: "espresso-machine", title: "New espresso machine", details: "Compact model, quiet grinder, easy maintenance.", priority: "Low", dueDate: null, isProduct: true, financesArranged: false, price: 800, saved: 96, done: false, addedBy: "Sarah" },
 ];
 const initialNotes = [
   { id: "quiet-sunday", title: "Quiet Sunday", detail: "Protect next Sunday afternoon — no errands, no visitors." },
