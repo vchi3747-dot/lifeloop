@@ -22,11 +22,14 @@ function isoInDays(n: number) {
   return d.toISOString();
 }
 
-const initialTasks = [
-  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
-  { id: "home-insurance", title: "Renew home insurance", owner: "Both", date: "Friday", details: "Compare renewal quote with last year and approve the annual payment.", urgent: false, dueInDays: 4 },
-  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", date: "Next week", details: "Shortlist two meaningful options and order before shipping cut-off.", urgent: false, dueInDays: 9 },
+const initialTasks: Task[] = [
+  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", dueDate: isoInDays(0) },
+  { id: "home-insurance", title: "Renew home insurance", owner: "Both", details: "Compare renewal quote with last year and approve the annual payment.", dueDate: isoInDays(4) },
+  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", details: "Shortlist two meaningful options and order before shipping cut-off.", dueDate: isoInDays(9) },
 ];
+
+type Task = { id: string; title: string; owner: string; details: string; dueDate: string | null };
+type Wish = { id: string; title: string; details: string; priority: string; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number };
 
 
 const initialDates = [
