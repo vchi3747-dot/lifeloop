@@ -1,8 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2, Heart, Copy, RefreshCw, UserPlus, LogOut as Leave } from "lucide-react";
 import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { CURRENCIES, THEMES, biometricSupported, registerBiometric, useApp } from "@/lib/app-store";
+import { getMe, createCouple, joinCouple, leaveCouple } from "@/lib/couple.functions";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
