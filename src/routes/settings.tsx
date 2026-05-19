@@ -193,6 +193,8 @@ function SettingsPage() {
           </div>
         </Section>
 
+        <CoupleSection />
+
         <Section icon={<Lock className="h-4 w-4" />} title="Account" subtitle="">
           <button
             onClick={logout}
