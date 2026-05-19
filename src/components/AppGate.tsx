@@ -47,9 +47,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       return;
     }
     if (auth.user && me) {
-      // Onboarding is complete once profile is filled and a couple exists.
-      // The partner may still be pending — that's fine, user can continue solo.
-      const needsOnboarding = !me.profile?.onboarded_at || !me.couple;
+      // Onboarding only requires the profile. Pairing with a partner is optional
+      // and can be done later from Settings → Couple.
+      const needsOnboarding = !me.profile?.onboarded_at;
       if (needsOnboarding && !onOnboarding) {
         navigate({ to: "/onboarding" });
       } else if (!needsOnboarding && onOnboarding) {
