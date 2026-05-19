@@ -469,13 +469,7 @@ function Index() {
                   ) : null;
                 })()}
               </button>
-              <Link
-                to="/settings"
-                aria-label="Open settings"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-console/70 text-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <SettingsIcon className="h-5 w-5" />
-              </Link>
+              <HamburgerMenu coupleId={coupleId} />
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3 text-right text-sm text-muted-foreground sm:gap-8">
