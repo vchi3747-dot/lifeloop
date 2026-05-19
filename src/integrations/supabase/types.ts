@@ -361,6 +361,30 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          body: string
+          couple_id: string
+          created_at: string
+          id: string
+          sender_id: string
+        }
+        Insert: {
+          body: string
+          couple_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          couple_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+        }
+        Relationships: []
+      }
       notes: {
         Row: {
           body: string
