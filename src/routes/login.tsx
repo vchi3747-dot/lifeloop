@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Phone, ShieldCheck, ArrowRight, KeyRound } from "lucide-react";
+import { Phone, ShieldCheck, ArrowRight, KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-store";
+import { normalizePhone, signInOrUpWithPhone } from "@/lib/auth";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -15,17 +16,18 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  const { signIn, auth, isReady } = useApp();
+  const { auth, isReady } = useApp();
   const navigate = useNavigate();
   const [stage, setStage] = useState<"phone" | "otp">("phone");
   const [country, setCountry] = useState("+91");
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [sentOtp, setSentOtp] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (isReady && auth.phone) navigate({ to: "/" });
-  }, [isReady, auth.phone, navigate]);
+    if (isReady && auth.user) navigate({ to: "/" });
+  }, [isReady, auth.user, navigate]);
 
   const sendOtp = () => {
     if (phone.replace(/\D/g, "").length < 7) {
@@ -38,12 +40,20 @@ function LoginPage() {
     toast.success(`OTP sent to ${country} ${phone}`, { description: `Demo code: ${code}` });
   };
 
-  const verify = () => {
+  const verify = async () => {
     if (otp.length !== 6) return toast.error("Enter the 6-digit code");
     if (sentOtp && otp !== sentOtp) return toast.error("Incorrect OTP");
-    signIn(`${country} ${phone}`);
-    toast.success("Signed in");
-    navigate({ to: "/" });
+    setBusy(true);
+    try {
+      const normalized = normalizePhone(country, phone);
+      await signInOrUpWithPhone(normalized);
+      toast.success("Signed in");
+      navigate({ to: "/" });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Sign-in failed");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -57,7 +67,7 @@ function LoginPage() {
           <ShieldCheck className="h-3.5 w-3.5 text-ambient" /> Secure access
         </div>
         <div className="w-full rounded-3xl border border-border bg-console/55 p-6 shadow-console backdrop-blur-2xl">
-          <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Welcome</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {stage === "phone" ? "Sign in with your mobile number to continue." : "Enter the 6-digit code we just sent."}
           </p>
@@ -89,7 +99,7 @@ function LoginPage() {
               >
                 Send OTP <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </button>
-              <p className="text-center text-[0.7rem] text-muted-foreground">Demo mode · no real SMS is sent.</p>
+              <p className="text-center text-[0.7rem] text-muted-foreground">Demo OTP · real account is created in the backend.</p>
             </div>
           ) : (
             <div className="mt-6 space-y-4">
@@ -106,8 +116,10 @@ function LoginPage() {
               </div>
               <button
                 onClick={verify}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-ambient px-4 py-3 text-sm font-semibold text-ambient-foreground shadow-glow transition hover:brightness-110"
+                disabled={busy}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-ambient px-4 py-3 text-sm font-semibold text-ambient-foreground shadow-glow transition hover:brightness-110 disabled:opacity-60"
               >
+                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Verify & continue
               </button>
               <button

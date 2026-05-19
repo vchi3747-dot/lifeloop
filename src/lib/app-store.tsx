@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
 
 export type CurrencyCode = "INR" | "USD" | "EUR" | "GBP" | "AED" | "JPY" | "AUD" | "CAD" | "SGD";
 
@@ -23,7 +25,7 @@ export const THEMES: { id: ThemeId; label: string; tagline: string }[] = [
   { id: "console-amber", label: "Console Amber", tagline: "Retro CRT amber-on-black" },
 ];
 
-type AuthState = { phone: string | null; verifiedAt: number | null };
+type AuthState = { user: User | null; session: Session | null; phone: string | null };
 type LockState = { pin: string | null; biometricEnabled: boolean; locked: boolean };
 
 type AppStore = {
@@ -33,8 +35,7 @@ type AppStore = {
   theme: ThemeId;
   setTheme: (t: ThemeId) => void;
   auth: AuthState;
-  signIn: (phone: string) => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
   lock: LockState;
   setPin: (pin: string) => void;
   clearPin: () => void;
@@ -45,12 +46,11 @@ type AppStore = {
 };
 
 const Ctx = createContext<AppStore | null>(null);
-const STORAGE_KEY = "couple-copilot:v1";
+const STORAGE_KEY = "couple-copilot:v2";
 
 type Persisted = {
   currency: CurrencyCode;
   theme: ThemeId;
-  auth: AuthState;
   lock: { pin: string | null; biometricEnabled: boolean };
 };
 
@@ -65,42 +65,53 @@ function loadPersisted(): Persisted | null {
   }
 }
 
+function phoneFromUser(u: User | null): string | null {
+  if (!u) return null;
+  const meta = (u.user_metadata ?? {}) as { phone?: string };
+  if (meta.phone) return `+${meta.phone}`;
+  if (u.email?.endsWith("@couple.local")) return `+${u.email.split("@")[0]}`;
+  return u.phone ?? null;
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [isReady, setReady] = useState(false);
   const [currency, setCurrencyState] = useState<CurrencyCode>("INR");
   const [theme, setThemeState] = useState<ThemeId>("glass-dark");
-  const [auth, setAuth] = useState<AuthState>({ phone: null, verifiedAt: null });
+  const [auth, setAuth] = useState<AuthState>({ user: null, session: null, phone: null });
   const [lock, setLock] = useState<LockState>({ pin: null, biometricEnabled: false, locked: false });
 
-  // Hydrate from localStorage on mount (client only).
   useEffect(() => {
     const p = loadPersisted();
     if (p) {
       setCurrencyState(p.currency ?? "INR");
       setThemeState(p.theme ?? "glass-dark");
-      setAuth(p.auth ?? { phone: null, verifiedAt: null });
       setLock({ pin: p.lock?.pin ?? null, biometricEnabled: !!p.lock?.biometricEnabled, locked: !!p.lock?.pin });
     }
-    setReady(true);
+
+    // Wire supabase session — listener first, then getSession.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_evt, session) => {
+      setAuth({ user: session?.user ?? null, session, phone: phoneFromUser(session?.user ?? null) });
+    });
+    supabase.auth.getSession().then(({ data }) => {
+      setAuth({ user: data.session?.user ?? null, session: data.session, phone: phoneFromUser(data.session?.user ?? null) });
+      setReady(true);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  // Persist
   useEffect(() => {
     if (!isReady) return;
     const payload: Persisted = {
       currency,
       theme,
-      auth,
       lock: { pin: lock.pin, biometricEnabled: lock.biometricEnabled },
     };
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      /* ignore */
-    }
-  }, [currency, theme, auth, lock.pin, lock.biometricEnabled, isReady]);
+    } catch { /* ignore */ }
+  }, [currency, theme, lock.pin, lock.biometricEnabled, isReady]);
 
-  // Apply theme class on <html>
   useEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
@@ -113,11 +124,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setCurrency = useCallback((c: CurrencyCode) => setCurrencyState(c), []);
   const setTheme = useCallback((t: ThemeId) => setThemeState(t), []);
 
-  const signIn = useCallback((phone: string) => {
-    setAuth({ phone, verifiedAt: Date.now() });
-  }, []);
-  const signOut = useCallback(() => {
-    setAuth({ phone: null, verifiedAt: null });
+  const signOut = useCallback(async () => {
+    await supabase.auth.signOut();
     setLock((l) => ({ ...l, locked: false }));
   }, []);
 
@@ -128,20 +136,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const unlock = useCallback(() => setLock((l) => ({ ...l, locked: false })), []);
 
   const value: AppStore = {
-    currency,
-    symbol,
-    setCurrency,
-    theme,
-    setTheme,
-    auth,
-    signIn,
-    signOut,
-    lock,
-    setPin,
-    clearPin,
-    setBiometricEnabled,
-    lockApp,
-    unlock,
+    currency, symbol, setCurrency,
+    theme, setTheme,
+    auth, signOut,
+    lock, setPin, clearPin, setBiometricEnabled, lockApp, unlock,
     isReady,
   };
 
@@ -158,7 +156,7 @@ export function useCurrencySymbol() {
   return useApp().symbol;
 }
 
-/** WebAuthn biometric helpers — work on supported mobile browsers. */
+/** WebAuthn biometric helpers. */
 export async function registerBiometric(userIdLabel: string): Promise<boolean> {
   if (typeof window === "undefined" || !window.PublicKeyCredential) return false;
   try {
@@ -169,10 +167,7 @@ export async function registerBiometric(userIdLabel: string): Promise<boolean> {
         challenge,
         rp: { name: "Couple Copilot" },
         user: { id: userId, name: userIdLabel, displayName: userIdLabel },
-        pubKeyCredParams: [
-          { type: "public-key", alg: -7 },
-          { type: "public-key", alg: -257 },
-        ],
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
         authenticatorSelection: { userVerification: "required", authenticatorAttachment: "platform" },
         timeout: 60_000,
         attestation: "none",
@@ -184,9 +179,7 @@ export async function registerBiometric(userIdLabel: string): Promise<boolean> {
       return true;
     }
     return false;
-  } catch {
-    return false;
-  }
+  } catch { return false; }
 }
 
 export async function verifyBiometric(): Promise<boolean> {
@@ -205,9 +198,7 @@ export async function verifyBiometric(): Promise<boolean> {
       },
     });
     return !!assertion;
-  } catch {
-    return false;
-  }
+  } catch { return false; }
 }
 
 export function biometricSupported(): boolean {
