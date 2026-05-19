@@ -120,6 +120,12 @@ export const Route = createFileRoute("/")({
 function Index() {
   const [overview, setOverview] = useState(initialOverview);
   const cur = useCurrencySymbol();
+  const { auth, isReady } = useApp();
+  const getMeFn = useServerFn(getMe);
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => getMeFn(), enabled: isReady && !!auth.user });
+  const myName = me?.profile?.name?.trim() || "You";
+  const partnerName = (me?.partner?.name?.trim() || me?.profile?.partner_name?.trim() || "Partner");
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [tasks, setTasks] = useState(initialTasks);
   const [dates, setDates] = useState(initialDates);
   const [wishes, setWishes] = useState(initialWishes);
@@ -127,6 +133,7 @@ function Index() {
   const [partnerMessages, setPartnerMessages] = useState(initialPartnerMessages);
   const [notifOpen, setNotifOpen] = useState(false);
   const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
+
   const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
   const upcomingReminders = useMemo(() => {
     const taskReminders = tasks.map((task) => ({
