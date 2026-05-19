@@ -316,7 +316,18 @@ function Index() {
 
         <div className="flex flex-col gap-4">
 
+          {activeTab === "chat" && (
+            <ChatPanel
+              myId={auth.user?.id}
+              myName={myName}
+              partnerName={partnerName}
+              coupleId={me?.couple?.id}
+              active={me?.couple?.status === "active"}
+            />
+          )}
+
           {activeTab === "overview" && (<section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
+
             <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
             <div className="scanline absolute left-0 top-0 h-px w-full" />
             <div className="relative flex min-h-[420px] flex-col gap-6 rounded-xl border border-border bg-console/80 p-6 backdrop-blur md:p-8">
