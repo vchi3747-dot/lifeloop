@@ -349,6 +349,9 @@ function LockStep({ onDone, onBack }: { onDone: (pin: string) => void; onBack: (
         <h2 className="text-xl font-semibold">Set an app lock</h2>
         <p className="mt-1 text-sm text-muted-foreground">A short PIN keeps the dashboard private on this device. You can add biometric later in Settings.</p>
       </header>
+      <button onClick={onBack} className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4">
+        ← Back to couple
+      </button>
       <Field label="PIN (4-6 digits)">
         <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
           inputMode="numeric" type="password" className={`${inputCls} text-center tracking-[0.5em] tabular-nums`} />
