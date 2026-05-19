@@ -154,22 +154,28 @@ function Index() {
   const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
 
   const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
+
+  const sortedTasks = useMemo(() => {
+    return [...tasks].sort((a, b) => {
+      const da = daysUntil(a.dueDate); const db = daysUntil(b.dueDate);
+      if (da === null && db === null) return 0;
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return da - db;
+    });
+  }, [tasks]);
+
   const upcomingReminders = useMemo(() => {
-    const taskReminders = tasks.map((task) => ({
-      id: task.id,
-      type: "Task",
-      title: task.title,
-      dueInDays: task.dueInDays,
-      leadTime: reminderLeadTimes[task.id],
-    }));
+    const taskReminders = tasks
+      .map((task) => ({ id: task.id, type: "Task", title: task.title, dueInDays: daysUntil(task.dueDate), leadTime: reminderLeadTimes[task.id] ?? null }))
+      .filter((r): r is { id: string; type: string; title: string; dueInDays: number; leadTime: number | null } => r.dueInDays !== null);
     const dateReminders = dates.map((date) => ({
       id: date.id,
       type: "Date",
       title: date.title,
       dueInDays: date.dueInDays,
-      leadTime: reminderLeadTimes[date.id],
+      leadTime: reminderLeadTimes[date.id] ?? null,
     }));
-
     return [...taskReminders, ...dateReminders].filter(
       (item) => item.leadTime !== null && item.dueInDays <= item.leadTime,
     );
@@ -183,28 +189,24 @@ function Index() {
     setOverview((current) => ({ ...current, [field]: value }));
   };
 
-  const updateTask = (id: string, field: "title" | "owner" | "date" | "details" | "dueInDays", value: string) => {
-    setTasks((current) => current.map((task) => (task.id === id ? { ...task, [field]: field === "dueInDays" ? Number(value) || 0 : value } : task)));
-  };
-
   const updateDate = (id: string, field: "day" | "month" | "title" | "location" | "note" | "dueInDays", value: string) => {
     setDates((current) => current.map((date) => (date.id === id ? { ...date, [field]: field === "dueInDays" ? Number(value) || 0 : value } : date)));
-  };
-
-  const updateWish = (id: string, field: "title" | "details" | "priority" | "progress", value: string) => {
-    setWishes((current) => current.map((wish) => (wish.id === id ? { ...wish, [field]: value } : wish)));
   };
 
   const updateNote = (id: string, field: "title" | "detail", value: string) => {
     setNotes((current) => current.map((note) => (note.id === id ? { ...note, [field]: value } : note)));
   };
 
-  const addTask = () => setTasks((current) => [...current, { id: `task-${Date.now()}`, title: "New task", owner: "Both", date: "Set date", details: "Add task details", urgent: false, dueInDays: 7 }]);
+  const [taskDialogOpen, setTaskDialogOpen] = useState(false);
+  const [wishDialogOpen, setWishDialogOpen] = useState(false);
+  const addTask = (t: NewTask) => setTasks((c) => [...c, { id: `task-${Date.now()}`, ...t }]);
   const deleteTask = (id: string) => setTasks((current) => current.filter((task) => task.id !== id));
   const addDate = () => setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]);
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
-  const addWish = () => setWishes((current) => [...current, { id: `wish-${Date.now()}`, title: "New wishlist item", details: "Add details", priority: "Medium", progress: "0" }]);
+  const addWish = (w: NewWish) => setWishes((c) => [...c, { id: `wish-${Date.now()}`, ...w }]);
   const deleteWish = (id: string) => setWishes((current) => current.filter((wish) => wish.id !== id));
+  const updateWishSaved = (id: string, value: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, saved: Number(value) || 0 } : w));
+  const toggleWishFinances = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, financesArranged: !w.financesArranged } : w));
   const addNote = () => setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]);
   const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
