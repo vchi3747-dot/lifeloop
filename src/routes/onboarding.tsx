@@ -20,6 +20,7 @@ function OnboardingPage() {
   const qc = useQueryClient();
   const getMeFn = useServerFn(getMe);
   const [editProfile, setEditProfile] = useState(false);
+  const [skipCouple, setSkipCouple] = useState(false);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["me"],
