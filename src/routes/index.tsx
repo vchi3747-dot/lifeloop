@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
+
 import { format } from "date-fns";
-import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle, Trash2 } from "lucide-react";
+import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle, Trash2, ChevronDown } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
 import { ChatPanel } from "@/components/ChatPanel";
@@ -13,6 +13,7 @@ import { AddWishDialog, type NewWish } from "@/components/AddWishDialog";
 import { AddReminderDialog, type NewReminder } from "@/components/AddReminderDialog";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
@@ -56,21 +57,6 @@ const initialPartnerMessages = [
   { id: "msg-2", from: "Sarah", preview: "Mum says happy anniversary, she'll call tomorrow.", time: "09:15" },
 ];
 
-const reminderOptions = [
-  { label: "Off", days: null },
-  { label: "1 day", days: 1 },
-  { label: "3 days", days: 3 },
-  { label: "1 week", days: 7 },
-];
-
-const defaultReminderLeadTimes = {
-  "anniversary-dinner": 1,
-  "home-insurance": 3,
-  "maya-gift": 7,
-  "lake-weekend": 7,
-  "parents-dinner": 1,
-  "visa-reminder": 7,
-};
 
 const initialWishes: Wish[] = [
   { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", dueDate: null, isProduct: true, financesArranged: false, price: 1200, saved: 816, done: false, addedBy: "Sarah" },
@@ -159,8 +145,6 @@ function Index() {
   const [notifOpen, setNotifOpen] = useState(false);
   const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
 
-  const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
-
   const sortedTasks = useMemo(() => {
     return [...tasks].sort((a, b) => {
       const da = daysUntil(a.dueDate); const db = daysUntil(b.dueDate);
@@ -171,25 +155,7 @@ function Index() {
     });
   }, [tasks]);
 
-  const upcomingReminders = useMemo(() => {
-    const taskReminders = tasks
-      .map((task) => ({ id: task.id, type: "Task", title: task.title, dueInDays: daysUntil(task.dueDate), leadTime: reminderLeadTimes[task.id] ?? null }))
-      .filter((r): r is { id: string; type: string; title: string; dueInDays: number; leadTime: number | null } => r.dueInDays !== null);
-    const dateReminders = dates.map((date) => ({
-      id: date.id,
-      type: "Date",
-      title: date.title,
-      dueInDays: date.dueInDays,
-      leadTime: reminderLeadTimes[date.id] ?? null,
-    }));
-    return [...taskReminders, ...dateReminders].filter(
-      (item) => item.leadTime !== null && item.dueInDays <= item.leadTime,
-    );
-  }, [dates, reminderLeadTimes, tasks]);
 
-  const updateReminder = (id: string, days: number | null) => {
-    setReminderLeadTimes((current) => ({ ...current, [id]: days }));
-  };
 
   const updateOverview = (field: keyof typeof initialOverview, value: string) => {
     setOverview((current) => ({ ...current, [field]: value }));
@@ -276,18 +242,14 @@ function Index() {
   const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
   const emergencyTotal = emergency.reduce((s, e) => s + e.amount, 0);
 
-  const showReminders = () => {
-    if (upcomingReminders.length === 0) {
-      toast("No reminders due", { description: "Everything is outside your configured lead times." });
-      return;
-    }
+  const upcomingReminders = useMemo(() => {
+    return reminders
+      .filter((r) => !r.done)
+      .map((r) => ({ id: r.id, type: "Reminder" as const, title: r.title, dueInDays: daysUntil(r.dueDate) ?? 0, leadTime: r.leadDays }))
+      .filter((r) => r.dueInDays <= (r.leadTime ?? 0));
+  }, [reminders]);
 
-    upcomingReminders.forEach((item) => {
-      toast(`${item.type}: ${item.title}`, {
-        description: item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`,
-      });
-    });
-  };
+
 
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid pb-24 md:pb-0">
@@ -454,7 +416,7 @@ function Index() {
                           <p className="block text-sm text-panel-foreground">{task.title}</p>
                           <PriorityBadge p={task.priority} />
                         </div>
-                        <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner} · Added by {task.addedBy}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner}</p>
                         {task.details && <p className="mt-2 text-xs text-muted-foreground">{task.details}</p>}
                         {task.dueDate ? (
                           <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
@@ -463,7 +425,7 @@ function Index() {
                         ) : (
                           <p className="mt-1 text-xs text-muted-foreground">No due date</p>
                         )}
-                        <ReminderSelect id={task.id} value={reminderLeadTimes[task.id] ?? null} onChange={updateReminder} />
+                        <p className="mt-2 text-right text-[0.7rem] text-muted-foreground">Added by {task.addedBy}</p>
                       </div>
                       <DeleteButton onConfirm={() => deleteTask(task.id)} label="Delete task" itemName={task.title} />
                     </div>
@@ -477,11 +439,18 @@ function Index() {
                   <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed tasks</h3>
                   <div className="flex flex-col gap-2">
                     {tasks.filter((t) => t.done).map((task) => (
-                      <div key={task.id} className="flex items-center gap-3 rounded-lg p-2">
-                        <Checkbox checked onCheckedChange={() => toggleTaskDone(task.id)} aria-label="Reopen task" />
-                        <p className="flex-1 text-sm text-muted-foreground line-through">{task.title}</p>
-                        <DeleteButton onConfirm={() => deleteTask(task.id)} label="Delete task" itemName={task.title} />
-                      </div>
+                      <CompletedRow
+                        key={task.id}
+                        title={task.title}
+                        addedBy={task.addedBy}
+                        onToggle={() => toggleTaskDone(task.id)}
+                        onDelete={() => deleteTask(task.id)}
+                        deleteLabel="Delete task"
+                      >
+                        {task.details && <p className="text-xs text-muted-foreground">{task.details}</p>}
+                        <p className="text-xs text-muted-foreground">Owner: {task.owner} · Priority: {task.priority}</p>
+                        {task.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(task.dueDate), "PPP")}</p>}
+                      </CompletedRow>
                     ))}
                   </div>
                 </div>
@@ -495,7 +464,6 @@ function Index() {
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
                 <div className="flex gap-2">
-                  <button onClick={showReminders} className="rounded-md border border-border bg-background/35 px-3 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring">Check now</button>
                   <button type="button" onClick={() => setReminderDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
                 </div>
               </div>
@@ -511,22 +479,15 @@ function Index() {
                         <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
                           Due {format(new Date(r.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`} · alert {r.leadDays}d before
                         </p>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground">Added by {r.addedBy}</p>
+                        <p className="mt-2 text-right text-[0.7rem] text-muted-foreground">Added by {r.addedBy}</p>
                       </div>
                       <DeleteButton onConfirm={() => deleteReminder(r.id)} label="Delete reminder" itemName={r.title} />
                     </div>
                   );
                 })}
-                {reminders.filter((r) => !r.done).length === 0 && upcomingReminders.length === 0 && (
+                {reminders.filter((r) => !r.done).length === 0 && (
                   <p className="text-sm text-muted-foreground">No reminders yet. Tap Add to create one.</p>
                 )}
-                {upcomingReminders.slice(0, 3).map((item) => (
-                  <article key={`auto-${item.id}`} className="rounded-lg border border-border bg-background/20 p-3">
-                    <p className="text-xs uppercase tracking-widest text-muted-foreground">From {item.type.toLowerCase()}</p>
-                    <p className="text-sm text-panel-foreground">{item.title}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{item.dueInDays === 0 ? "Due today" : `Due in ${item.dueInDays} days`} · {item.leadTime}-day alert</p>
-                  </article>
-                ))}
               </div>
 
               {reminders.some((r) => r.done) && (
@@ -534,11 +495,16 @@ function Index() {
                   <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed reminders</h3>
                   <div className="flex flex-col gap-2">
                     {reminders.filter((r) => r.done).map((r) => (
-                      <div key={r.id} className="flex items-center gap-3 rounded-lg p-2">
-                        <Checkbox checked onCheckedChange={() => toggleReminderDone(r.id)} aria-label="Reopen reminder" />
-                        <p className="flex-1 text-sm text-muted-foreground line-through">{r.title}</p>
-                        <DeleteButton onConfirm={() => deleteReminder(r.id)} label="Delete reminder" itemName={r.title} />
-                      </div>
+                      <CompletedRow
+                        key={r.id}
+                        title={r.title}
+                        addedBy={r.addedBy}
+                        onToggle={() => toggleReminderDone(r.id)}
+                        onDelete={() => deleteReminder(r.id)}
+                        deleteLabel="Delete reminder"
+                      >
+                        <p className="text-xs text-muted-foreground">Was due {format(new Date(r.dueDate), "PPP")} · alert {r.leadDays}d before</p>
+                      </CompletedRow>
                     ))}
                   </div>
                 </div>
@@ -569,7 +535,6 @@ function Index() {
                             <PriorityBadge p={wish.priority} />
                           </div>
                           {wish.details && <p className="text-xs text-muted-foreground">{wish.details}</p>}
-                          <p className="text-[0.7rem] text-muted-foreground">Added by {wish.addedBy}</p>
                           {wish.dueDate && (
                             <p className="text-xs text-muted-foreground tabular-nums">
                               Due {format(new Date(wish.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`}
@@ -598,6 +563,7 @@ function Index() {
                               )}
                             </div>
                           )}
+                          <p className="pt-1 text-right text-[0.7rem] text-muted-foreground">Added by {wish.addedBy}</p>
                         </div>
                         <DeleteButton onConfirm={() => deleteWish(wish.id)} label="Delete wishlist item" itemName={wish.title} />
                       </div>
@@ -612,11 +578,18 @@ function Index() {
                   <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Fulfilled wishes</h3>
                   <div className="flex flex-col gap-2">
                     {wishes.filter((w) => w.done).map((w) => (
-                      <div key={w.id} className="flex items-center gap-3 rounded-lg p-2">
-                        <Checkbox checked onCheckedChange={() => toggleWishDone(w.id)} aria-label="Reopen wish" />
-                        <p className="flex-1 text-sm text-muted-foreground line-through">{w.title}</p>
-                        <DeleteButton onConfirm={() => deleteWish(w.id)} label="Delete wishlist item" itemName={w.title} />
-                      </div>
+                      <CompletedRow
+                        key={w.id}
+                        title={w.title}
+                        addedBy={w.addedBy}
+                        onToggle={() => toggleWishDone(w.id)}
+                        onDelete={() => deleteWish(w.id)}
+                        deleteLabel="Delete wishlist item"
+                      >
+                        {w.details && <p className="text-xs text-muted-foreground">{w.details}</p>}
+                        <p className="text-xs text-muted-foreground">Priority: {w.priority}{w.isProduct ? ` · ${cur}${w.price}` : ""}</p>
+                        {w.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(w.dueDate), "PPP")}</p>}
+                      </CompletedRow>
                     ))}
                   </div>
                 </div>
@@ -824,7 +797,7 @@ function Index() {
                       <EditableText value={date.location} onChange={(value: string) => updateDate(date.id, "location", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event location" />
                       <EditableText value={date.note} onChange={(value: string) => updateDate(date.id, "note", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event note" />
                       <EditableText value={String(date.dueInDays)} onChange={(value: string) => updateDate(date.id, "dueInDays", value)} className="mt-1 max-w-28 text-xs text-muted-foreground" ariaLabel="Edit event days remaining" />
-                      <ReminderSelect id={date.id} value={reminderLeadTimes[date.id]} onChange={updateReminder} />
+                      
                     </div>
                     <DeleteButton onConfirm={() => deleteDate(date.id)} label="Delete calendar item" />
                   </article>
@@ -948,29 +921,46 @@ function PriorityBadge({ p }: { p: "Low" | "Medium" | "High" }) {
   return <span className={`rounded-full border px-2 py-0.5 text-[0.6rem] uppercase tracking-widest ${cls}`}>{p}</span>;
 }
 
-function ReminderSelect({ id, value, onChange }: { id: string; value: number | null; onChange: (id: string, days: number | null) => void }) {
+function CompletedRow({
+  title,
+  addedBy,
+  onToggle,
+  onDelete,
+  deleteLabel,
+  children,
+}: {
+  title: string;
+  addedBy: string;
+  onToggle: () => void;
+  onDelete: () => void;
+  deleteLabel: string;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Reminder lead time">
-      {reminderOptions.map((option) => {
-        const active = value === option.days;
-        return (
-          <button
-            key={option.label}
-            type="button"
-            onClick={() => onChange(id, option.days)}
-            className={`rounded-md border px-2 py-1 text-[0.7rem] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
-              active
-                ? "border-ambient/50 bg-ambient-dim text-ambient"
-                : "border-border bg-background/35 text-muted-foreground hover:border-ambient/35 hover:text-panel-foreground"
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+    <Collapsible open={open} onOpenChange={setOpen} className="rounded-lg border border-border/60 bg-background/20">
+      <div className="flex items-center gap-3 p-2">
+        <Checkbox checked onCheckedChange={onToggle} aria-label="Reopen item" />
+        <p className="flex-1 text-sm text-muted-foreground line-through">{title}</p>
+        <CollapsibleTrigger
+          type="button"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-panel-hover hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          aria-label={open ? "Collapse details" : "Expand details"}
+        >
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+        </CollapsibleTrigger>
+        <DeleteButton onConfirm={onDelete} label={deleteLabel} itemName={title} />
+      </div>
+      <CollapsibleContent>
+        <div className="space-y-1 border-t border-border/50 px-3 py-2">
+          {children}
+          <p className="pt-1 text-right text-[0.7rem] text-muted-foreground">Added by {addedBy}</p>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
+
 
 type ReminderItem = { id: string; type: string; title: string; dueInDays: number; leadTime: number | null };
 type PartnerMessage = { id: string; from: string; preview: string; time: string };
