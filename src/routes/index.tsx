@@ -797,7 +797,7 @@ function Index() {
                       <EditableText value={date.location} onChange={(value: string) => updateDate(date.id, "location", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event location" />
                       <EditableText value={date.note} onChange={(value: string) => updateDate(date.id, "note", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event note" />
                       <EditableText value={String(date.dueInDays)} onChange={(value: string) => updateDate(date.id, "dueInDays", value)} className="mt-1 max-w-28 text-xs text-muted-foreground" ariaLabel="Edit event days remaining" />
-                      <ReminderSelect id={date.id} value={reminderLeadTimes[date.id]} onChange={updateReminder} />
+                      
                     </div>
                     <DeleteButton onConfirm={() => deleteDate(date.id)} label="Delete calendar item" />
                   </article>
