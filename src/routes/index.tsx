@@ -250,7 +250,36 @@ function Index() {
   const [wishDialogOpen, setWishDialogOpen] = useState(false);
   const [reminderDialogOpen, setReminderDialogOpen] = useState(false);
 
-  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const listRemindersFn = useServerFn(listReminders);
+  const createReminderFn = useServerFn(createReminder);
+  const toggleReminderFn = useServerFn(toggleReminder);
+  const deleteReminderFn2 = useServerFn(deleteReminderFn);
+  const { data: remindersData } = useQuery({
+    queryKey: ["reminders", coupleId],
+    queryFn: () => listRemindersFn(),
+    enabled: !!coupleId,
+  });
+  const reminders: Reminder[] = useMemo(() => {
+    const rows = remindersData?.reminders ?? [];
+    return rows.map((r: any): Reminder => ({
+      id: r.id,
+      title: r.title,
+      dueDate: new Date(r.due_date).toISOString(),
+      leadDays: r.lead_days ?? 1,
+      done: !!r.done,
+      addedBy: r.created_by === auth.user?.id ? myName : partnerName,
+    }));
+  }, [remindersData, auth.user?.id, myName, partnerName]);
+
+  useEffect(() => {
+    if (!coupleId) return;
+    const ch = supabase.channel(`reminders:${coupleId}`).on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "reminders", filter: `couple_id=eq.${coupleId}` },
+      () => qc.invalidateQueries({ queryKey: ["reminders", coupleId] }),
+    ).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [coupleId, qc]);
   const [notifications, setNotifications] = useState<Notif[]>([]);
 
   const pushNotif = (text: string) => {
