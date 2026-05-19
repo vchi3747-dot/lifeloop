@@ -644,7 +644,7 @@ function Index() {
                         <EditableText value={e.category} onChange={(v) => updateExpense(e.id, "category", v)} className="text-sm text-panel-foreground" ariaLabel="Edit expense category" />
                         <EditableText value={String(e.amount)} onChange={(v) => updateExpense(e.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Edit expense amount" />
                         <EditableText value={e.paidBy} onChange={(v) => updateExpense(e.id, "paidBy", v)} className="text-xs text-muted-foreground" ariaLabel="Edit paid by" />
-                        <DeleteButton onClick={() => deleteExpense(e.id)} label="Delete expense" />
+                        <DeleteButton onConfirm={() => deleteExpense(e.id)} label="Delete expense" />
                       </div>
                     ))}
                   </div>
@@ -663,7 +663,7 @@ function Index() {
                           <EditableText value={b.title} onChange={(v) => updateBill(b.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="Edit bill title" />
                           <EditableText value={String(b.amount)} onChange={(v) => updateBill(b.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Edit bill amount" />
                           <EditableText value={b.dueDay} onChange={(v) => updateBill(b.id, "dueDay", v)} className="text-xs text-muted-foreground" ariaLabel="Edit due day" />
-                          <DeleteButton onClick={() => deleteBill(b.id)} label="Delete bill" />
+                          <DeleteButton onConfirm={() => deleteBill(b.id)} label="Delete bill" />
                         </div>
                         <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                           <label className="flex items-center gap-1">{myName} %
@@ -696,7 +696,7 @@ function Index() {
                             <EditableText value={b.category} onChange={(v) => updateBudget(b.id, "category", v)} className="text-sm text-panel-foreground" ariaLabel="Edit budget category" />
                             <EditableText value={String(b.planned)} onChange={(v) => updateBudget(b.id, "planned", v)} className="text-sm tabular-nums" ariaLabel="Planned" />
                             <EditableText value={String(b.spent)} onChange={(v) => updateBudget(b.id, "spent", v)} className={`text-sm tabular-nums ${over ? "text-destructive" : "text-ambient"}`} ariaLabel="Spent" />
-                            <DeleteButton onClick={() => deleteBudget(b.id)} label="Delete budget" />
+                            <DeleteButton onConfirm={() => deleteBudget(b.id)} label="Delete budget" />
                           </div>
                           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
                             <div className={`h-full ${over ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${pct}%` }} />
@@ -723,7 +723,7 @@ function Index() {
                             <EditableText value={e.holder} onChange={(v) => updateEmergency(e.id, "holder", v)} className="text-sm text-panel-foreground" ariaLabel="Holder" />
                             <EditableText value={String(e.amount)} onChange={(v) => updateEmergency(e.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Amount" />
                             <EditableText value={String(e.target)} onChange={(v) => updateEmergency(e.id, "target", v)} className="text-sm tabular-nums text-muted-foreground" ariaLabel="Target" />
-                            <DeleteButton onClick={() => deleteEmergency(e.id)} label="Delete emergency fund" />
+                            <DeleteButton onConfirm={() => deleteEmergency(e.id)} label="Delete emergency fund" />
                           </div>
                           <EditableText value={e.note} onChange={(v) => updateEmergency(e.id, "note", v)} className="mt-1 text-xs text-muted-foreground" ariaLabel="Note" />
                           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
@@ -748,7 +748,7 @@ function Index() {
                         <div className="grid grid-cols-[1.2fr_0.7fr_auto] gap-2">
                           <EditableText value={e.title} onChange={(v) => updateEmi(e.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="EMI title" />
                           <EditableText value={String(e.monthly)} onChange={(v) => updateEmi(e.id, "monthly", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Monthly amount" />
-                          <DeleteButton onClick={() => deleteEmi(e.id)} label="Delete EMI" />
+                          <DeleteButton onConfirm={() => deleteEmi(e.id)} label="Delete EMI" />
                         </div>
                         <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
                           <label className="flex flex-col">Owner
@@ -782,7 +782,7 @@ function Index() {
                   <article key={note.id} className="rounded-lg border border-border bg-background/35 p-4 transition-transform hover:-translate-y-0.5">
                     <div className="mb-3 flex items-start gap-3">
                       <EditableText value={note.title} onChange={(value: string) => updateNote(note.id, "title", value)} className="text-sm font-medium text-panel-foreground" ariaLabel="Edit note title" />
-                      <DeleteButton onClick={() => deleteNote(note.id)} label="Delete vault note" />
+                      <DeleteButton onConfirm={() => deleteNote(note.id)} label="Delete vault note" />
                     </div>
                     <div className="flex items-start gap-1 text-base font-light leading-relaxed text-panel-foreground">
                       <span aria-hidden="true">“</span>
@@ -820,7 +820,7 @@ function Index() {
                       <EditableText value={String(date.dueInDays)} onChange={(value: string) => updateDate(date.id, "dueInDays", value)} className="mt-1 max-w-28 text-xs text-muted-foreground" ariaLabel="Edit event days remaining" />
                       <ReminderSelect id={date.id} value={reminderLeadTimes[date.id]} onChange={updateReminder} />
                     </div>
-                    <DeleteButton onClick={() => deleteDate(date.id)} label="Delete calendar item" />
+                    <DeleteButton onConfirm={() => deleteDate(date.id)} label="Delete calendar item" />
                   </article>
                 ))}
               </div>
