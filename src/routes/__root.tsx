@@ -32,14 +32,18 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Couple Copilot — Private Life Dashboard" },
+      { title: "Couple Private Life Dashboard" },
       { name: "description", content: "A private shared dashboard for couples to organize dates, tasks, wishlists, notes, and important decisions." },
       { name: "author", content: "Couple Copilot" },
-      { property: "og:title", content: "Couple Copilot — Private Life Dashboard" },
-      { property: "og:description", content: "A private shared dashboard for couples to organize the important things between them." },
+      { property: "og:title", content: "Couple Private Life Dashboard" },
+      { property: "og:description", content: "A private shared dashboard for couples to organize dates, tasks, wishlists, notes, and important decisions." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Couple Private Life Dashboard" },
+      { name: "twitter:description", content: "A private shared dashboard for couples to organize dates, tasks, wishlists, notes, and important decisions." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/b23fe248-e1c6-4f10-bbe7-d3d4957ee53a" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/b23fe248-e1c6-4f10-bbe7-d3d4957ee53a" },
     ],
     links: [
       {
