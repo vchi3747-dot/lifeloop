@@ -1,14 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon } from "lucide-react";
-import { useCurrencySymbol } from "@/lib/app-store";
+import { useApp, useCurrencySymbol } from "@/lib/app-store";
+import { getMe } from "@/lib/couple.functions";
 
 const initialTasks = [
-  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Adam", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
+  { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
   { id: "home-insurance", title: "Renew home insurance", owner: "Both", date: "Friday", details: "Compare renewal quote with last year and approve the annual payment.", urgent: false, dueInDays: 4 },
-  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "Sarah", date: "Next week", details: "Shortlist two meaningful options and order before shipping cut-off.", urgent: false, dueInDays: 9 },
+  { id: "maya-gift", title: "Pick birthday gift for Maya", owner: "You", date: "Next week", details: "Shortlist two meaningful options and order before shipping cut-off.", urgent: false, dueInDays: 9 },
 ];
+
 
 const initialDates = [
   { id: "lake-weekend", day: "12", month: "Nov", title: "Lake weekend", location: "North cabin", note: "Cabin, groceries, playlist", dueInDays: 7 },
@@ -82,15 +86,18 @@ const initialEmis = [
   { id: "emi-laptop", title: "Laptop EMI", monthly: 95, remaining: 6, nextDue: "08 Nov", owner: "Sarah" },
 ];
 
-const navItems = [
-  { label: "Overview", href: "#overview", icon: LayoutDashboard },
-  { label: "Tasks", href: "#tasks", icon: ListChecks },
-  { label: "Reminders", href: "#reminders", icon: BellRing },
-  { label: "Wishlist", href: "#wishlist", icon: Heart },
-  { label: "Money", href: "#money", icon: Wallet },
-  { label: "Vault", href: "#vault", icon: NotebookPen },
-  { label: "Calendar", href: "#calendar", icon: CalendarDays },
+type TabId = "overview" | "tasks" | "reminders" | "wishlist" | "money" | "vault" | "calendar";
+
+const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "tasks", label: "Tasks", icon: ListChecks },
+  { id: "reminders", label: "Reminders", icon: BellRing },
+  { id: "wishlist", label: "Wishlist", icon: Heart },
+  { id: "money", label: "Money", icon: Wallet },
+  { id: "vault", label: "Vault", icon: NotebookPen },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
 ];
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -113,6 +120,12 @@ export const Route = createFileRoute("/")({
 function Index() {
   const [overview, setOverview] = useState(initialOverview);
   const cur = useCurrencySymbol();
+  const { auth, isReady } = useApp();
+  const getMeFn = useServerFn(getMe);
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => getMeFn(), enabled: isReady && !!auth.user });
+  const myName = me?.profile?.name?.trim() || "You";
+  const partnerName = (me?.partner?.name?.trim() || me?.profile?.partner_name?.trim() || "Partner");
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [tasks, setTasks] = useState(initialTasks);
   const [dates, setDates] = useState(initialDates);
   const [wishes, setWishes] = useState(initialWishes);
@@ -120,6 +133,7 @@ function Index() {
   const [partnerMessages, setPartnerMessages] = useState(initialPartnerMessages);
   const [notifOpen, setNotifOpen] = useState(false);
   const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
+
   const [reminderLeadTimes, setReminderLeadTimes] = useState<Record<string, number | null>>(defaultReminderLeadTimes);
   const upcomingReminders = useMemo(() => {
     const taskReminders = tasks.map((task) => ({
@@ -233,8 +247,9 @@ function Index() {
             </div>
             <div className="flex items-center gap-3">
               <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
-                Sarah & Adam
+                {myName} & {partnerName}
               </h1>
+
               <button
                 type="button"
                 onClick={() => setNotifOpen((v) => !v)}
@@ -276,20 +291,30 @@ function Index() {
 
         <nav className="rise-in sticky top-3 z-20 hidden rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur md:block" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="shrink-0 rounded-xl border border-transparent px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring sm:px-4"
-              >
-                {item.label}
-              </a>
-            ))}
+            {tabs.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  aria-pressed={active}
+                  className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
+                    active
+                      ? "border-ambient/50 bg-ambient-dim text-ambient shadow-glow"
+                      : "border-transparent text-muted-foreground hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </nav>
 
-        <div className="grid auto-rows-[minmax(150px,auto)] grid-cols-1 gap-4 lg:grid-cols-12">
-          <section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console lg:col-span-8 lg:row-span-2" style={{ animationDelay: "80ms" }}>
+        <div className="flex flex-col gap-4">
+
+          {activeTab === "overview" && (<section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
             <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
             <div className="scanline absolute left-0 top-0 h-px w-full" />
             <div className="relative flex min-h-[420px] flex-col gap-6 rounded-xl border border-border bg-console/80 p-6 backdrop-blur md:p-8">
@@ -338,9 +363,10 @@ function Index() {
                 )}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="tasks" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4 lg:row-span-2" style={{ animationDelay: "130ms" }}>
+
+          {activeTab === "tasks" && (<section id="tasks" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "130ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Action matrix</h2>
@@ -365,9 +391,10 @@ function Index() {
                 ))}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="reminders" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4" style={{ animationDelay: "160ms" }}>
+
+          {activeTab === "reminders" && (<section id="reminders" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "160ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
@@ -385,9 +412,10 @@ function Index() {
                 {upcomingReminders.length === 0 && <p className="text-sm text-muted-foreground">No reminders inside the active lead windows.</p>}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="wishlist" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-5" style={{ animationDelay: "180ms" }}>
+
+          {activeTab === "wishlist" && (<section id="wishlist" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "180ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
@@ -418,9 +446,10 @@ function Index() {
                 ))}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-12" style={{ animationDelay: "200ms" }}>
+
+          {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -464,14 +493,15 @@ function Index() {
                           <DeleteButton onClick={() => deleteBill(b.id)} label="Delete bill" />
                         </div>
                         <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-                          <label className="flex items-center gap-1">Sarah %
-                            <EditableText value={String(b.sarahShare)} onChange={(v) => updateBill(b.id, "sarahShare", v)} className="text-xs tabular-nums" ariaLabel="Sarah share" />
+                          <label className="flex items-center gap-1">{myName} %
+                            <EditableText value={String(b.sarahShare)} onChange={(v) => updateBill(b.id, "sarahShare", v)} className="text-xs tabular-nums" ariaLabel={`${myName} share`} />
                           </label>
-                          <label className="flex items-center gap-1">Adam %
-                            <EditableText value={String(b.adamShare)} onChange={(v) => updateBill(b.id, "adamShare", v)} className="text-xs tabular-nums" ariaLabel="Adam share" />
+                          <label className="flex items-center gap-1">{partnerName} %
+                            <EditableText value={String(b.adamShare)} onChange={(v) => updateBill(b.id, "adamShare", v)} className="text-xs tabular-nums" ariaLabel={`${partnerName} share`} />
                           </label>
                         </div>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">Sarah {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} · Adam {cur}{((b.amount * b.adamShare) / 100).toFixed(2)}</p>
+                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} · {partnerName} {cur}{((b.amount * b.adamShare) / 100).toFixed(2)}</p>
+
                       </div>
                     ))}
                   </div>
@@ -564,10 +594,11 @@ function Index() {
                 </div>
               </div>
             </div>
-          </section>
+          </section>)}
 
 
-          <section id="vault" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-7" style={{ animationDelay: "220ms" }}>
+
+          {activeTab === "vault" && (<section id="vault" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "220ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
@@ -589,9 +620,10 @@ function Index() {
                 ))}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="calendar" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-12" style={{ animationDelay: "260ms" }}>
+
+          {activeTab === "calendar" && (<section id="calendar" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "260ms" }}>
             <div className="rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Calendar radar</h2>
@@ -620,7 +652,8 @@ function Index() {
                 ))}
               </div>
             </div>
-          </section>
+          </section>)}
+
         </div>
       </section>
 
@@ -628,21 +661,27 @@ function Index() {
         aria-label="Bottom navigation"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-console/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-console backdrop-blur md:hidden"
       >
-        <ul className="mx-auto flex max-w-md items-stretch justify-between gap-1">
-          {navItems.map((item) => {
+        <ul className="mx-auto flex max-w-md items-stretch justify-between gap-1 overflow-x-auto">
+          {tabs.map((item) => {
             const Icon = item.icon;
+            const active = activeTab === item.id;
             return (
-              <li key={item.href} className="flex-1">
-                <a
-                  href={item.href}
-                  className="flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+              <li key={item.id} className="flex-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  aria-pressed={active}
+                  className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
+                    active ? "bg-ambient-dim text-ambient" : "text-muted-foreground hover:bg-ambient-dim hover:text-ambient"
+                  }`}
                 >
                   <Icon className="h-5 w-5" aria-hidden />
                   <span>{item.label}</span>
-                </a>
+                </button>
               </li>
             );
           })}
+
           <li className="flex-1">
             <Link
               to="/settings"
