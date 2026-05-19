@@ -21,6 +21,7 @@ function OnboardingPage() {
   const getMeFn = useServerFn(getMe);
   const [editProfile, setEditProfile] = useState(false);
   const [skipCouple, setSkipCouple] = useState(false);
+  const [viewCouple, setViewCouple] = useState(false);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["me"],
@@ -36,10 +37,11 @@ function OnboardingPage() {
     if (editProfile) return "profile";
     if (!data) return "profile";
     if (!data.profile?.onboarded_at) return "profile";
+    if (viewCouple) return "couple";
     if (!data.couple && !skipCouple) return "couple";
     if (!lock.pin) return "lock";
     return "done";
-  }, [data, lock.pin, editProfile, skipCouple]);
+  }, [data, lock.pin, editProfile, skipCouple, viewCouple]);
 
   useEffect(() => {
     if (step === "done") navigate({ to: "/" });
@@ -66,9 +68,14 @@ function OnboardingPage() {
             />
           )}
           {step === "couple" && (
-            <CoupleStep me={data!} onDone={() => refetch()} onBack={() => { setSkipCouple(false); setEditProfile(true); }} onSkip={() => setSkipCouple(true)} />
+            <CoupleStep
+              me={data!}
+              onDone={() => { setViewCouple(false); setSkipCouple(false); refetch(); }}
+              onBack={() => { setViewCouple(false); setSkipCouple(false); setEditProfile(true); }}
+              onSkip={() => { setViewCouple(false); setSkipCouple(true); }}
+            />
           )}
-          {step === "lock" && <LockStep onDone={(p) => { setPin(p); navigate({ to: "/" }); }} />}
+          {step === "lock" && <LockStep onDone={(p) => { setPin(p); navigate({ to: "/" }); }} onBack={() => setViewCouple(true)} />}
         </div>
       </main>
     </div>
@@ -328,7 +335,7 @@ function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typ
   );
 }
 
-function LockStep({ onDone }: { onDone: (pin: string) => void }) {
+function LockStep({ onDone, onBack }: { onDone: (pin: string) => void; onBack: () => void }) {
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const save = () => {
@@ -342,6 +349,9 @@ function LockStep({ onDone }: { onDone: (pin: string) => void }) {
         <h2 className="text-xl font-semibold">Set an app lock</h2>
         <p className="mt-1 text-sm text-muted-foreground">A short PIN keeps the dashboard private on this device. You can add biometric later in Settings.</p>
       </header>
+      <button onClick={onBack} className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-4">
+        ← Back to couple
+      </button>
       <Field label="PIN (4-6 digits)">
         <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
           inputMode="numeric" type="password" className={`${inputCls} text-center tracking-[0.5em] tabular-nums`} />
