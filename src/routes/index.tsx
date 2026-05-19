@@ -760,6 +760,8 @@ function Index() {
           </li>
         </ul>
       </nav>
+      <AddTaskDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} onAdd={addTask} />
+      <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
     </main>
   );
 }
