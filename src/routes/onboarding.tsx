@@ -335,7 +335,7 @@ function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typ
   );
 }
 
-function LockStep({ onDone }: { onDone: (pin: string) => void }) {
+function LockStep({ onDone, onBack }: { onDone: (pin: string) => void; onBack: () => void }) {
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const save = () => {
