@@ -733,10 +733,6 @@ function Index() {
 
 
 
-
-
-          {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
-            <div className="h-full rounded-xl border border-border bg-panel p-6">
           {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-4 sm:p-6">
               <div className="mb-4 flex flex-col gap-1">
