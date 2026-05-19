@@ -1016,6 +1016,20 @@ function Index() {
   );
 }
 
+function MoneyStat({ label, value, hint, onClick }: { label: string; value: string; hint?: string; onClick?: () => void }) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag
+      onClick={onClick}
+      className={`rounded-xl border border-border bg-background/40 p-3 text-left transition-colors ${onClick ? "hover:border-ambient/45 hover:bg-ambient-dim cursor-pointer" : ""}`}
+    >
+      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
+      <p className="mt-1 text-xl font-light tabular-nums text-ambient">{value}</p>
+      {hint && <p className="mt-0.5 text-[0.65rem] text-muted-foreground">{hint}</p>}
+    </Tag>
+  );
+}
+
 function Status({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
   return (
     <div>
