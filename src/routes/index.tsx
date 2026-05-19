@@ -143,6 +143,8 @@ function Index() {
   const myName = me?.profile?.name?.trim() || "You";
   const partnerName = (me?.partner?.name?.trim() || me?.profile?.partner_name?.trim() || "Partner");
   const [activeTab, setActiveTab] = useState<TabId>("timeline");
+  type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emergency" | "emi";
+  const [moneySection, setMoneySection] = useState<MoneySection>("overview");
   const qc = useQueryClient();
   const listTasksFn = useServerFn(listTasks);
   const createTaskFn = useServerFn(createTask);
