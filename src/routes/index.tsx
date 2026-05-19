@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet } from "lucide-react";
+import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon } from "lucide-react";
+import { useCurrencySymbol } from "@/lib/app-store";
 
 const initialTasks = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Adam", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
@@ -111,6 +112,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [overview, setOverview] = useState(initialOverview);
+  const cur = useCurrencySymbol();
   const [tasks, setTasks] = useState(initialTasks);
   const [dates, setDates] = useState(initialDates);
   const [wishes, setWishes] = useState(initialWishes);
@@ -247,6 +249,13 @@ function Index() {
                   </span>
                 )}
               </button>
+              <Link
+                to="/settings"
+                aria-label="Open settings"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-console/70 text-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <SettingsIcon className="h-5 w-5" />
+              </Link>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3 text-right text-sm text-muted-foreground sm:gap-8">
@@ -416,7 +425,7 @@ function Index() {
               <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Money manager</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">Monthly outflow <span className="text-ambient tabular-nums">${monthlyTotal}</span> · Emergency reserve <span className="text-ambient tabular-nums">${emergencyTotal}</span></p>
+                  <p className="mt-1 text-xs text-muted-foreground">Monthly outflow <span className="text-ambient tabular-nums">{cur}{monthlyTotal}</span> · Emergency reserve <span className="text-ambient tabular-nums">{cur}{emergencyTotal}</span></p>
                 </div>
               </div>
 
@@ -462,7 +471,7 @@ function Index() {
                             <EditableText value={String(b.adamShare)} onChange={(v) => updateBill(b.id, "adamShare", v)} className="text-xs tabular-nums" ariaLabel="Adam share" />
                           </label>
                         </div>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">Sarah ${((b.amount * b.sarahShare) / 100).toFixed(2)} · Adam ${((b.amount * b.adamShare) / 100).toFixed(2)}</p>
+                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">Sarah {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} · Adam {cur}{((b.amount * b.adamShare) / 100).toFixed(2)}</p>
                       </div>
                     ))}
                   </div>
@@ -489,7 +498,7 @@ function Index() {
                           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
                             <div className={`h-full ${over ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${pct}%` }} />
                           </div>
-                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{pct}% used · ${Math.max(0, b.planned - b.spent)} left</p>
+                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{pct}% used · {cur}{Math.max(0, b.planned - b.spent)} left</p>
                         </div>
                       );
                     })}
@@ -634,6 +643,15 @@ function Index() {
               </li>
             );
           })}
+          <li className="flex-1">
+            <Link
+              to="/settings"
+              className="flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              <SettingsIcon className="h-5 w-5" aria-hidden />
+              <span>Settings</span>
+            </Link>
+          </li>
         </ul>
       </nav>
     </main>

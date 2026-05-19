@@ -1,6 +1,9 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
+import { AppProvider } from "@/lib/app-store";
+import { AppGate } from "@/components/AppGate";
 
 function NotFoundComponent() {
   return (
@@ -65,5 +68,12 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
-  return <Outlet />;
+  return (
+    <AppProvider>
+      <AppGate>
+        <Outlet />
+      </AppGate>
+      <Toaster theme="dark" position="top-center" richColors />
+    </AppProvider>
+  );
 }

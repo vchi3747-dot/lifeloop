@@ -1,0 +1,215 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+
+export type CurrencyCode = "INR" | "USD" | "EUR" | "GBP" | "AED" | "JPY" | "AUD" | "CAD" | "SGD";
+
+export const CURRENCIES: { code: CurrencyCode; symbol: string; name: string }[] = [
+  { code: "INR", symbol: "₹", name: "Indian Rupee" },
+  { code: "USD", symbol: "$", name: "US Dollar" },
+  { code: "EUR", symbol: "€", name: "Euro" },
+  { code: "GBP", symbol: "£", name: "British Pound" },
+  { code: "AED", symbol: "د.إ", name: "UAE Dirham" },
+  { code: "JPY", symbol: "¥", name: "Japanese Yen" },
+  { code: "AUD", symbol: "A$", name: "Australian Dollar" },
+  { code: "CAD", symbol: "C$", name: "Canadian Dollar" },
+  { code: "SGD", symbol: "S$", name: "Singapore Dollar" },
+];
+
+export type ThemeId = "glass-dark" | "glass-light" | "neon-arcade" | "console-amber";
+
+export const THEMES: { id: ThemeId; label: string; tagline: string }[] = [
+  { id: "glass-dark", label: "Glass Dark", tagline: "Frosted navy · default gaming console" },
+  { id: "glass-light", label: "Glass Light", tagline: "Frosted daylight glass" },
+  { id: "neon-arcade", label: "Neon Arcade", tagline: "Magenta + cyan arcade pulse" },
+  { id: "console-amber", label: "Console Amber", tagline: "Retro CRT amber-on-black" },
+];
+
+type AuthState = { phone: string | null; verifiedAt: number | null };
+type LockState = { pin: string | null; biometricEnabled: boolean; locked: boolean };
+
+type AppStore = {
+  currency: CurrencyCode;
+  symbol: string;
+  setCurrency: (c: CurrencyCode) => void;
+  theme: ThemeId;
+  setTheme: (t: ThemeId) => void;
+  auth: AuthState;
+  signIn: (phone: string) => void;
+  signOut: () => void;
+  lock: LockState;
+  setPin: (pin: string) => void;
+  clearPin: () => void;
+  setBiometricEnabled: (v: boolean) => void;
+  lockApp: () => void;
+  unlock: () => void;
+  isReady: boolean;
+};
+
+const Ctx = createContext<AppStore | null>(null);
+const STORAGE_KEY = "couple-copilot:v1";
+
+type Persisted = {
+  currency: CurrencyCode;
+  theme: ThemeId;
+  auth: AuthState;
+  lock: { pin: string | null; biometricEnabled: boolean };
+};
+
+function loadPersisted(): Persisted | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as Persisted;
+  } catch {
+    return null;
+  }
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [isReady, setReady] = useState(false);
+  const [currency, setCurrencyState] = useState<CurrencyCode>("INR");
+  const [theme, setThemeState] = useState<ThemeId>("glass-dark");
+  const [auth, setAuth] = useState<AuthState>({ phone: null, verifiedAt: null });
+  const [lock, setLock] = useState<LockState>({ pin: null, biometricEnabled: false, locked: false });
+
+  // Hydrate from localStorage on mount (client only).
+  useEffect(() => {
+    const p = loadPersisted();
+    if (p) {
+      setCurrencyState(p.currency ?? "INR");
+      setThemeState(p.theme ?? "glass-dark");
+      setAuth(p.auth ?? { phone: null, verifiedAt: null });
+      setLock({ pin: p.lock?.pin ?? null, biometricEnabled: !!p.lock?.biometricEnabled, locked: !!p.lock?.pin });
+    }
+    setReady(true);
+  }, []);
+
+  // Persist
+  useEffect(() => {
+    if (!isReady) return;
+    const payload: Persisted = {
+      currency,
+      theme,
+      auth,
+      lock: { pin: lock.pin, biometricEnabled: lock.biometricEnabled },
+    };
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      /* ignore */
+    }
+  }, [currency, theme, auth, lock.pin, lock.biometricEnabled, isReady]);
+
+  // Apply theme class on <html>
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    THEMES.forEach((t) => root.classList.remove(`theme-${t.id}`));
+    root.classList.add(`theme-${theme}`);
+  }, [theme]);
+
+  const symbol = useMemo(() => CURRENCIES.find((c) => c.code === currency)?.symbol ?? "₹", [currency]);
+
+  const setCurrency = useCallback((c: CurrencyCode) => setCurrencyState(c), []);
+  const setTheme = useCallback((t: ThemeId) => setThemeState(t), []);
+
+  const signIn = useCallback((phone: string) => {
+    setAuth({ phone, verifiedAt: Date.now() });
+  }, []);
+  const signOut = useCallback(() => {
+    setAuth({ phone: null, verifiedAt: null });
+    setLock((l) => ({ ...l, locked: false }));
+  }, []);
+
+  const setPin = useCallback((pin: string) => setLock((l) => ({ ...l, pin, locked: false })), []);
+  const clearPin = useCallback(() => setLock({ pin: null, biometricEnabled: false, locked: false }), []);
+  const setBiometricEnabled = useCallback((v: boolean) => setLock((l) => ({ ...l, biometricEnabled: v })), []);
+  const lockApp = useCallback(() => setLock((l) => (l.pin ? { ...l, locked: true } : l)), []);
+  const unlock = useCallback(() => setLock((l) => ({ ...l, locked: false })), []);
+
+  const value: AppStore = {
+    currency,
+    symbol,
+    setCurrency,
+    theme,
+    setTheme,
+    auth,
+    signIn,
+    signOut,
+    lock,
+    setPin,
+    clearPin,
+    setBiometricEnabled,
+    lockApp,
+    unlock,
+    isReady,
+  };
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useApp() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useApp must be used within AppProvider");
+  return ctx;
+}
+
+export function useCurrencySymbol() {
+  return useApp().symbol;
+}
+
+/** WebAuthn biometric helpers — work on supported mobile browsers. */
+export async function registerBiometric(userIdLabel: string): Promise<boolean> {
+  if (typeof window === "undefined" || !window.PublicKeyCredential) return false;
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const userId = new TextEncoder().encode(userIdLabel);
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: "Couple Copilot" },
+        user: { id: userId, name: userIdLabel, displayName: userIdLabel },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 },
+        ],
+        authenticatorSelection: { userVerification: "required", authenticatorAttachment: "platform" },
+        timeout: 60_000,
+        attestation: "none",
+      },
+    });
+    if (cred && "rawId" in cred) {
+      const rawId = btoa(String.fromCharCode(...new Uint8Array((cred as PublicKeyCredential).rawId)));
+      window.localStorage.setItem("couple-copilot:biocred", rawId);
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export async function verifyBiometric(): Promise<boolean> {
+  if (typeof window === "undefined" || !window.PublicKeyCredential) return false;
+  try {
+    const stored = window.localStorage.getItem("couple-copilot:biocred");
+    if (!stored) return false;
+    const rawId = Uint8Array.from(atob(stored), (c) => c.charCodeAt(0));
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: [{ id: rawId, type: "public-key" }],
+        userVerification: "required",
+        timeout: 60_000,
+      },
+    });
+    return !!assertion;
+  } catch {
+    return false;
+  }
+}
+
+export function biometricSupported(): boolean {
+  return typeof window !== "undefined" && !!window.PublicKeyCredential;
+}
