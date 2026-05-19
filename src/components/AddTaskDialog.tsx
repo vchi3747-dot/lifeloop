@@ -9,12 +9,14 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 export type NewTask = {
   title: string;
   details: string;
   owner: string;
+  priority: "Low" | "Medium" | "High";
   dueDate: string | null;
 };
 
@@ -22,24 +24,40 @@ export function AddTaskDialog({
   open,
   onOpenChange,
   onAdd,
+  myName,
+  partnerName,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onAdd: (t: NewTask) => void;
+  myName: string;
+  partnerName: string;
 }) {
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
-  const [owner, setOwner] = useState("Both");
+  const [owner, setOwner] = useState<string>(myName);
+  const [priority, setPriority] = useState<"Low" | "Medium" | "High">("Medium");
   const [hasDue, setHasDue] = useState(false);
   const [date, setDate] = useState<Date | undefined>();
 
-  const reset = () => { setTitle(""); setDetails(""); setOwner("Both"); setHasDue(false); setDate(undefined); };
+  const reset = () => {
+    setTitle(""); setDetails(""); setOwner(myName); setPriority("Medium");
+    setHasDue(false); setDate(undefined);
+  };
 
   const submit = () => {
     if (!title.trim()) return;
-    onAdd({ title: title.trim(), details: details.trim(), owner: owner.trim() || "Both", dueDate: hasDue && date ? date.toISOString() : null });
+    onAdd({
+      title: title.trim(),
+      details: details.trim(),
+      owner,
+      priority,
+      dueDate: hasDue && date ? date.toISOString() : null,
+    });
     reset(); onOpenChange(false);
   };
+
+  const ownerOptions = [myName, partnerName, "Both"];
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
@@ -48,7 +66,28 @@ export function AddTaskDialog({
         <div className="space-y-3">
           <div className="space-y-1.5"><Label>Title</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Book anniversary dinner" autoFocus /></div>
           <div className="space-y-1.5"><Label>Details</Label><Textarea value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Optional notes" rows={3} /></div>
-          <div className="space-y-1.5"><Label>Owner</Label><Input value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="You / Partner / Both" /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label>Owner</Label>
+              <Select value={owner} onValueChange={setOwner}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {ownerOptions.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Priority</Label>
+              <Select value={priority} onValueChange={(v) => setPriority(v as "Low" | "Medium" | "High")}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Low">Low</SelectItem>
+                  <SelectItem value="Medium">Medium</SelectItem>
+                  <SelectItem value="High">High</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           <div className="flex items-center justify-between rounded-md border border-border p-3">
             <Label htmlFor="task-has-due" className="cursor-pointer">Has due date?</Label>
             <Switch id="task-has-due" checked={hasDue} onCheckedChange={setHasDue} />
