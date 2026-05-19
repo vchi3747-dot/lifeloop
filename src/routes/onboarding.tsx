@@ -129,7 +129,7 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date of birth">
-          <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={inputCls} />
+          <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={`${inputCls} [color-scheme:dark]`} />
         </Field>
         <Field label="Gender">
           <select value={gender} onChange={(e) => setGender(e.target.value as typeof gender)} className={inputCls}>
