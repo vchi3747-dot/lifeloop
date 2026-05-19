@@ -86,15 +86,18 @@ const initialEmis = [
   { id: "emi-laptop", title: "Laptop EMI", monthly: 95, remaining: 6, nextDue: "08 Nov", owner: "Sarah" },
 ];
 
-const navItems = [
-  { label: "Overview", href: "#overview", icon: LayoutDashboard },
-  { label: "Tasks", href: "#tasks", icon: ListChecks },
-  { label: "Reminders", href: "#reminders", icon: BellRing },
-  { label: "Wishlist", href: "#wishlist", icon: Heart },
-  { label: "Money", href: "#money", icon: Wallet },
-  { label: "Vault", href: "#vault", icon: NotebookPen },
-  { label: "Calendar", href: "#calendar", icon: CalendarDays },
+type TabId = "overview" | "tasks" | "reminders" | "wishlist" | "money" | "vault" | "calendar";
+
+const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "tasks", label: "Tasks", icon: ListChecks },
+  { id: "reminders", label: "Reminders", icon: BellRing },
+  { id: "wishlist", label: "Wishlist", icon: Heart },
+  { id: "money", label: "Money", icon: Wallet },
+  { id: "vault", label: "Vault", icon: NotebookPen },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
 ];
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
