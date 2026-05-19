@@ -314,7 +314,7 @@ function Index() {
 
         <div className="flex flex-col gap-4">
 
-          <section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console lg:col-span-8 lg:row-span-2" style={{ animationDelay: "80ms" }}>
+          {activeTab === "overview" && (<section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
             <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
             <div className="scanline absolute left-0 top-0 h-px w-full" />
             <div className="relative flex min-h-[420px] flex-col gap-6 rounded-xl border border-border bg-console/80 p-6 backdrop-blur md:p-8">
@@ -363,9 +363,10 @@ function Index() {
                 )}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="tasks" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4 lg:row-span-2" style={{ animationDelay: "130ms" }}>
+
+          {activeTab === "tasks" && (<section id="tasks" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "130ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Action matrix</h2>
@@ -390,9 +391,10 @@ function Index() {
                 ))}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="reminders" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-4" style={{ animationDelay: "160ms" }}>
+
+          {activeTab === "reminders" && (<section id="reminders" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "160ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
@@ -410,9 +412,10 @@ function Index() {
                 {upcomingReminders.length === 0 && <p className="text-sm text-muted-foreground">No reminders inside the active lead windows.</p>}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="wishlist" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-5" style={{ animationDelay: "180ms" }}>
+
+          {activeTab === "wishlist" && (<section id="wishlist" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "180ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
@@ -443,9 +446,10 @@ function Index() {
                 ))}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-12" style={{ animationDelay: "200ms" }}>
+
+          {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -589,10 +593,11 @@ function Index() {
                 </div>
               </div>
             </div>
-          </section>
+          </section>)}
 
 
-          <section id="vault" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-7" style={{ animationDelay: "220ms" }}>
+
+          {activeTab === "vault" && (<section id="vault" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "220ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Conversation vault</h2>
@@ -614,9 +619,10 @@ function Index() {
                 ))}
               </div>
             </div>
-          </section>
+          </section>)}
 
-          <section id="calendar" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console lg:col-span-12" style={{ animationDelay: "260ms" }}>
+
+          {activeTab === "calendar" && (<section id="calendar" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "260ms" }}>
             <div className="rounded-xl border border-border bg-panel p-6">
               <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Calendar radar</h2>
@@ -645,7 +651,8 @@ function Index() {
                 ))}
               </div>
             </div>
-          </section>
+          </section>)}
+
         </div>
       </section>
 
