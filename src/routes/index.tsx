@@ -3,9 +3,10 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon } from "lucide-react";
+import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
+import { ChatPanel } from "@/components/ChatPanel";
 
 const initialTasks = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", date: "Tonight", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", urgent: true, dueInDays: 0 },
@@ -86,10 +87,11 @@ const initialEmis = [
   { id: "emi-laptop", title: "Laptop EMI", monthly: 95, remaining: 6, nextDue: "08 Nov", owner: "Sarah" },
 ];
 
-type TabId = "overview" | "tasks" | "reminders" | "wishlist" | "money" | "vault" | "calendar";
+type TabId = "overview" | "tasks" | "reminders" | "wishlist" | "money" | "vault" | "calendar" | "chat";
 
 const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "chat", label: "Chat", icon: MessageCircle },
   { id: "tasks", label: "Tasks", icon: ListChecks },
   { id: "reminders", label: "Reminders", icon: BellRing },
   { id: "wishlist", label: "Wishlist", icon: Heart },
@@ -314,7 +316,18 @@ function Index() {
 
         <div className="flex flex-col gap-4">
 
+          {activeTab === "chat" && (
+            <ChatPanel
+              myId={auth.user?.id}
+              myName={myName}
+              partnerName={partnerName}
+              coupleId={me?.couple?.id}
+              active={me?.couple?.status === "active"}
+            />
+          )}
+
           {activeTab === "overview" && (<section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
+
             <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
             <div className="scanline absolute left-0 top-0 h-px w-full" />
             <div className="relative flex min-h-[420px] flex-col gap-6 rounded-xl border border-border bg-console/80 p-6 backdrop-blur md:p-8">
