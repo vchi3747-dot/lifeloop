@@ -223,12 +223,38 @@ function Index() {
     ].slice(0, 50));
   };
 
-  const addTask = (t: NewTask) => {
-    setTasks((c) => [...c, { id: `task-${Date.now()}`, done: false, addedBy: myName, ...t }]);
-    pushNotif(`added task "${t.title}"`);
+  const addTask = async (t: NewTask) => {
+    try {
+      await createTaskFn({ data: {
+        title: t.title,
+        details: t.details || null,
+        priority: t.priority,
+        ownerLabel: t.owner,
+        dueDate: t.dueDate,
+      } });
+      qc.invalidateQueries({ queryKey: ["tasks", coupleId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to add task");
+    }
   };
-  const toggleTaskDone = (id: string) => setTasks((c) => c.map((t) => t.id === id ? { ...t, done: !t.done } : t));
-  const deleteTask = (id: string) => setTasks((current) => current.filter((task) => task.id !== id));
+  const toggleTaskDone = async (id: string) => {
+    const current = tasks.find((x) => x.id === id);
+    if (!current) return;
+    try {
+      await toggleTaskFn({ data: { id, done: !current.done } });
+      qc.invalidateQueries({ queryKey: ["tasks", coupleId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to update task");
+    }
+  };
+  const deleteTask = async (id: string) => {
+    try {
+      await deleteTaskFn2({ data: { id } });
+      qc.invalidateQueries({ queryKey: ["tasks", coupleId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to delete task");
+    }
+  };
   const addDate = () => { setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]); pushNotif("added a calendar entry"); };
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
   const addWish = (w: NewWish) => {
