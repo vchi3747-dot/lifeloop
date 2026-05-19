@@ -291,19 +291,29 @@ function Index() {
 
         <nav className="rise-in sticky top-3 z-20 hidden rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur md:block" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="shrink-0 rounded-xl border border-transparent px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring sm:px-4"
-              >
-                {item.label}
-              </a>
-            ))}
+            {tabs.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  aria-pressed={active}
+                  className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
+                    active
+                      ? "border-ambient/50 bg-ambient-dim text-ambient shadow-glow"
+                      : "border-transparent text-muted-foreground hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </nav>
 
-        <div className="grid auto-rows-[minmax(150px,auto)] grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="flex flex-col gap-4">
+
           <section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console lg:col-span-8 lg:row-span-2" style={{ animationDelay: "80ms" }}>
             <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
             <div className="scanline absolute left-0 top-0 h-px w-full" />
