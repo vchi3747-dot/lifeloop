@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 
 import { format } from "date-fns";
 import { LayoutDashboard, ListChecks, BellRing, Heart, NotebookPen, CalendarDays, Bell, X, Wallet, Settings as SettingsIcon, MessageCircle, Trash2, ChevronDown } from "lucide-react";
@@ -14,6 +15,8 @@ import { AddReminderDialog, type NewReminder } from "@/components/AddReminderDia
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { supabase } from "@/integrations/supabase/client";
+import { listTasks, createTask, toggleTask, deleteTask as deleteTaskFn } from "@/lib/tasks.functions";
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
@@ -137,7 +140,44 @@ function Index() {
   const myName = me?.profile?.name?.trim() || "You";
   const partnerName = (me?.partner?.name?.trim() || me?.profile?.partner_name?.trim() || "Partner");
   const [activeTab, setActiveTab] = useState<TabId>("overview");
-  const [tasks, setTasks] = useState(initialTasks);
+  const qc = useQueryClient();
+  const listTasksFn = useServerFn(listTasks);
+  const createTaskFn = useServerFn(createTask);
+  const toggleTaskFn = useServerFn(toggleTask);
+  const deleteTaskFn2 = useServerFn(deleteTaskFn);
+  const coupleId = me?.couple?.id;
+  const { data: tasksData } = useQuery({
+    queryKey: ["tasks", coupleId],
+    queryFn: () => listTasksFn(),
+    enabled: !!coupleId,
+  });
+  const tasks: Task[] = useMemo(() => {
+    const rows = tasksData?.tasks ?? [];
+    return rows.map((r: any): Task => ({
+      id: r.id,
+      title: r.title,
+      details: r.details ?? "",
+      priority: (r.priority as Priority) ?? "Medium",
+      owner: r.owner_label ?? "Both",
+      dueDate: r.due_date ? new Date(r.due_date).toISOString() : null,
+      done: !!r.done,
+      addedBy: r.created_by === auth.user?.id ? myName : partnerName,
+    }));
+  }, [tasksData, auth.user?.id, myName, partnerName]);
+
+  // Realtime sync for tasks
+  useEffect(() => {
+    if (!coupleId) return;
+    const channel = supabase
+      .channel(`tasks:${coupleId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tasks", filter: `couple_id=eq.${coupleId}` },
+        () => qc.invalidateQueries({ queryKey: ["tasks", coupleId] }),
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [coupleId, qc]);
   const [dates, setDates] = useState(initialDates);
   const [wishes, setWishes] = useState(initialWishes);
   const [notes, setNotes] = useState(initialNotes);
@@ -183,12 +223,59 @@ function Index() {
     ].slice(0, 50));
   };
 
-  const addTask = (t: NewTask) => {
-    setTasks((c) => [...c, { id: `task-${Date.now()}`, done: false, addedBy: myName, ...t }]);
-    pushNotif(`added task "${t.title}"`);
+  // Realtime: stream couple notifications (e.g. partner's task changes) into the bell
+  useEffect(() => {
+    if (!coupleId) return;
+    const channel = supabase
+      .channel(`notifs:${coupleId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications", filter: `couple_id=eq.${coupleId}` },
+        (payload) => {
+          const row = payload.new as { id: string; actor_id: string; message: string | null; created_at: string };
+          const actor = row.actor_id === auth.user?.id ? myName : partnerName;
+          setNotifications((cur) => {
+            if (cur.some((n) => n.id === row.id)) return cur;
+            return [{ id: row.id, actor, text: row.message ?? "updated something", at: row.created_at }, ...cur].slice(0, 50);
+          });
+        },
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [coupleId, auth.user?.id, myName, partnerName]);
+
+  const addTask = async (t: NewTask) => {
+    try {
+      await createTaskFn({ data: {
+        title: t.title,
+        details: t.details || null,
+        priority: t.priority,
+        ownerLabel: t.owner,
+        dueDate: t.dueDate,
+      } });
+      qc.invalidateQueries({ queryKey: ["tasks", coupleId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to add task");
+    }
   };
-  const toggleTaskDone = (id: string) => setTasks((c) => c.map((t) => t.id === id ? { ...t, done: !t.done } : t));
-  const deleteTask = (id: string) => setTasks((current) => current.filter((task) => task.id !== id));
+  const toggleTaskDone = async (id: string) => {
+    const current = tasks.find((x) => x.id === id);
+    if (!current) return;
+    try {
+      await toggleTaskFn({ data: { id, done: !current.done } });
+      qc.invalidateQueries({ queryKey: ["tasks", coupleId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to update task");
+    }
+  };
+  const deleteTask = async (id: string) => {
+    try {
+      await deleteTaskFn2({ data: { id } });
+      qc.invalidateQueries({ queryKey: ["tasks", coupleId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to delete task");
+    }
+  };
   const addDate = () => { setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]); pushNotif("added a calendar entry"); };
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
   const addWish = (w: NewWish) => {
@@ -834,15 +921,6 @@ function Index() {
             );
           })}
 
-          <li className="flex-1">
-            <Link
-              to="/settings"
-              className="flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground transition-colors hover:bg-ambient-dim hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              <SettingsIcon className="h-5 w-5" aria-hidden />
-              <span>Settings</span>
-            </Link>
-          </li>
         </ul>
       </nav>
       <AddTaskDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} onAdd={addTask} myName={myName} partnerName={partnerName} />
