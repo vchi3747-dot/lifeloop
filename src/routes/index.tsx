@@ -17,6 +17,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
 import { listTasks, createTask, toggleTask, deleteTask as deleteTaskFn } from "@/lib/tasks.functions";
+import { listReminders, createReminder, toggleReminder, deleteReminder as deleteReminderFn } from "@/lib/reminders.functions";
+import { listWishes, createWish, updateWish, deleteWish as deleteWishFn } from "@/lib/wishes.functions";
+import { TimelinePanel } from "@/components/TimelinePanel";
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
@@ -99,10 +102,10 @@ const initialEmis = [
   { id: "emi-laptop", title: "Laptop EMI", monthly: 95, remaining: 6, nextDue: "08 Nov", owner: "Sarah" },
 ];
 
-type TabId = "overview" | "tasks" | "reminders" | "wishlist" | "money" | "vault" | "calendar" | "chat";
+type TabId = "timeline" | "tasks" | "reminders" | "wishlist" | "money" | "vault" | "calendar" | "chat";
 
 const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "timeline", label: "Timeline", icon: LayoutDashboard },
   { id: "chat", label: "Chat", icon: MessageCircle },
   { id: "tasks", label: "Tasks", icon: ListChecks },
   { id: "reminders", label: "Reminders", icon: BellRing },
@@ -139,7 +142,7 @@ function Index() {
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => getMeFn(), enabled: isReady && !!auth.user });
   const myName = me?.profile?.name?.trim() || "You";
   const partnerName = (me?.partner?.name?.trim() || me?.profile?.partner_name?.trim() || "Partner");
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [activeTab, setActiveTab] = useState<TabId>("timeline");
   const qc = useQueryClient();
   const listTasksFn = useServerFn(listTasks);
   const createTaskFn = useServerFn(createTask);
@@ -179,7 +182,41 @@ function Index() {
     return () => { supabase.removeChannel(channel); };
   }, [coupleId, qc]);
   const [dates, setDates] = useState(initialDates);
-  const [wishes, setWishes] = useState(initialWishes);
+  const listWishesFn = useServerFn(listWishes);
+  const createWishFn = useServerFn(createWish);
+  const updateWishFn = useServerFn(updateWish);
+  const deleteWishFn2 = useServerFn(deleteWishFn);
+  const { data: wishesData } = useQuery({
+    queryKey: ["wishes", coupleId],
+    queryFn: () => listWishesFn(),
+    enabled: !!coupleId,
+  });
+  const wishes: Wish[] = useMemo(() => {
+    const rows = wishesData?.wishes ?? [];
+    return rows.map((r: any): Wish => ({
+      id: r.id,
+      title: r.title,
+      details: r.details ?? "",
+      priority: (r.priority as Priority) ?? "Medium",
+      dueDate: r.due_date ? new Date(r.due_date).toISOString() : null,
+      isProduct: !!r.is_product,
+      financesArranged: !!r.finances_arranged,
+      price: Number(r.price ?? 0),
+      saved: Number(r.saved ?? 0),
+      done: !!r.done,
+      addedBy: r.created_by === auth.user?.id ? myName : partnerName,
+    }));
+  }, [wishesData, auth.user?.id, myName, partnerName]);
+
+  useEffect(() => {
+    if (!coupleId) return;
+    const ch = supabase.channel(`wishes:${coupleId}`).on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "wishlist_items", filter: `couple_id=eq.${coupleId}` },
+      () => qc.invalidateQueries({ queryKey: ["wishes", coupleId] }),
+    ).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [coupleId, qc]);
   const [notes, setNotes] = useState(initialNotes);
   const [partnerMessages, setPartnerMessages] = useState(initialPartnerMessages);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -213,7 +250,36 @@ function Index() {
   const [wishDialogOpen, setWishDialogOpen] = useState(false);
   const [reminderDialogOpen, setReminderDialogOpen] = useState(false);
 
-  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const listRemindersFn = useServerFn(listReminders);
+  const createReminderFn = useServerFn(createReminder);
+  const toggleReminderFn = useServerFn(toggleReminder);
+  const deleteReminderFn2 = useServerFn(deleteReminderFn);
+  const { data: remindersData } = useQuery({
+    queryKey: ["reminders", coupleId],
+    queryFn: () => listRemindersFn(),
+    enabled: !!coupleId,
+  });
+  const reminders: Reminder[] = useMemo(() => {
+    const rows = remindersData?.reminders ?? [];
+    return rows.map((r: any): Reminder => ({
+      id: r.id,
+      title: r.title,
+      dueDate: new Date(r.due_date).toISOString(),
+      leadDays: r.lead_days ?? 1,
+      done: !!r.done,
+      addedBy: r.created_by === auth.user?.id ? myName : partnerName,
+    }));
+  }, [remindersData, auth.user?.id, myName, partnerName]);
+
+  useEffect(() => {
+    if (!coupleId) return;
+    const ch = supabase.channel(`reminders:${coupleId}`).on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "reminders", filter: `couple_id=eq.${coupleId}` },
+      () => qc.invalidateQueries({ queryKey: ["reminders", coupleId] }),
+    ).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [coupleId, qc]);
   const [notifications, setNotifications] = useState<Notif[]>([]);
 
   const pushNotif = (text: string) => {
@@ -278,20 +344,53 @@ function Index() {
   };
   const addDate = () => { setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]); pushNotif("added a calendar entry"); };
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
-  const addWish = (w: NewWish) => {
-    setWishes((c) => [...c, { id: `wish-${Date.now()}`, done: false, addedBy: myName, ...w }]);
-    pushNotif(`added wish "${w.title}"`);
+  const addWish = async (w: NewWish) => {
+    try {
+      await createWishFn({ data: {
+        title: w.title,
+        details: w.details || null,
+        priority: w.priority,
+        dueDate: w.dueDate,
+        isProduct: w.isProduct,
+        financesArranged: w.financesArranged,
+        price: w.price,
+        saved: w.saved,
+      } });
+      qc.invalidateQueries({ queryKey: ["wishes", coupleId] });
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed to add wish"); }
   };
-  const toggleWishDone = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, done: !w.done } : w));
-  const deleteWish = (id: string) => setWishes((current) => current.filter((wish) => wish.id !== id));
-  const updateWishSaved = (id: string, value: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, saved: Number(value) || 0 } : w));
-  const toggleWishFinances = (id: string) => setWishes((c) => c.map((w) => w.id === id ? { ...w, financesArranged: !w.financesArranged } : w));
-  const addReminder = (r: NewReminder) => {
-    setReminders((c) => [...c, { id: `rem-${Date.now()}`, done: false, addedBy: myName, ...r }]);
-    pushNotif(`added reminder "${r.title}"`);
+  const toggleWishDone = async (id: string) => {
+    const current = wishes.find((x) => x.id === id); if (!current) return;
+    try { await updateWishFn({ data: { id, done: !current.done } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update wish"); }
   };
-  const toggleReminderDone = (id: string) => setReminders((c) => c.map((r) => r.id === id ? { ...r, done: !r.done } : r));
-  const deleteReminder = (id: string) => setReminders((c) => c.filter((r) => r.id !== id));
+  const deleteWish = async (id: string) => {
+    try { await deleteWishFn2({ data: { id } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to delete wish"); }
+  };
+  const updateWishSaved = async (id: string, value: string) => {
+    const saved = Number(value) || 0;
+    try { await updateWishFn({ data: { id, saved } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update wish"); }
+  };
+  const toggleWishFinances = async (id: string) => {
+    const current = wishes.find((x) => x.id === id); if (!current) return;
+    try { await updateWishFn({ data: { id, financesArranged: !current.financesArranged } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update wish"); }
+  };
+  const addReminder = async (r: NewReminder) => {
+    try { await createReminderFn({ data: { title: r.title, dueDate: r.dueDate, leadDays: r.leadDays } }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to add reminder"); }
+  };
+  const toggleReminderDone = async (id: string) => {
+    const current = reminders.find((x) => x.id === id); if (!current) return;
+    try { await toggleReminderFn({ data: { id, done: !current.done } }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update reminder"); }
+  };
+  const deleteReminder = async (id: string) => {
+    try { await deleteReminderFn2({ data: { id } }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Failed to delete reminder"); }
+  };
   const addNote = () => { setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]); pushNotif("added a vault note"); };
   const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
@@ -432,57 +531,9 @@ function Index() {
             />
           )}
 
-          {activeTab === "overview" && (<section id="overview" className="scroll-mt-28 rise-in group relative overflow-hidden rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
-
-            <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
-            <div className="scanline absolute left-0 top-0 h-px w-full" />
-            <div className="relative flex min-h-[420px] flex-col gap-6 rounded-xl border border-border bg-console/80 p-6 backdrop-blur md:p-8">
-              <div className="flex items-start justify-between gap-4">
-                <span className="rounded-full border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ambient">
-                  Today
-                </span>
-                <EditableText value={overview.today} onChange={(value: string) => updateOverview("today", value)} className="max-w-56 text-right text-sm tabular-nums text-muted-foreground" ariaLabel="Edit today date" />
-              </div>
-
-              <div>
-                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">Today's focus</p>
-                <EditableTextarea value={overview.todayFocus} onChange={(value: string) => updateOverview("todayFocus", value)} className="max-w-3xl text-3xl font-light leading-tight tracking-normal text-balance sm:text-4xl lg:text-5xl" ariaLabel="Edit today focus" />
-              </div>
-
-              <div className="rounded-xl border border-ambient/35 bg-ambient-dim/60 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ambient">Special day · <EditableText value={overview.specialDay} onChange={(value: string) => updateOverview("specialDay", value)} className="inline-block w-auto max-w-48 text-ambient" ariaLabel="Edit special day name" /></p>
-                <EditableText value={overview.specialDayNote} onChange={(value: string) => updateOverview("specialDayNote", value)} className="mt-2 text-base text-foreground" ariaLabel="Edit special day note" />
-              </div>
-
-              <div className="border-t border-border pt-5">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">Unseen from partner</p>
-                  <span className="rounded-full border border-ambient/35 bg-ambient-dim px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-widest text-ambient">{partnerMessages.length} new</span>
-                </div>
-                {partnerMessages.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">All caught up — no new messages.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {partnerMessages.map((msg) => (
-                      <li key={msg.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{msg.from} · {msg.time}</p>
-                          <p className="mt-1 text-sm text-foreground">{msg.preview}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => markMessageRead(msg.id)}
-                          className="shrink-0 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
-                        >
-                          Mark read
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          </section>)}
+          {activeTab === "timeline" && (
+            <TimelinePanel coupleId={coupleId} myId={auth.user?.id} myName={myName} partnerName={partnerName} />
+          )}
 
 
           {activeTab === "tasks" && (<section id="tasks" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "130ms" }}>
