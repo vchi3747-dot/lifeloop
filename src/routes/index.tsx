@@ -266,6 +266,7 @@ function Index() {
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [wishDialogOpen, setWishDialogOpen] = useState(false);
   const [reminderDialogOpen, setReminderDialogOpen] = useState(false);
+  const [prefillDate, setPrefillDate] = useState<Date | null>(null);
 
   const listRemindersFn = useServerFn(listReminders);
   const createReminderFn = useServerFn(createReminder);
