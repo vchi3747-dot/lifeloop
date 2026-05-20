@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Menu, Lock, Settings as SettingsIcon, Plus, Trash2, MessageCircle, KeyRound, X, Tag, PieChart } from "lucide-react";
+import { Menu, Lock, Settings as SettingsIcon, Plus, Trash2, MessageCircle, KeyRound, X, Tag, PieChart, UserCircle } from "lucide-react";
 import { CategoriesDialog } from "@/components/CategoriesDialog";
 import { BudgetPlanDialog } from "@/components/BudgetPlanDialog";
 import { toast } from "sonner";
