@@ -1531,24 +1531,37 @@ function NotificationsPanel({
     return "timeline";
   };
   return (
-    <div className="rise-in rounded-2xl border border-border bg-console/95 p-4 shadow-console backdrop-blur sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Inbox</h2>
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-background/95 backdrop-blur-md"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Notifications"
+      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
+    >
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-console/95 px-4 py-3 sm:px-6">
+        <h2 className="text-base font-semibold uppercase tracking-[0.2em] text-foreground">Notifications</h2>
         <div className="flex items-center gap-2">
           {hasAny && (
             <button
               type="button"
               onClick={onClearAll}
-              className="rounded-md border border-border bg-background/35 px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+              className="rounded-md border border-border bg-background/35 px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
             >
               Clear all
             </button>
           )}
-          <button type="button" onClick={onClose} aria-label="Close notifications" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-            <X className="h-4 w-4" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close notifications"
+            className="rounded-md border border-border p-1.5 text-muted-foreground transition-colors hover:bg-panel-hover hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            <X className="h-5 w-5" />
           </button>
         </div>
       </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+
       <div className="space-y-4">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Unseen from partner</p>
@@ -1653,6 +1666,7 @@ function NotificationsPanel({
             </ul>
           </div>
         )}
+      </div>
       </div>
     </div>
   );
