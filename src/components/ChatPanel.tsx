@@ -35,12 +35,16 @@ export function ChatPanel({
   partnerName,
   coupleId,
   active,
+  myStatus,
+  partnerStatus,
 }: {
   myId: string | undefined;
   myName: string;
   partnerName: string;
   coupleId: string | undefined;
   active: boolean;
+  myStatus: string | null;
+  partnerStatus: string | null;
 }) {
   const qc = useQueryClient();
   const listFn = useServerFn(listMessages);
