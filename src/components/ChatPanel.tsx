@@ -180,28 +180,77 @@ export function ChatPanel({
 
   return (
     <section className="rise-in flex h-[calc(100dvh-12rem)] min-h-[420px] flex-col rounded-2xl border border-border bg-console/80 p-5 shadow-console backdrop-blur">
-      <header className="mb-4 flex items-center justify-between gap-3 border-b border-border pb-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold">Chat</h2>
-          <p className="truncate text-xs text-muted-foreground">
-            {active ? (
-              partnerOnline
-                ? <><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 align-middle" />{partnerName} is online</>
-                : <>{partnerName} · last seen {relativeFromNow(partnerSeenAt)}</>
-            ) : (
-              <>Private thread between {myName} & {partnerName}</>
-            )}
-          </p>
+      <header className="mb-4 flex flex-col gap-2 border-b border-border pb-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ambient-dim text-sm font-semibold uppercase text-ambient">
+              {partnerName.charAt(0)}
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-console ${
+                  active && partnerOnline ? "bg-emerald-400" : "bg-muted-foreground/50"
+                }`}
+                aria-hidden
+              />
+            </span>
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-semibold leading-tight">{partnerName}</h2>
+              <p className="truncate text-[0.7rem] text-muted-foreground">
+                {active ? (
+                  partnerOnline
+                    ? <><span className="font-semibold text-emerald-400">Active now</span>{partnerStatus ? <> · {partnerStatus}</> : null}</>
+                    : <>{partnerStatus ? <span className="italic">"{partnerStatus}"</span> : "Offline"} · last seen {relativeFromNow(partnerSeenAt)}</>
+                ) : (
+                  <>Waiting for {partnerName} to join</>
+                )}
+              </p>
+            </div>
+          </div>
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.2em] ${
+              active && partnerOnline
+                ? "border border-emerald-400/40 bg-emerald-400/10 text-emerald-400"
+                : active
+                  ? "border border-border text-muted-foreground"
+                  : "border border-border text-muted-foreground"
+            }`}
+          >
+            {!active ? "Locked" : partnerOnline ? "Online" : "Away"}
+          </span>
         </div>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] ${
-            active
-              ? "border border-ambient/40 bg-ambient-dim text-ambient"
-              : "border border-border text-muted-foreground"
-          }`}
-        >
-          {active ? "Live" : "Locked"}
-        </span>
+
+        {/* My custom status row */}
+        <div className="flex items-center gap-2 text-[0.7rem] text-muted-foreground">
+          <span className="uppercase tracking-widest opacity-70">My status:</span>
+          {editingStatus ? (
+            <>
+              <input
+                autoFocus
+                value={statusDraft}
+                maxLength={60}
+                onChange={(e) => setStatusDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") { e.preventDefault(); saveStatus(statusDraft.trim() || null); }
+                  if (e.key === "Escape") { setEditingStatus(false); setStatusDraft(myStatus ?? ""); }
+                }}
+                placeholder="e.g. In a meeting, On a walk…"
+                className="flex-1 rounded-md border border-border bg-background/60 px-2 py-1 text-xs outline-none focus:border-ambient"
+              />
+              <button type="button" onClick={() => saveStatus(statusDraft.trim() || null)} className="rounded-md border border-border px-2 py-1 text-[0.65rem] font-semibold hover:bg-panel-hover">Save</button>
+              {myStatus && (
+                <button type="button" onClick={() => saveStatus(null)} aria-label="Clear status" className="rounded-md border border-border p-1 hover:bg-panel-hover">
+                  <XIcon className="h-3 w-3" />
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="truncate italic text-foreground/80">{myStatus || "No status set"}</span>
+              <button type="button" onClick={() => setEditingStatus(true)} aria-label="Edit status" className="rounded-md border border-border p-1 hover:bg-panel-hover">
+                <Pencil className="h-3 w-3" />
+              </button>
+            </>
+          )}
+        </div>
       </header>
 
       <div className="flex-1 space-y-2 overflow-y-auto pr-1">
