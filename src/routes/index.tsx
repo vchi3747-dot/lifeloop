@@ -479,7 +479,19 @@ function Index() {
             </div>
             <div className="flex items-center gap-3">
               <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
-                {myName} & {partnerName}
+                {hasPartnerName ? (
+                  <>{myName} & {partnerName}</>
+                ) : (
+                  <>
+                    {myName}{" "}
+                    <Link
+                      to="/settings"
+                      className="text-base font-medium text-ambient underline-offset-4 hover:underline sm:text-lg"
+                    >
+                      Link your partner to unlock full name
+                    </Link>
+                  </>
+                )}
               </h1>
 
               <button
