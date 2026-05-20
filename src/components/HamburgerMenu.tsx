@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Menu, Lock, Settings as SettingsIcon, Plus, Trash2, MessageCircle, KeyRound, X } from "lucide-react";
+import { Menu, Lock, Settings as SettingsIcon, Plus, Trash2, MessageCircle, KeyRound, X, Tag, PieChart } from "lucide-react";
+import { CategoriesDialog } from "@/components/CategoriesDialog";
+import { BudgetPlanDialog } from "@/components/BudgetPlanDialog";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { listVaultItems, createVaultItem, deleteVaultItem } from "@/lib/vault.functions";
@@ -18,6 +20,8 @@ type VaultItem = {
 export function HamburgerMenu({ coupleId }: { coupleId: string | undefined }) {
   const [open, setOpen] = useState(false);
   const [vaultOpen, setVaultOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [budgetOpen, setBudgetOpen] = useState(false);
 
   return (
     <>
@@ -54,6 +58,28 @@ export function HamburgerMenu({ coupleId }: { coupleId: string | undefined }) {
                 </div>
               </div>
             </button>
+            <button
+              type="button"
+              onClick={() => { setOpen(false); setCategoriesOpen(true); }}
+              className="flex items-center gap-3 rounded-lg border border-border bg-background/40 px-3 py-3 text-left text-sm font-medium transition-colors hover:border-ambient/45 hover:bg-ambient-dim hover:text-ambient"
+            >
+              <Tag className="h-4 w-4" />
+              <div className="flex-1">
+                <div>Expense categories</div>
+                <div className="text-[0.65rem] font-normal uppercase tracking-[0.2em] text-muted-foreground">Manage list</div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setOpen(false); setBudgetOpen(true); }}
+              className="flex items-center gap-3 rounded-lg border border-border bg-background/40 px-3 py-3 text-left text-sm font-medium transition-colors hover:border-ambient/45 hover:bg-ambient-dim hover:text-ambient"
+            >
+              <PieChart className="h-4 w-4" />
+              <div className="flex-1">
+                <div>Plan budget</div>
+                <div className="text-[0.65rem] font-normal uppercase tracking-[0.2em] text-muted-foreground">Monthly & yearly per category</div>
+              </div>
+            </button>
             <Link
               to="/settings"
               onClick={() => setOpen(false)}
@@ -72,6 +98,8 @@ export function HamburgerMenu({ coupleId }: { coupleId: string | undefined }) {
       </Sheet>
 
       <VaultDrawer open={vaultOpen} onOpenChange={setVaultOpen} coupleId={coupleId} />
+      <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} coupleId={coupleId} />
+      <BudgetPlanDialog open={budgetOpen} onOpenChange={setBudgetOpen} coupleId={coupleId} />
     </>
   );
 }

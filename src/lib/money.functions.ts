@@ -18,7 +18,7 @@ export const listExpenses = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("expenses")
       .select("id, category, amount, paid_by_label, notes, spent_on, created_by, created_at")
-      .order("created_at", { ascending: false });
+      .order("spent_on", { ascending: false });
     if (error) throw new Error(error.message);
     return { expenses: data ?? [] };
   });
@@ -27,23 +27,26 @@ export const createExpense = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
     z.object({
-      category: z.string().trim().min(1).max(120).default("New expense"),
+      category: z.string().trim().min(1).max(120).default("Other"),
       amount: z.number().min(0).max(1e9).default(0),
       paidByLabel: z.string().trim().max(60).optional(),
       notes: z.string().trim().max(500).optional(),
+      spentOn: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     }).parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const coupleId = await getCoupleId(supabase, userId);
-    const { data: row, error } = await supabase.from("expenses").insert({
+    const insert: any = {
       couple_id: coupleId,
       created_by: userId,
       category: data.category,
       amount: data.amount,
       paid_by_label: data.paidByLabel ?? "Both",
       notes: data.notes ?? null,
-    }).select("id").single();
+    };
+    if (data.spentOn) insert.spent_on = data.spentOn;
+    const { data: row, error } = await supabase.from("expenses").insert(insert).select("id").single();
     if (error) throw new Error(error.message);
     return { id: row.id };
   });
@@ -158,9 +161,45 @@ export const listBudgets = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("budgets")
       .select("id, category, planned, spent, period, created_at")
-      .order("created_at", { ascending: false });
+      .order("category", { ascending: true });
     if (error) throw new Error(error.message);
     return { budgets: data ?? [] };
+  });
+
+export const upsertBudget = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({
+      category: z.string().trim().min(1).max(120),
+      planned: z.number().min(0).max(1e9),
+      period: z.enum(["monthly", "yearly"]).default("monthly"),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const coupleId = await getCoupleId(supabase, userId);
+    const { data: existing, error: selErr } = await supabase
+      .from("budgets")
+      .select("id")
+      .eq("couple_id", coupleId)
+      .eq("category", data.category)
+      .eq("period", data.period)
+      .maybeSingle();
+    if (selErr) throw new Error(selErr.message);
+    if (existing) {
+      const { error } = await supabase
+        .from("budgets")
+        .update({ planned: data.planned, updated_by: userId })
+        .eq("id", existing.id);
+      if (error) throw new Error(error.message);
+      return { id: existing.id };
+    }
+    const { data: row, error } = await supabase
+      .from("budgets")
+      .insert({ couple_id: coupleId, created_by: userId, category: data.category, planned: data.planned, period: data.period })
+      .select("id").single();
+    if (error) throw new Error(error.message);
+    return { id: row.id };
   });
 
 export const createBudget = createServerFn({ method: "POST" })
