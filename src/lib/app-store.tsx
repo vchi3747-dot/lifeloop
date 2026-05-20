@@ -100,6 +100,14 @@ function broadcastSignedIn(session: Session | null) {
   }
 }
 
+function authStateFromSession(session: Session | null): AuthState {
+  return {
+    user: session?.user ?? null,
+    session,
+    phone: phoneFromUser(session?.user ?? null),
+  };
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [isReady, setReady] = useState(false);
   const [currency, setCurrencyState] = useState<CurrencyCode>("INR");
@@ -127,24 +135,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_evt, session) => {
-      setAuth({
-        user: session?.user ?? null,
-        session,
-        phone: phoneFromUser(session?.user ?? null),
-      });
+      setAuth(authStateFromSession(session));
       broadcastSignedIn(session);
     });
+
+    const refreshStoredSession = () => {
+      window.setTimeout(() => {
+        void supabase.auth.getSession().then(({ data }) => {
+          setAuth(authStateFromSession(data.session));
+        }).catch(() => {});
+      }, 150);
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === AUTH_SIGNAL_KEY || event.key?.startsWith("sb-")) refreshStoredSession();
+    };
+
+    let broadcastChannel: BroadcastChannel | null = null;
+    try {
+      broadcastChannel = new BroadcastChannel(AUTH_SIGNAL_CHANNEL);
+      broadcastChannel.onmessage = (event) => {
+        if (event.data?.type === "signed-in") refreshStoredSession();
+      };
+    } catch {
+      broadcastChannel = null;
+    }
+
+    window.addEventListener("storage", handleStorage);
+
     supabase.auth.getSession().then(({ data }) => {
-      setAuth({
-        user: data.session?.user ?? null,
-        session: data.session,
-        phone: phoneFromUser(data.session?.user ?? null),
-      });
+      setAuth(authStateFromSession(data.session));
       broadcastSignedIn(data.session);
       setReady(true);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      broadcastChannel?.close();
+      window.removeEventListener("storage", handleStorage);
+    };
   }, []);
 
   useEffect(() => {
