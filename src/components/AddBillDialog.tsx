@@ -26,7 +26,6 @@ export function AddBillDialog({
 }) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
-  const [dueDay, setDueDay] = useState("1");
   const [paidBy, setPaidBy] = useState(myName);
   const [mode, setMode] = useState<SplitMode>("5050");
   const [pctA, setPctA] = useState("50");
@@ -36,7 +35,7 @@ export function AddBillDialog({
 
   useEffect(() => {
     if (open) {
-      setTitle(""); setAmount(""); setDueDay("1"); setPaidBy(myName);
+      setTitle(""); setAmount(""); setPaidBy(myName);
       setMode("5050"); setPctA("50"); setPctB("50"); setAmtA(""); setAmtB("");
     }
   }, [open, myName]);
