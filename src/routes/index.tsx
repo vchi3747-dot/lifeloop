@@ -1667,6 +1667,7 @@ function NotificationsPanel({
           </div>
         )}
       </div>
+      </div>
     </div>
   );
 }
