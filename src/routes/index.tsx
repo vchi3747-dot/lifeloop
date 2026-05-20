@@ -1091,13 +1091,20 @@ function Index() {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      {bills.length === 0 && <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No bills yet.</p>}
+                      {bills.length === 0 && settled && (
+                        <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                          All square. No bills pending — go grab a coffee together ☕
+                        </p>
+                      )}
+                      {bills.length === 0 && !settled && (
+                        <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No bills yet.</p>
+                      )}
                       {bills.map((b) => (
                         <div key={b.id} className="rounded-lg border border-border bg-background/35 p-2.5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <p className="text-sm text-panel-foreground truncate">{b.title}</p>
-                              <p className="text-[0.7rem] text-muted-foreground">Due day {b.dueDay} · Paid by {b.paidBy}</p>
+                              <p className="text-[0.7rem] text-muted-foreground">Paid by {b.paidBy}</p>
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{b.amount.toFixed(2)}</span>
