@@ -45,3 +45,31 @@ export const sendMessage = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+export const markChatSeen = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: me } = await supabase.from("profiles").select("couple_id").eq("id", userId).maybeSingle();
+    if (!me?.couple_id) return { ok: true };
+    await supabase
+      .from("couple_members")
+      .update({ last_seen_at: new Date().toISOString() })
+      .eq("couple_id", me.couple_id)
+      .eq("user_id", userId);
+    return { ok: true };
+  });
+
+export const getCoupleSeen = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: me } = await supabase.from("profiles").select("couple_id").eq("id", userId).maybeSingle();
+    if (!me?.couple_id) return { members: [] as { user_id: string; last_seen_at: string }[] };
+    const { data, error } = await supabase
+      .from("couple_members")
+      .select("user_id, last_seen_at")
+      .eq("couple_id", me.couple_id);
+    if (error) throw new Error(error.message);
+    return { members: data ?? [] };
+  });

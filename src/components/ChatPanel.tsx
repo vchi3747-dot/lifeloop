@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Lock, Send, BookmarkPlus } from "lucide-react";
+import { Loader2, Lock, Send, BookmarkPlus, Check, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { listMessages, sendMessage } from "@/lib/chat.functions";
+import { listMessages, sendMessage, markChatSeen, getCoupleSeen } from "@/lib/chat.functions";
 import { createVaultItem } from "@/lib/vault.functions";
 
 type Msg = {
@@ -14,6 +14,19 @@ type Msg = {
   body: string;
   created_at: string;
 };
+
+function relativeFromNow(iso: string | null): string {
+  if (!iso) return "—";
+  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}d ago`;
+  return new Date(iso).toLocaleDateString();
+}
 
 export function ChatPanel({
   myId,
@@ -32,8 +45,11 @@ export function ChatPanel({
   const listFn = useServerFn(listMessages);
   const sendFn = useServerFn(sendMessage);
   const vaultFn = useServerFn(createVaultItem);
+  const markSeenFn = useServerFn(markChatSeen);
+  const getSeenFn = useServerFn(getCoupleSeen);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [, forceTick] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
 
   const saveToVault = async (m: Msg) => {
@@ -52,17 +68,23 @@ export function ChatPanel({
     }
   };
 
-
   const { data, isLoading } = useQuery({
     queryKey: ["messages", coupleId],
     queryFn: () => listFn(),
     enabled: !!coupleId,
   });
 
-  // Realtime subscription
+  const { data: seenData } = useQuery({
+    queryKey: ["chat-seen", coupleId],
+    queryFn: () => getSeenFn(),
+    enabled: !!coupleId,
+    refetchInterval: 30000,
+  });
+
+  // Realtime: new messages + partner's last_seen updates
   useEffect(() => {
     if (!coupleId) return;
-    const channel = supabase
+    const messagesCh = supabase
       .channel(`messages:${coupleId}`)
       .on(
         "postgres_changes",
@@ -70,10 +92,31 @@ export function ChatPanel({
         () => qc.invalidateQueries({ queryKey: ["messages", coupleId] }),
       )
       .subscribe();
+    const seenCh = supabase
+      .channel(`members-seen:${coupleId}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "couple_members", filter: `couple_id=eq.${coupleId}` },
+        () => qc.invalidateQueries({ queryKey: ["chat-seen", coupleId] }),
+      )
+      .subscribe();
     return () => {
-      supabase.removeChannel(channel);
+      supabase.removeChannel(messagesCh);
+      supabase.removeChannel(seenCh);
     };
   }, [coupleId, qc]);
+
+  // Tick every 30s so "last seen X min ago" stays fresh
+  useEffect(() => {
+    const t = setInterval(() => forceTick((n) => n + 1), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Mark my own last_seen whenever the chat is visible or new messages arrive
+  useEffect(() => {
+    if (!coupleId || !myId) return;
+    markSeenFn().then(() => qc.invalidateQueries({ queryKey: ["chat-seen", coupleId] })).catch(() => {});
+  }, [coupleId, myId, data?.messages?.length, markSeenFn, qc]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -96,17 +139,43 @@ export function ChatPanel({
 
   const messages = (data?.messages ?? []) as Msg[];
 
+  const partnerSeenAt = useMemo(() => {
+    const row = (seenData?.members ?? []).find((m) => m.user_id !== myId);
+    return row?.last_seen_at ?? null;
+  }, [seenData, myId]);
+
+  // Last own message that's been seen by partner (for the single ✓✓ marker)
+  const lastSeenOwnId = useMemo(() => {
+    if (!partnerSeenAt) return null;
+    const cutoff = new Date(partnerSeenAt).getTime();
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (m.sender_id === myId && new Date(m.created_at).getTime() <= cutoff) return m.id;
+    }
+    return null;
+  }, [messages, myId, partnerSeenAt]);
+
+  const partnerOnline = partnerSeenAt
+    ? Date.now() - new Date(partnerSeenAt).getTime() < 60_000
+    : false;
+
   return (
-    <section className="rise-in flex min-h-[520px] flex-col rounded-2xl border border-border bg-console/80 p-5 shadow-console backdrop-blur">
-      <header className="mb-4 flex items-center justify-between border-b border-border pb-3">
-        <div>
+    <section className="rise-in flex h-[calc(100dvh-12rem)] min-h-[420px] flex-col rounded-2xl border border-border bg-console/80 p-5 shadow-console backdrop-blur">
+      <header className="mb-4 flex items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="min-w-0">
           <h2 className="text-lg font-semibold">Chat</h2>
-          <p className="text-xs text-muted-foreground">
-            Private thread between {myName} & {partnerName}
+          <p className="truncate text-xs text-muted-foreground">
+            {active ? (
+              partnerOnline
+                ? <><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 align-middle" />{partnerName} is online</>
+                : <>{partnerName} · last seen {relativeFromNow(partnerSeenAt)}</>
+            ) : (
+              <>Private thread between {myName} & {partnerName}</>
+            )}
           </p>
         </div>
         <span
-          className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] ${
+          className={`shrink-0 rounded-full px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] ${
             active
               ? "border border-ambient/40 bg-ambient-dim text-ambient"
               : "border border-border text-muted-foreground"
@@ -129,6 +198,7 @@ export function ChatPanel({
         ) : (
           messages.map((m) => {
             const mine = m.sender_id === myId;
+            const seen = mine && lastSeenOwnId === m.id;
             return (
               <div key={m.id} className={`group flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"}`}>
                 {mine && (
@@ -150,8 +220,13 @@ export function ChatPanel({
                   }`}
                 >
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                  <p className={`mt-1 text-[0.6rem] uppercase tracking-widest ${mine ? "text-ambient-foreground/70" : "text-muted-foreground"}`}>
-                    {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  <p className={`mt-1 flex items-center justify-end gap-1 text-[0.6rem] uppercase tracking-widest ${mine ? "text-ambient-foreground/70" : "text-muted-foreground"}`}>
+                    <span>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                    {mine && (
+                      seen
+                        ? <CheckCheck className="h-3 w-3" aria-label="Seen" />
+                        : <Check className="h-3 w-3 opacity-70" aria-label="Sent" />
+                    )}
                   </p>
                 </div>
                 {!mine && (
@@ -168,6 +243,11 @@ export function ChatPanel({
               </div>
             );
           })
+        )}
+        {lastSeenOwnId && (
+          <p className="pr-1 pt-1 text-right text-[0.6rem] uppercase tracking-widest text-muted-foreground">
+            Seen by {partnerName} {relativeFromNow(partnerSeenAt)}
+          </p>
         )}
         <div ref={endRef} />
       </div>

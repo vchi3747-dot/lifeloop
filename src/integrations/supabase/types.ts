@@ -154,18 +154,21 @@ export type Database = {
         Row: {
           couple_id: string
           joined_at: string
+          last_seen_at: string
           role: Database["public"]["Enums"]["member_role"]
           user_id: string
         }
         Insert: {
           couple_id: string
           joined_at?: string
+          last_seen_at?: string
           role?: Database["public"]["Enums"]["member_role"]
           user_id: string
         }
         Update: {
           couple_id?: string
           joined_at?: string
+          last_seen_at?: string
           role?: Database["public"]["Enums"]["member_role"]
           user_id?: string
         }
