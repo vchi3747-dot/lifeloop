@@ -35,14 +35,14 @@ export function CategoriesDialog({ open, onOpenChange, coupleId }: { open: boole
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col gap-4 rounded-none p-5 sm:h-[85vh] sm:w-[min(640px,95vw)] sm:rounded-lg sm:p-6">
         <DialogHeader><DialogTitle>Expense categories</DialogTitle></DialogHeader>
-        <div className="space-y-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex gap-2">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="New category" onKeyDown={(e) => e.key === "Enter" && add()} />
             <Button onClick={add} disabled={!name.trim()}><Plus className="h-4 w-4" /></Button>
           </div>
-          <div className="max-h-72 space-y-1.5 overflow-y-auto">
+          <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
             {categories.map((c) => (
               <div key={c.id} className="flex items-center justify-between rounded-md border border-border bg-background/40 px-3 py-2 text-sm">
                 <span>{c.name}</span>

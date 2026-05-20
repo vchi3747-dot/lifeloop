@@ -783,6 +783,8 @@ function Index() {
               partnerName={partnerName}
               coupleId={me?.couple?.id}
               active={me?.couple?.status === "active"}
+              myStatus={me?.profile?.chat_status ?? null}
+              partnerStatus={(me?.partner as any)?.chat_status ?? null}
             />
           )}
 
@@ -1328,17 +1330,17 @@ function Index() {
         aria-label="Bottom navigation"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-console/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-console backdrop-blur md:hidden"
       >
-        <ul className="mx-auto flex max-w-md items-stretch justify-between gap-1 overflow-x-auto">
+        <ul className="mx-auto flex w-full items-stretch justify-between gap-0.5">
           {tabs.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
-              <li key={item.id} className="flex-1">
+              <li key={item.id} className="min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => setActiveTab(item.id)}
                   aria-pressed={active}
-                  className={`relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
+                  className={`relative flex w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1.5 text-[0.55rem] font-semibold uppercase tracking-[0.1em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
                     active ? "bg-ambient-dim text-ambient" : "text-muted-foreground hover:bg-ambient-dim hover:text-ambient"
                   }`}
                 >
@@ -1348,8 +1350,9 @@ function Index() {
                       <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-ambient shadow-glow" />
                     )}
                   </span>
-                  <span>{item.label}</span>
+                  <span className="block w-full truncate text-center">{item.label}</span>
                 </button>
+
 
               </li>
             );

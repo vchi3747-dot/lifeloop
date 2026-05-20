@@ -32,7 +32,7 @@ export const getMe = createServerFn({ method: "GET" })
       couple = c;
       const { data: p } = await supabase
         .from("profiles")
-        .select("id, name, avatar_url, partner_label, gender")
+        .select("id, name, avatar_url, partner_label, gender, chat_status")
         .eq("couple_id", profile.couple_id)
         .neq("id", userId)
         .maybeSingle();
@@ -198,4 +198,15 @@ export const leaveCouple = createServerFn({ method: "POST" })
     await supabase.from("couple_members").delete().eq("user_id", userId);
     await supabase.from("profiles").update({ couple_id: null }).eq("id", userId);
     return { ok: true };
+  });
+
+export const setChatStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ status: z.string().trim().max(60).nullable() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const value = data.status && data.status.length > 0 ? data.status : null;
+    const { error } = await supabase.from("profiles").update({ chat_status: value }).eq("id", userId);
+    if (error) throw new Error(error.message);
+    return { ok: true, status: value };
   });

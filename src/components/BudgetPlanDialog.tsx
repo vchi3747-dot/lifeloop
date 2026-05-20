@@ -57,13 +57,13 @@ export function BudgetPlanDialog({ open, onOpenChange, coupleId }: { open: boole
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col gap-4 rounded-none p-5 sm:h-[90vh] sm:w-[min(720px,95vw)] sm:rounded-lg sm:p-6">
         <DialogHeader><DialogTitle>Plan budget by category</DialogTitle></DialogHeader>
-        <div className="space-y-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
           <div className="grid grid-cols-[1fr_120px_120px] gap-2 px-1 text-xs uppercase tracking-widest text-muted-foreground">
             <span>Category</span><span>Monthly</span><span>Yearly</span>
           </div>
-          <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
             {categories.map((c) => (
               <div key={c.id} className="grid grid-cols-[1fr_120px_120px] items-center gap-2 rounded-md border border-border bg-background/40 px-3 py-2">
                 <Label className="text-sm font-normal">{c.name}</Label>
