@@ -27,6 +27,9 @@ import {
   listEmergency, createEmergency, updateEmergency as updateEmergencyFn, deleteEmergency as deleteEmergencyFn,
   listEmis, createEmi, updateEmi as updateEmiFn, deleteEmi as deleteEmiFn,
 } from "@/lib/money.functions";
+import { listCategories } from "@/lib/categories.functions";
+import { AddExpenseDialog, type NewExpense } from "@/components/AddExpenseDialog";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
 
 function daysUntil(iso: string | null): number | null {
