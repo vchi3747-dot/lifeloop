@@ -33,6 +33,7 @@ import { AddExpenseDialog, type NewExpense } from "@/components/AddExpenseDialog
 import { AddBillDialog, type NewBill } from "@/components/AddBillDialog";
 import { SettleBillDialog, type NewSettlement } from "@/components/SettleBillDialog";
 import { AddSavingsDialog, type NewSavings } from "@/components/AddSavingsDialog";
+import { AddEmiDialog, type NewEmi } from "@/components/AddEmiDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
 
