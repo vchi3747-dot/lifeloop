@@ -8,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export type NewBill = {
   title: string;
   amount: number;
-  dueDay: number;
   shareA: number; // %
   shareB: number; // %
   paidBy: string;
