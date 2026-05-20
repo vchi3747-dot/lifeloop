@@ -460,34 +460,55 @@ function Index() {
   const createEmiFn = useServerFn(createEmi);
   const updateEmiSrv = useServerFn(updateEmiFn);
   const deleteEmiSrv = useServerFn(deleteEmiFn);
+  const listSettlementsFn = useServerFn(listSettlements);
+  const createSettlementFn = useServerFn(createSettlement);
+  const deleteSettlementSrv = useServerFn(deleteSettlementFn);
 
   const { data: expensesData } = useQuery({ queryKey: ["expenses", coupleId], queryFn: () => listExpensesFn(), enabled: !!coupleId });
   const { data: billsData } = useQuery({ queryKey: ["bills", coupleId], queryFn: () => listBillsFn(), enabled: !!coupleId });
   const { data: budgetsData } = useQuery({ queryKey: ["budgets", coupleId], queryFn: () => listBudgetsFn(), enabled: !!coupleId });
   const { data: emergencyData } = useQuery({ queryKey: ["emergency", coupleId], queryFn: () => listEmergencyFn(), enabled: !!coupleId });
   const { data: emisData } = useQuery({ queryKey: ["emis", coupleId], queryFn: () => listEmisFn(), enabled: !!coupleId });
+  const { data: settlementsData } = useQuery({ queryKey: ["settlements", coupleId], queryFn: () => listSettlementsFn(), enabled: !!coupleId });
 
   const expenses = useMemo(() => (expensesData?.expenses ?? []).map((r: any) => ({
-    id: r.id, category: r.category ?? "", amount: Number(r.amount) || 0, paidBy: r.paid_by_label ?? "Both", note: r.notes ?? "",
-    spentOn: r.spent_on as string,
+    id: r.id, itemName: r.item_name ?? "", category: r.category ?? "", amount: Number(r.amount) || 0,
+    paidBy: r.paid_by_label ?? "Both", note: r.notes ?? "", spentOn: r.spent_on as string,
   })), [expensesData]);
   const listCategoriesFn = useServerFn(listCategories);
   const { data: categoriesData } = useQuery({ queryKey: ["categories", coupleId], queryFn: () => listCategoriesFn(), enabled: !!coupleId });
   const categoryNames = useMemo(() => (categoriesData?.categories ?? []).map((c: any) => c.name as string), [categoriesData]);
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [billDialogOpen, setBillDialogOpen] = useState(false);
+  const [settleDialogOpen, setSettleDialogOpen] = useState(false);
+  const [savingsDialogOpen, setSavingsDialogOpen] = useState(false);
   const [expensesView, setExpensesView] = useState<"month" | "year">("month");
   const bills = useMemo(() => (billsData?.bills ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", amount: Number(r.amount) || 0,
     sarahShare: Math.round((Number(r.share_a) || 0) * 100),
     adamShare: Math.round((Number(r.share_b) || 0) * 100),
     dueDay: r.due_day != null ? String(r.due_day) : "1",
+    paidBy: r.paid_by_label ?? "Both",
   })), [billsData]);
   const budgets = useMemo(() => (budgetsData?.budgets ?? []).map((r: any) => ({
     id: r.id, category: r.category ?? "", planned: Number(r.planned) || 0, spent: Number(r.spent) || 0,
   })), [budgetsData]);
   const emergency = useMemo(() => (emergencyData?.emergency ?? []).map((r: any) => ({
-    id: r.id, holder: r.holder_label ?? "", amount: Number(r.amount) || 0, target: Number(r.target) || 0, note: r.note ?? "",
+    id: r.id,
+    kind: (r.kind ?? "savings") as "savings" | "insurance",
+    holder: r.holder_label ?? "",
+    amount: Number(r.amount) || 0,
+    target: Number(r.target) || 0,
+    note: r.note ?? "",
+    whereHeld: r.where_held ?? "",
+    withdrawDays: r.withdraw_days != null ? Number(r.withdraw_days) : null,
+    claimDate: r.claim_date ?? null,
+    policyNumber: r.policy_number ?? "",
   })), [emergencyData]);
+  const settlements = useMemo(() => (settlementsData?.settlements ?? []).map((r: any) => ({
+    id: r.id, fromLabel: r.from_label, toLabel: r.to_label,
+    amount: Number(r.amount) || 0, settledOn: r.settled_on as string, note: r.note ?? "",
+  })), [settlementsData]);
   const emis = useMemo(() => (emisData?.emis ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", monthly: Number(r.monthly) || 0,
     remaining: Number(r.remaining_months) || 0,
