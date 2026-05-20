@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 function generateInviteCode(): string {
   const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no confusing chars
@@ -125,7 +126,7 @@ export const joinCouple = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const code = data.code.toUpperCase();
 
-    const { data: couple, error } = await supabase
+    const { data: couple, error } = await supabaseAdmin
       .from("couples")
       .select("*")
       .eq("invite_code", code)
