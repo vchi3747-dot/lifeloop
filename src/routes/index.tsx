@@ -298,17 +298,41 @@ function Index() {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "notifications", filter: `couple_id=eq.${coupleId}` },
         (payload) => {
-          const row = payload.new as { id: string; actor_id: string; message: string | null; created_at: string };
+          const row = payload.new as { id: string; actor_id: string; message: string | null; created_at: string; entity?: string };
           const actor = row.actor_id === auth.user?.id ? myName : partnerName;
+          const entity = (row.entity as NotifEntity | undefined) ?? "other";
           setNotifications((cur) => {
             if (cur.some((n) => n.id === row.id)) return cur;
-            return [{ id: row.id, actor, text: row.message ?? "updated something", at: row.created_at }, ...cur].slice(0, 50);
+            return [{ id: row.id, actor, text: row.message ?? "updated something", at: row.created_at, entity }, ...cur].slice(0, 50);
           });
         },
       )
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [coupleId, auth.user?.id, myName, partnerName]);
+
+  // Chat unread indicator: count partner messages received while not viewing chat
+  const [chatUnread, setChatUnread] = useState(0);
+  useEffect(() => {
+    if (!coupleId || !auth.user?.id) return;
+    const ch = supabase
+      .channel(`chat-unread:${coupleId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages", filter: `couple_id=eq.${coupleId}` },
+        (payload) => {
+          const row = payload.new as { sender_id: string };
+          if (row.sender_id === auth.user?.id) return;
+          setChatUnread((c) => c + 1);
+        },
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [coupleId, auth.user?.id]);
+
+  const dismissNotif = (id: string) => setNotifications((cur) => cur.filter((n) => n.id !== id));
+  const clearAllNotifs = () => setNotifications([]);
+
 
   const addTask = async (t: NewTask) => {
     try {
