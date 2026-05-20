@@ -47,6 +47,8 @@ type AppStore = {
 
 const Ctx = createContext<AppStore | null>(null);
 const STORAGE_KEY = "couple-copilot:v2";
+const AUTH_SIGNAL_KEY = "couple-copilot:auth-signed-in";
+const AUTH_SIGNAL_CHANNEL = "couple-copilot-auth";
 
 type Persisted = {
   currency: CurrencyCode;
@@ -73,6 +75,23 @@ function phoneFromUser(u: User | null): string | null {
   return u.phone ?? null;
 }
 
+function broadcastSignedIn(session: Session | null) {
+  if (typeof window === "undefined" || !session?.user) return;
+  const payload = { type: "signed-in", ts: Date.now(), userId: session.user.id };
+  try {
+    window.localStorage.setItem(AUTH_SIGNAL_KEY, JSON.stringify(payload));
+  } catch {
+    /* ignore */
+  }
+  try {
+    const channel = new BroadcastChannel(AUTH_SIGNAL_CHANNEL);
+    channel.postMessage(payload);
+    channel.close();
+  } catch {
+    /* ignore */
+  }
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [isReady, setReady] = useState(false);
   const [currency, setCurrencyState] = useState<CurrencyCode>("INR");
@@ -91,9 +110,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Wire supabase session — listener first, then getSession.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_evt, session) => {
       setAuth({ user: session?.user ?? null, session, phone: phoneFromUser(session?.user ?? null) });
+      broadcastSignedIn(session);
     });
     supabase.auth.getSession().then(({ data }) => {
       setAuth({ user: data.session?.user ?? null, session: data.session, phone: phoneFromUser(data.session?.user ?? null) });
+      broadcastSignedIn(data.session);
       setReady(true);
     });
 
