@@ -174,6 +174,7 @@ export type Database = {
           created_at: string
           created_by: string
           holder: string | null
+          holder_label: string | null
           id: string
           note: string | null
           target: number | null
@@ -186,6 +187,7 @@ export type Database = {
           created_at?: string
           created_by: string
           holder?: string | null
+          holder_label?: string | null
           id?: string
           note?: string | null
           target?: number | null
@@ -198,6 +200,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           holder?: string | null
+          holder_label?: string | null
           id?: string
           note?: string | null
           target?: number | null
@@ -223,6 +226,7 @@ export type Database = {
           monthly: number
           next_due: string | null
           owner: string | null
+          owner_label: string | null
           remaining_months: number | null
           title: string
           updated_at: string
@@ -236,6 +240,7 @@ export type Database = {
           monthly: number
           next_due?: string | null
           owner?: string | null
+          owner_label?: string | null
           remaining_months?: number | null
           title: string
           updated_at?: string
@@ -249,6 +254,7 @@ export type Database = {
           monthly?: number
           next_due?: string | null
           owner?: string | null
+          owner_label?: string | null
           remaining_months?: number | null
           title?: string
           updated_at?: string
@@ -321,6 +327,7 @@ export type Database = {
           id: string
           notes: string | null
           paid_by: string | null
+          paid_by_label: string | null
           spent_on: string
           updated_at: string
           updated_by: string | null
@@ -334,6 +341,7 @@ export type Database = {
           id?: string
           notes?: string | null
           paid_by?: string | null
+          paid_by_label?: string | null
           spent_on?: string
           updated_at?: string
           updated_by?: string | null
@@ -347,6 +355,7 @@ export type Database = {
           id?: string
           notes?: string | null
           paid_by?: string | null
+          paid_by_label?: string | null
           spent_on?: string
           updated_at?: string
           updated_by?: string | null
