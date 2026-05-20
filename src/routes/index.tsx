@@ -573,7 +573,7 @@ function Index() {
   };
   const addBill = async (b: NewBill) => {
     try {
-      await createBillFn({ data: { title: b.title, amount: b.amount, dueDay: b.dueDay, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy } });
+      await createBillFn({ data: { title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy } });
       qc.invalidateQueries({ queryKey: ["bills", coupleId] });
       toast.success("Bill added");
     } catch (e) { onErr(e, "Failed to add bill"); }
