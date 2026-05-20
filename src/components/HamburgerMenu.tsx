@@ -42,6 +42,17 @@ export function HamburgerMenu({ coupleId }: { coupleId: string | undefined }) {
             </SheetTitle>
           </SheetHeader>
           <nav className="mt-6 flex flex-col gap-1">
+            <Link
+              to="/settings"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-lg border border-border bg-background/40 px-3 py-3 text-sm font-medium transition-colors hover:border-ambient/45 hover:bg-ambient-dim hover:text-ambient"
+            >
+              <UserCircle className="h-4 w-4" />
+              <div className="flex-1">
+                <div>Profile</div>
+                <div className="text-[0.65rem] font-normal uppercase tracking-[0.2em] text-muted-foreground">Name, partner, dates</div>
+              </div>
+            </Link>
             <button
               type="button"
               onClick={() => {
