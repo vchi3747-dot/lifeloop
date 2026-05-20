@@ -1293,6 +1293,9 @@ function Index() {
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
       <AddReminderDialog open={reminderDialogOpen} onOpenChange={setReminderDialogOpen} onAdd={addReminder} />
       <AddExpenseDialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} />
+      <AddBillDialog open={billDialogOpen} onOpenChange={setBillDialogOpen} onAdd={addBill} myName={myName} partnerName={partnerName} />
+      <SettleBillDialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen} onAdd={addSettlement} myName={myName} partnerName={partnerName} />
+      <AddSavingsDialog open={savingsDialogOpen} onOpenChange={setSavingsDialogOpen} onAdd={addEmergency} myName={myName} partnerName={partnerName} />
     </main>
   );
 }
