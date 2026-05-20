@@ -1182,6 +1182,9 @@ function NotificationsPanel({
   onMarkRead,
   notifications,
   myName,
+  onNavigate,
+  onDismiss,
+  onClearAll,
 }: {
   onClose: () => void;
   messages: PartnerMessage[];
@@ -1189,16 +1192,38 @@ function NotificationsPanel({
   onMarkRead: (id: string) => void;
   notifications: Notif[];
   myName: string;
+  onNavigate: (tab: TabId) => void;
+  onDismiss: (id: string) => void;
+  onClearAll: () => void;
 }) {
   const partnerUpdates = notifications.filter((n) => n.actor !== myName);
   const yourActivity = notifications.filter((n) => n.actor === myName).slice(0, 5);
+  const hasAny = messages.length > 0 || reminders.length > 0 || partnerUpdates.length > 0 || yourActivity.length > 0;
+  const entityToTab = (e?: NotifEntity): TabId => {
+    if (e === "task") return "tasks";
+    if (e === "wish") return "wishlist";
+    if (e === "reminder") return "reminders";
+    if (e === "message") return "chat";
+    return "timeline";
+  };
   return (
     <div className="rise-in rounded-2xl border border-border bg-console/95 p-4 shadow-console backdrop-blur sm:p-5">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Inbox</h2>
-        <button type="button" onClick={onClose} aria-label="Close notifications" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          {hasAny && (
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="rounded-md border border-border bg-background/35 px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              Clear all
+            </button>
+          )}
+          <button type="button" onClick={onClose} aria-label="Close notifications" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
       <div className="space-y-4">
         <div>
@@ -1209,16 +1234,21 @@ function NotificationsPanel({
             <ul className="space-y-2">
               {messages.map((m) => (
                 <li key={m.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
-                  <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => { onMarkRead(m.id); onNavigate("chat"); }}
+                    className="min-w-0 flex-1 text-left focus:outline-none"
+                  >
                     <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{m.from} · {m.time}</p>
                     <p className="mt-1 text-sm text-foreground">{m.preview}</p>
-                  </div>
+                  </button>
                   <button
                     type="button"
                     onClick={() => onMarkRead(m.id)}
-                    className="shrink-0 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+                    aria-label="Dismiss"
+                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
-                    Mark read
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 </li>
               ))}
@@ -1233,9 +1263,15 @@ function NotificationsPanel({
             <ul className="space-y-2">
               {reminders.map((r) => (
                 <li key={r.id} className="rounded-lg border border-border bg-background/35 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{r.type}</p>
-                  <p className="mt-1 text-sm text-foreground">{r.title}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{r.dueInDays === 0 ? "Due today" : `Due in ${r.dueInDays} days`}</p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("reminders")}
+                    className="w-full text-left focus:outline-none"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{r.type}</p>
+                    <p className="mt-1 text-sm text-foreground">{r.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{r.dueInDays === 0 ? "Due today" : `Due in ${r.dueInDays} days`}</p>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -1248,9 +1284,23 @@ function NotificationsPanel({
           ) : (
             <ul className="space-y-2">
               {partnerUpdates.slice(0, 10).map((n) => (
-                <li key={n.id} className="rounded-lg border border-border bg-background/35 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{n.actor} · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
-                  <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                <li key={n.id} className="flex items-start gap-2 rounded-lg border border-border bg-background/35 p-3">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(entityToTab(n.entity))}
+                    className="min-w-0 flex-1 text-left focus:outline-none"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{n.actor} · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+                    <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDismiss(n.id)}
+                    aria-label="Dismiss notification"
+                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -1261,9 +1311,19 @@ function NotificationsPanel({
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your recent activity</p>
             <ul className="space-y-2">
               {yourActivity.map((n) => (
-                <li key={n.id} className="rounded-lg border border-border bg-background/20 p-3">
-                  <p className="text-xs text-muted-foreground">You · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
-                  <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                <li key={n.id} className="flex items-start gap-2 rounded-lg border border-border bg-background/20 p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted-foreground">You · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+                    <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onDismiss(n.id)}
+                    aria-label="Dismiss notification"
+                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -1273,3 +1333,4 @@ function NotificationsPanel({
     </div>
   );
 }
+
