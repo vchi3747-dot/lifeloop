@@ -33,7 +33,7 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" },
       { title: "Couple Private Life Dashboard" },
       { name: "description", content: "A private shared dashboard for couples to organize dates, tasks, wishlists, notes, and important decisions." },
       { name: "author", content: "Couple Copilot" },
