@@ -26,9 +26,13 @@ import {
   listBudgets, createBudget, updateBudget as updateBudgetFn, deleteBudget as deleteBudgetFn,
   listEmergency, createEmergency, updateEmergency as updateEmergencyFn, deleteEmergency as deleteEmergencyFn,
   listEmis, createEmi, updateEmi as updateEmiFn, deleteEmi as deleteEmiFn,
+  listSettlements, createSettlement, deleteSettlement as deleteSettlementFn,
 } from "@/lib/money.functions";
 import { listCategories } from "@/lib/categories.functions";
 import { AddExpenseDialog, type NewExpense } from "@/components/AddExpenseDialog";
+import { AddBillDialog, type NewBill } from "@/components/AddBillDialog";
+import { SettleBillDialog, type NewSettlement } from "@/components/SettleBillDialog";
+import { AddSavingsDialog, type NewSavings } from "@/components/AddSavingsDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
 
@@ -456,34 +460,55 @@ function Index() {
   const createEmiFn = useServerFn(createEmi);
   const updateEmiSrv = useServerFn(updateEmiFn);
   const deleteEmiSrv = useServerFn(deleteEmiFn);
+  const listSettlementsFn = useServerFn(listSettlements);
+  const createSettlementFn = useServerFn(createSettlement);
+  const deleteSettlementSrv = useServerFn(deleteSettlementFn);
 
   const { data: expensesData } = useQuery({ queryKey: ["expenses", coupleId], queryFn: () => listExpensesFn(), enabled: !!coupleId });
   const { data: billsData } = useQuery({ queryKey: ["bills", coupleId], queryFn: () => listBillsFn(), enabled: !!coupleId });
   const { data: budgetsData } = useQuery({ queryKey: ["budgets", coupleId], queryFn: () => listBudgetsFn(), enabled: !!coupleId });
   const { data: emergencyData } = useQuery({ queryKey: ["emergency", coupleId], queryFn: () => listEmergencyFn(), enabled: !!coupleId });
   const { data: emisData } = useQuery({ queryKey: ["emis", coupleId], queryFn: () => listEmisFn(), enabled: !!coupleId });
+  const { data: settlementsData } = useQuery({ queryKey: ["settlements", coupleId], queryFn: () => listSettlementsFn(), enabled: !!coupleId });
 
   const expenses = useMemo(() => (expensesData?.expenses ?? []).map((r: any) => ({
-    id: r.id, category: r.category ?? "", amount: Number(r.amount) || 0, paidBy: r.paid_by_label ?? "Both", note: r.notes ?? "",
-    spentOn: r.spent_on as string,
+    id: r.id, itemName: r.item_name ?? "", category: r.category ?? "", amount: Number(r.amount) || 0,
+    paidBy: r.paid_by_label ?? "Both", note: r.notes ?? "", spentOn: r.spent_on as string,
   })), [expensesData]);
   const listCategoriesFn = useServerFn(listCategories);
   const { data: categoriesData } = useQuery({ queryKey: ["categories", coupleId], queryFn: () => listCategoriesFn(), enabled: !!coupleId });
   const categoryNames = useMemo(() => (categoriesData?.categories ?? []).map((c: any) => c.name as string), [categoriesData]);
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [billDialogOpen, setBillDialogOpen] = useState(false);
+  const [settleDialogOpen, setSettleDialogOpen] = useState(false);
+  const [savingsDialogOpen, setSavingsDialogOpen] = useState(false);
   const [expensesView, setExpensesView] = useState<"month" | "year">("month");
   const bills = useMemo(() => (billsData?.bills ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", amount: Number(r.amount) || 0,
     sarahShare: Math.round((Number(r.share_a) || 0) * 100),
     adamShare: Math.round((Number(r.share_b) || 0) * 100),
     dueDay: r.due_day != null ? String(r.due_day) : "1",
+    paidBy: r.paid_by_label ?? "Both",
   })), [billsData]);
   const budgets = useMemo(() => (budgetsData?.budgets ?? []).map((r: any) => ({
     id: r.id, category: r.category ?? "", planned: Number(r.planned) || 0, spent: Number(r.spent) || 0,
   })), [budgetsData]);
   const emergency = useMemo(() => (emergencyData?.emergency ?? []).map((r: any) => ({
-    id: r.id, holder: r.holder_label ?? "", amount: Number(r.amount) || 0, target: Number(r.target) || 0, note: r.note ?? "",
+    id: r.id,
+    kind: (r.kind ?? "savings") as "savings" | "insurance",
+    holder: r.holder_label ?? "",
+    amount: Number(r.amount) || 0,
+    target: Number(r.target) || 0,
+    note: r.note ?? "",
+    whereHeld: r.where_held ?? "",
+    withdrawDays: r.withdraw_days != null ? Number(r.withdraw_days) : null,
+    claimDate: r.claim_date ?? null,
+    policyNumber: r.policy_number ?? "",
   })), [emergencyData]);
+  const settlements = useMemo(() => (settlementsData?.settlements ?? []).map((r: any) => ({
+    id: r.id, fromLabel: r.from_label, toLabel: r.to_label,
+    amount: Number(r.amount) || 0, settledOn: r.settled_on as string, note: r.note ?? "",
+  })), [settlementsData]);
   const emis = useMemo(() => (emisData?.emis ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", monthly: Number(r.monthly) || 0,
     remaining: Number(r.remaining_months) || 0,
@@ -523,7 +548,7 @@ function Index() {
   };
   const addExpense = async (e: NewExpense) => {
     try {
-      await createExpenseFn({ data: { category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn } });
+      await createExpenseFn({ data: { itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn } });
       qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
       toast.success("Expense added");
     } catch (err) { onErr(err, "Failed to add expense"); }
@@ -546,9 +571,23 @@ function Index() {
     try { await updateBillSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
     catch (e) { onErr(e, "Failed to update bill"); }
   };
-  const addBill = async () => {
-    try { await createBillFn({ data: {} }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
-    catch (e) { onErr(e, "Failed to add bill"); }
+  const addBill = async (b: NewBill) => {
+    try {
+      await createBillFn({ data: { title: b.title, amount: b.amount, dueDay: b.dueDay, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy } });
+      qc.invalidateQueries({ queryKey: ["bills", coupleId] });
+      toast.success("Bill added");
+    } catch (e) { onErr(e, "Failed to add bill"); }
+  };
+  const addSettlement = async (s: NewSettlement) => {
+    try {
+      await createSettlementFn({ data: { fromLabel: s.fromLabel, toLabel: s.toLabel, amount: s.amount, settledOn: s.settledOn, note: s.note || undefined } });
+      qc.invalidateQueries({ queryKey: ["settlements", coupleId] });
+      toast.success("Settlement recorded");
+    } catch (e) { onErr(e, "Failed to record settlement"); }
+  };
+  const deleteSettlement = async (id: string) => {
+    try { await deleteSettlementSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["settlements", coupleId] }); }
+    catch (e) { onErr(e, "Failed to delete settlement"); }
   };
   const deleteBill = async (id: string) => {
     try { await deleteBillSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
@@ -579,9 +618,19 @@ function Index() {
     try { await updateEmergencySrv({ data: patch }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
     catch (e) { onErr(e, "Failed to update emergency fund"); }
   };
-  const addEmergency = async () => {
-    try { await createEmergencyFn({ data: {} }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
-    catch (e) { onErr(e, "Failed to add emergency fund"); }
+  const addEmergency = async (s: NewSavings) => {
+    try {
+      await createEmergencyFn({ data: {
+        kind: s.kind, holderLabel: s.holderLabel, amount: s.amount, target: s.target,
+        whereHeld: s.whereHeld || undefined,
+        withdrawDays: s.withdrawDays,
+        claimDate: s.claimDate ?? null,
+        policyNumber: s.policyNumber || undefined,
+        note: s.note || undefined,
+      } });
+      qc.invalidateQueries({ queryKey: ["emergency", coupleId] });
+      toast.success(`${s.kind === "insurance" ? "Insurance" : "Savings"} added`);
+    } catch (e) { onErr(e, "Failed to add"); }
   };
   const deleteEmergency = async (id: string) => {
     try { await deleteEmergencySrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
@@ -1007,35 +1056,76 @@ function Index() {
                 />
               )}
 
-              {moneySection === "bills" && (
-                <div className="rounded-xl border border-border bg-background/30 p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Bill split</h3>
-                    <button type="button" onClick={addBill} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
-                  </div>
-                  <div className="space-y-2">
-                    {bills.map((b) => (
-                      <div key={b.id} className="rounded-lg border border-border bg-background/35 p-2">
-                        <div className="grid grid-cols-[1.2fr_0.7fr_0.6fr_auto] gap-2">
-                          <EditableText value={b.title} onChange={(v) => updateBill(b.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="Edit bill title" />
-                          <EditableText value={String(b.amount)} onChange={(v) => updateBill(b.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Edit bill amount" />
-                          <EditableText value={b.dueDay} onChange={(v) => updateBill(b.id, "dueDay", v)} className="text-xs text-muted-foreground" ariaLabel="Edit due day" />
-                          <DeleteButton onConfirm={() => deleteBill(b.id)} label="Delete bill" />
-                        </div>
-                        <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-                          <label className="flex items-center gap-1">{myName} %
-                            <EditableText value={String(b.sarahShare)} onChange={(v) => updateBill(b.id, "sarahShare", v)} className="text-xs tabular-nums" ariaLabel={`${myName} share`} />
-                          </label>
-                          <label className="flex items-center gap-1">{partnerName} %
-                            <EditableText value={String(b.adamShare)} onChange={(v) => updateBill(b.id, "adamShare", v)} className="text-xs tabular-nums" ariaLabel={`${partnerName} share`} />
-                          </label>
-                        </div>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} · {partnerName} {cur}{((b.amount * b.adamShare) / 100).toFixed(2)}</p>
+              {moneySection === "bills" && (() => {
+                // Compute who owes whom: each bill contributes (amount * shareB/100) owed by partner to whoever paid.
+                // Simplified: treat "paidBy" as either myName, partnerName, or "Both" (split as-paid → no debt).
+                let balance = 0; // positive => partnerName owes myName, negative => reverse
+                for (const b of bills) {
+                  const aShare = (b.amount * b.sarahShare) / 100; // myName's share
+                  const bShare = (b.amount * b.adamShare) / 100; // partnerName's share
+                  if (b.paidBy === myName) balance += bShare;
+                  else if (b.paidBy === partnerName) balance -= aShare;
+                  // "Both" → no debt
+                }
+                for (const s of settlements) {
+                  if (s.fromLabel === partnerName && s.toLabel === myName) balance -= s.amount;
+                  else if (s.fromLabel === myName && s.toLabel === partnerName) balance += s.amount;
+                }
+                const abs = Math.abs(balance);
+                const settled = abs < 0.01;
+                return (
+                  <div className="rounded-xl border border-border bg-background/30 p-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Bill split</h3>
+                        <p className={`mt-1 text-sm tabular-nums ${settled ? "text-muted-foreground" : "text-ambient"}`}>
+                          {settled ? "All settled" :
+                            balance > 0
+                              ? <>{partnerName} owes {myName} <span className="font-semibold">{cur}{abs.toFixed(2)}</span></>
+                              : <>{myName} owes {partnerName} <span className="font-semibold">{cur}{abs.toFixed(2)}</span></>}
+                        </p>
                       </div>
-                    ))}
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => setSettleDialogOpen(true)} className="rounded-md border border-border bg-background/40 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-ambient">Settle up</button>
+                        <button type="button" onClick={() => setBillDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add bill</button>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {bills.length === 0 && <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No bills yet.</p>}
+                      {bills.map((b) => (
+                        <div key={b.id} className="rounded-lg border border-border bg-background/35 p-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm text-panel-foreground truncate">{b.title}</p>
+                              <p className="text-[0.7rem] text-muted-foreground">Due day {b.dueDay} · Paid by {b.paidBy}</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{b.amount.toFixed(2)}</span>
+                              <DeleteButton onConfirm={() => deleteBill(b.id)} label="Delete bill" />
+                            </div>
+                          </div>
+                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} ({b.sarahShare}%) · {partnerName} {cur}{((b.amount * b.adamShare) / 100).toFixed(2)} ({b.adamShare}%)</p>
+                        </div>
+                      ))}
+                    </div>
+                    {settlements.length > 0 && (
+                      <div className="mt-4">
+                        <h4 className="mb-2 text-[0.7rem] font-semibold uppercase tracking-widest text-muted-foreground">Settlements</h4>
+                        <div className="space-y-1">
+                          {settlements.slice(0, 8).map((s) => (
+                            <div key={s.id} className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/35 px-2.5 py-1.5 text-xs">
+                              <span className="text-muted-foreground tabular-nums">{new Date(s.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
+                              <span className="flex-1 truncate text-panel-foreground">{s.fromLabel} → {s.toLabel}{s.note ? ` · ${s.note}` : ""}</span>
+                              <span className="font-semibold tabular-nums text-ambient">{cur}{s.amount.toFixed(2)}</span>
+                              <DeleteButton onConfirm={() => deleteSettlement(s.id)} label="Delete settlement" />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {moneySection === "budget" && (
                 <div className="rounded-xl border border-border bg-background/30 p-4">

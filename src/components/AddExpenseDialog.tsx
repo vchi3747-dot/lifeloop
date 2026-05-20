@@ -12,20 +12,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 
 export type NewExpense = {
+  itemName: string;
   amount: number;
   category: string;
   paidBy: string;
   notes: string;
-  spentOn: string; // YYYY-MM-DD
+  spentOn: string;
 };
 
 export function AddExpenseDialog({
-  open,
-  onOpenChange,
-  onAdd,
-  myName,
-  partnerName,
-  categories,
+  open, onOpenChange, onAdd, myName, partnerName, categories,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -34,6 +30,7 @@ export function AddExpenseDialog({
   partnerName: string;
   categories: string[];
 }) {
+  const [itemName, setItemName] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState(categories[0] ?? "Other");
   const [paidBy, setPaidBy] = useState(myName);
@@ -42,19 +39,21 @@ export function AddExpenseDialog({
 
   useEffect(() => {
     if (open) {
-      setAmount("");
+      setItemName(""); setAmount("");
       setCategory(categories[0] ?? "Other");
-      setPaidBy(myName);
-      setNotes("");
-      setDate(new Date());
+      setPaidBy(myName); setNotes(""); setDate(new Date());
     }
   }, [open, categories, myName]);
 
   const submit = () => {
     const n = Number(amount);
-    if (!n || n <= 0 || !category) return;
-    const iso = date.toISOString().slice(0, 10);
-    onAdd({ amount: n, category, paidBy, notes: notes.trim(), spentOn: iso });
+    if (!itemName.trim() || !n || n <= 0 || !category) return;
+    onAdd({
+      itemName: itemName.trim(),
+      amount: n, category, paidBy,
+      notes: notes.trim(),
+      spentOn: date.toISOString().slice(0, 10),
+    });
     onOpenChange(false);
   };
 
@@ -65,10 +64,14 @@ export function AddExpenseDialog({
       <DialogContent>
         <DialogHeader><DialogTitle>Add expense</DialogTitle></DialogHeader>
         <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label>Item</Label>
+            <Input value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="e.g. Groceries at More" autoFocus maxLength={80} />
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Amount</Label>
-              <Input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" autoFocus />
+              <Input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
             </div>
             <div className="space-y-1.5">
               <Label>Date</Label>
@@ -112,7 +115,7 @@ export function AddExpenseDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={submit} disabled={!amount || Number(amount) <= 0}>Add expense</Button>
+          <Button onClick={submit} disabled={!itemName.trim() || !amount || Number(amount) <= 0}>Add expense</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

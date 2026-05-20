@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      bill_settlements: {
+        Row: {
+          amount: number
+          couple_id: string
+          created_at: string
+          created_by: string
+          from_label: string
+          id: string
+          note: string | null
+          settled_on: string
+          to_label: string
+        }
+        Insert: {
+          amount: number
+          couple_id: string
+          created_at?: string
+          created_by: string
+          from_label: string
+          id?: string
+          note?: string | null
+          settled_on?: string
+          to_label: string
+        }
+        Update: {
+          amount?: number
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          from_label?: string
+          id?: string
+          note?: string | null
+          settled_on?: string
+          to_label?: string
+        }
+        Relationships: []
+      }
       bills: {
         Row: {
           amount: number
@@ -22,6 +58,7 @@ export type Database = {
           created_by: string
           due_day: number | null
           id: string
+          paid_by_label: string
           share_a: number | null
           share_b: number | null
           title: string
@@ -35,6 +72,7 @@ export type Database = {
           created_by: string
           due_day?: number | null
           id?: string
+          paid_by_label?: string
           share_a?: number | null
           share_b?: number | null
           title: string
@@ -48,6 +86,7 @@ export type Database = {
           created_by?: string
           due_day?: number | null
           id?: string
+          paid_by_label?: string
           share_a?: number | null
           share_b?: number | null
           title?: string
@@ -170,42 +209,57 @@ export type Database = {
       emergency_funds: {
         Row: {
           amount: number
+          claim_date: string | null
           couple_id: string
           created_at: string
           created_by: string
           holder: string | null
           holder_label: string | null
           id: string
+          kind: string
           note: string | null
+          policy_number: string | null
           target: number | null
           updated_at: string
           updated_by: string | null
+          where_held: string | null
+          withdraw_days: number | null
         }
         Insert: {
           amount?: number
+          claim_date?: string | null
           couple_id: string
           created_at?: string
           created_by: string
           holder?: string | null
           holder_label?: string | null
           id?: string
+          kind?: string
           note?: string | null
+          policy_number?: string | null
           target?: number | null
           updated_at?: string
           updated_by?: string | null
+          where_held?: string | null
+          withdraw_days?: number | null
         }
         Update: {
           amount?: number
+          claim_date?: string | null
           couple_id?: string
           created_at?: string
           created_by?: string
           holder?: string | null
           holder_label?: string | null
           id?: string
+          kind?: string
           note?: string | null
+          policy_number?: string | null
           target?: number | null
           updated_at?: string
           updated_by?: string | null
+          where_held?: string | null
+          withdraw_days?: number | null
         }
         Relationships: [
           {
@@ -350,6 +404,7 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
+          item_name: string | null
           notes: string | null
           paid_by: string | null
           paid_by_label: string | null
@@ -365,6 +420,7 @@ export type Database = {
           created_at?: string
           created_by: string
           id?: string
+          item_name?: string | null
           notes?: string | null
           paid_by?: string | null
           paid_by_label?: string | null
@@ -380,6 +436,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
+          item_name?: string | null
           notes?: string | null
           paid_by?: string | null
           paid_by_label?: string | null
