@@ -330,6 +330,12 @@ function Index() {
     return () => { supabase.removeChannel(ch); };
   }, [coupleId, auth.user?.id]);
 
+  // Reset chat unread when user opens chat tab
+  useEffect(() => {
+    if (activeTab === "chat") setChatUnread(0);
+  }, [activeTab]);
+
+
   const dismissNotif = (id: string) => setNotifications((cur) => cur.filter((n) => n.id !== id));
   const clearAllNotifs = () => setNotifications([]);
 
