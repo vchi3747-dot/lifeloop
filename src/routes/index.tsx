@@ -20,6 +20,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { listTasks, createTask, toggleTask, deleteTask as deleteTaskFn } from "@/lib/tasks.functions";
 import { listReminders, createReminder, toggleReminder, deleteReminder as deleteReminderFn } from "@/lib/reminders.functions";
 import { listWishes, createWish, updateWish, deleteWish as deleteWishFn } from "@/lib/wishes.functions";
+import {
+  listExpenses, createExpense, updateExpense as updateExpenseFn, deleteExpense as deleteExpenseFn,
+  listBills, createBill, updateBill as updateBillFn, deleteBill as deleteBillFn,
+  listBudgets, createBudget, updateBudget as updateBudgetFn, deleteBudget as deleteBudgetFn,
+  listEmergency, createEmergency, updateEmergency as updateEmergencyFn, deleteEmergency as deleteEmergencyFn,
+  listEmis, createEmi, updateEmi as updateEmiFn, deleteEmi as deleteEmiFn,
+} from "@/lib/money.functions";
 import { TimelinePanel } from "@/components/TimelinePanel";
 
 function daysUntil(iso: string | null): number | null {
