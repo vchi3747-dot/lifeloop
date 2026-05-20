@@ -27,6 +27,20 @@ function LoginPage() {
     if (isReady && auth.user) navigate({ to: "/" });
   }, [isReady, auth.user, navigate]);
 
+  // Catch sign-in from magic link (this tab OR another tab via storage sync)
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED")) {
+        navigate({ to: "/" });
+      }
+    });
+    // Also poll once on mount in case the link was clicked before this listener attached
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) navigate({ to: "/" });
+    });
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
   const sendOtp = async () => {
     const trimmed = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
