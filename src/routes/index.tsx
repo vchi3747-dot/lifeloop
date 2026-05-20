@@ -1311,15 +1311,12 @@ function Index() {
                 evts.push({ id: `bill-${b.id}-${offset}`, kind: "bill", title: b.title, date: d, meta: `${cur}${b.amount}` });
               }
             }
-            const quickAdd = async ({ kind, title, date }: { kind: "task" | "reminder"; title: string; date: Date }) => {
-              const iso = date.toISOString();
-              if (kind === "task") {
-                await addTask({ title, details: "", owner: myName, priority: "Medium", dueDate: iso });
-              } else {
-                await addReminder({ title, dueDate: iso, leadDays: 1 });
-              }
+            const pickAdd = (kind: "task" | "reminder", date: Date) => {
+              setPrefillDate(date);
+              if (kind === "task") setTaskDialogOpen(true);
+              else setReminderDialogOpen(true);
             };
-            return <CalendarPanel events={evts} onQuickAdd={quickAdd} />;
+            return <CalendarPanel events={evts} onPickAdd={pickAdd} />;
           })()}
 
 
