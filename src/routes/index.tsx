@@ -37,7 +37,8 @@ type Priority = "Low" | "Medium" | "High";
 type Task = { id: string; title: string; owner: string; details: string; priority: Priority; dueDate: string | null; done: boolean; addedBy: string };
 type Wish = { id: string; title: string; details: string; priority: Priority; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number; done: boolean; addedBy: string };
 type Reminder = { id: string; title: string; dueDate: string; leadDays: number; done: boolean; addedBy: string };
-type Notif = { id: string; actor: string; text: string; at: string };
+type NotifEntity = "task" | "wish" | "reminder" | "message" | "other";
+type Notif = { id: string; actor: string; text: string; at: string; entity?: NotifEntity };
 
 const initialTasks: Task[] = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", priority: "High", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", dueDate: isoInDays(0), done: false, addedBy: "Sarah" },
