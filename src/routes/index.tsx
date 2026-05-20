@@ -483,6 +483,7 @@ function Index() {
   const [billDialogOpen, setBillDialogOpen] = useState(false);
   const [settleDialogOpen, setSettleDialogOpen] = useState(false);
   const [savingsDialogOpen, setSavingsDialogOpen] = useState(false);
+  const [emiDialogOpen, setEmiDialogOpen] = useState(false);
   const [expensesView, setExpensesView] = useState<"month" | "year">("month");
   const bills = useMemo(() => (billsData?.bills ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", amount: Number(r.amount) || 0,
