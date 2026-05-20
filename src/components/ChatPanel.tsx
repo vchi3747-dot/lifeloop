@@ -178,7 +178,7 @@ export function ChatPanel({
   }, [messages, myId, partnerSeenAt]);
 
   const partnerOnline = partnerSeenAt
-    ? Date.now() - new Date(partnerSeenAt).getTime() < 60_000
+    ? Date.now() - new Date(partnerSeenAt).getTime() < 90_000
     : false;
 
   return (
