@@ -1160,7 +1160,7 @@ function Index() {
                 <div className="rounded-xl border border-border bg-background/30 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Emergency funds</h3>
-                    <button type="button" onClick={addEmergency} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
+                    <button type="button" onClick={() => setSavingsDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
                   </div>
                   <div className="space-y-2">
                     {emergency.map((e) => {
