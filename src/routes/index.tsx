@@ -517,8 +517,12 @@ function Index() {
             onMarkRead={markMessageRead}
             notifications={notifications}
             myName={myName}
+            onNavigate={(tab) => { setActiveTab(tab); setNotifOpen(false); }}
+            onDismiss={dismissNotif}
+            onClearAll={clearAllNotifs}
           />
         )}
+
 
         <nav className="rise-in sticky top-3 z-20 hidden rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur md:block" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
