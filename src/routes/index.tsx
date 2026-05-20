@@ -534,15 +534,19 @@ function Index() {
                   type="button"
                   onClick={() => setActiveTab(item.id)}
                   aria-pressed={active}
-                  className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
+                  className={`relative shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
                     active
                       ? "border-ambient/50 bg-ambient-dim text-ambient shadow-glow"
                       : "border-transparent text-muted-foreground hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient"
                   }`}
                 >
                   {item.label}
+                  {item.id === "chat" && chatUnread > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-ambient shadow-glow" />
+                  )}
                 </button>
               );
+
             })}
           </div>
         </nav>
