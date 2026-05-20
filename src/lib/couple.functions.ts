@@ -41,13 +41,23 @@ export const getMe = createServerFn({ method: "GET" })
     return { profile, couple, partner };
   });
 
+function titleCase(s: string): string {
+  return s
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/\s+/g, " ")
+    .split(" ")
+    .map((w) => w.split(/([-'])/).map((p) => (p === "-" || p === "'" ? p : p.charAt(0).toLocaleUpperCase() + p.slice(1))).join(""))
+    .join(" ");
+}
+
 const profileSchema = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1).max(80).transform(titleCase),
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   gender: z.enum(["male", "female", "other", "prefer_not_to_say"]),
   relationship_status: z.enum(["married", "unmarried"]),
   partner_label: z.enum(["spouse", "girlfriend", "boyfriend", "partner"]),
-  partner_name: z.string().trim().max(80).optional().or(z.literal("")),
+  partner_name: z.string().trim().max(80).optional().or(z.literal("")).transform((v) => (v ? titleCase(v) : v)),
 });
 
 export const upsertMyProfile = createServerFn({ method: "POST" })
