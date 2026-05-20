@@ -36,6 +36,7 @@ import { AddSavingsDialog, type NewSavings } from "@/components/AddSavingsDialog
 import { AddEmiDialog, type NewEmi } from "@/components/AddEmiDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
+import { CalendarPanel, type CalEvent } from "@/components/CalendarPanel";
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
