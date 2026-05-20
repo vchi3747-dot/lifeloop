@@ -59,10 +59,7 @@ const initialOverview = {
   specialDayNote: "Five years since the first dinner at the lake.",
 };
 
-const initialPartnerMessages = [
-  { id: "msg-1", from: "Sarah", preview: "Booked the taxi for 19:00 — wear the navy shirt? 💙", time: "08:42" },
-  { id: "msg-2", from: "Sarah", preview: "Mum says happy anniversary, she'll call tomorrow.", time: "09:15" },
-];
+const initialPartnerMessages: { id: string; from: string; preview: string; time: string }[] = [];
 
 
 const initialWishes: Wish[] = [
