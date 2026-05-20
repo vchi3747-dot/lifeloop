@@ -996,22 +996,15 @@ function Index() {
               )}
 
               {moneySection === "expenses" && (
-                <div className="rounded-xl border border-border bg-background/30 p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Monthly expenditure</h3>
-                    <button type="button" onClick={addExpense} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
-                  </div>
-                  <div className="space-y-2">
-                    {expenses.map((e) => (
-                      <div key={e.id} className="grid grid-cols-[1.2fr_0.8fr_0.8fr_auto] gap-2 rounded-lg border border-border bg-background/35 p-2">
-                        <EditableText value={e.category} onChange={(v) => updateExpense(e.id, "category", v)} className="text-sm text-panel-foreground" ariaLabel="Edit expense category" />
-                        <EditableText value={String(e.amount)} onChange={(v) => updateExpense(e.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Edit expense amount" />
-                        <EditableText value={e.paidBy} onChange={(v) => updateExpense(e.id, "paidBy", v)} className="text-xs text-muted-foreground" ariaLabel="Edit paid by" />
-                        <DeleteButton onConfirm={() => deleteExpense(e.id)} label="Delete expense" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <ExpensesView
+                  expenses={expenses}
+                  budgets={budgets}
+                  view={expensesView}
+                  setView={setExpensesView}
+                  cur={cur}
+                  onAdd={() => setExpenseDialogOpen(true)}
+                  onDelete={deleteExpense}
+                />
               )}
 
               {moneySection === "bills" && (
