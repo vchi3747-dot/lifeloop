@@ -1,15 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Phone, ShieldCheck, ArrowRight, KeyRound, Loader2 } from "lucide-react";
+import { Mail, ShieldCheck, ArrowRight, KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-store";
-import { normalizePhone, signInOrUpWithPhone } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Sign in · Couple Copilot" },
-      { name: "description", content: "Sign in to Couple Copilot with your mobile number." },
+      { name: "description", content: "Sign in to Couple Copilot with a one-time code sent to your email." },
     ],
   }),
   component: LoginPage,
@@ -18,39 +18,52 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { auth, isReady } = useApp();
   const navigate = useNavigate();
-  const [stage, setStage] = useState<"phone" | "otp">("phone");
-  const [country, setCountry] = useState("+91");
-  const [phone, setPhone] = useState("");
+  const [stage, setStage] = useState<"email" | "otp">("email");
+  const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
-  const [sentOtp, setSentOtp] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (isReady && auth.user) navigate({ to: "/" });
   }, [isReady, auth.user, navigate]);
 
-  const sendOtp = () => {
-    if (phone.replace(/\D/g, "").length < 7) {
-      toast.error("Enter a valid mobile number");
+  const sendOtp = async () => {
+    const trimmed = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast.error("Enter a valid email address");
       return;
     }
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    setSentOtp(code);
-    setStage("otp");
-    toast.success(`OTP sent to ${country} ${phone}`, { description: `Demo code: ${code}` });
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: trimmed,
+        options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
+      });
+      if (error) throw error;
+      setEmail(trimmed);
+      setStage("otp");
+      toast.success("Code sent", { description: `Check ${trimmed} for a 6-digit code.` });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not send code");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const verify = async () => {
     if (otp.length !== 6) return toast.error("Enter the 6-digit code");
-    if (sentOtp && otp !== sentOtp) return toast.error("Incorrect OTP");
     setBusy(true);
     try {
-      const normalized = normalizePhone(country, phone);
-      await signInOrUpWithPhone(normalized);
+      const { error } = await supabase.auth.verifyOtp({
+        email,
+        token: otp,
+        type: "email",
+      });
+      if (error) throw error;
       toast.success("Signed in");
       navigate({ to: "/" });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Sign-in failed");
+      toast.error(e instanceof Error ? e.message : "Invalid or expired code");
     } finally {
       setBusy(false);
     }
@@ -69,37 +82,35 @@ function LoginPage() {
         <div className="w-full rounded-3xl border border-border bg-console/55 p-6 shadow-console backdrop-blur-2xl">
           <h1 className="text-2xl font-semibold tracking-tight">Welcome</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {stage === "phone" ? "Sign in with your mobile number to continue." : "Enter the 6-digit code we just sent."}
+            {stage === "email"
+              ? "Enter your email to get a one-time login code."
+              : `Enter the 6-digit code we sent to ${email}.`}
           </p>
 
-          {stage === "phone" ? (
+          {stage === "email" ? (
             <div className="mt-6 space-y-4">
-              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">Mobile number</label>
-              <div className="flex gap-2">
+              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">Email</label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="w-20 rounded-xl border border-border bg-background/60 px-3 py-3 text-center text-sm tabular-nums outline-none focus:border-ambient focus:ring-2 focus:ring-ring"
-                  aria-label="Country code"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-border bg-background/60 py-3 pl-9 pr-3 text-sm outline-none focus:border-ambient focus:ring-2 focus:ring-ring"
                 />
-                <div className="relative flex-1">
-                  <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    inputMode="numeric"
-                    placeholder="98765 43210"
-                    className="w-full rounded-xl border border-border bg-background/60 py-3 pl-9 pr-3 text-sm tabular-nums outline-none focus:border-ambient focus:ring-2 focus:ring-ring"
-                  />
-                </div>
               </div>
               <button
                 onClick={sendOtp}
-                className="group flex w-full items-center justify-center gap-2 rounded-xl bg-ambient px-4 py-3 text-sm font-semibold text-ambient-foreground shadow-glow transition hover:brightness-110"
+                disabled={busy}
+                className="group flex w-full items-center justify-center gap-2 rounded-xl bg-ambient px-4 py-3 text-sm font-semibold text-ambient-foreground shadow-glow transition hover:brightness-110 disabled:opacity-60"
               >
-                Send OTP <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                Send code <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </button>
-              <p className="text-center text-[0.7rem] text-muted-foreground">Demo OTP · real account is created in the backend.</p>
+              <p className="text-center text-[0.7rem] text-muted-foreground">We'll email a 6-digit code. No password needed.</p>
             </div>
           ) : (
             <div className="mt-6 space-y-4">
@@ -110,6 +121,7 @@ function LoginPage() {
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   placeholder="123456"
                   className="w-full rounded-xl border border-border bg-background/60 py-3 pl-9 pr-3 text-center text-lg tracking-[0.5em] tabular-nums outline-none focus:border-ambient focus:ring-2 focus:ring-ring"
                 />
@@ -123,10 +135,10 @@ function LoginPage() {
                 Verify & continue
               </button>
               <button
-                onClick={() => setStage("phone")}
+                onClick={() => { setOtp(""); setStage("email"); }}
                 className="block w-full text-center text-xs text-muted-foreground hover:text-foreground"
               >
-                Change number
+                Use a different email
               </button>
             </div>
           )}
