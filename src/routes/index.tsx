@@ -783,6 +783,8 @@ function Index() {
               partnerName={partnerName}
               coupleId={me?.couple?.id}
               active={me?.couple?.status === "active"}
+              myStatus={me?.profile?.chat_status ?? null}
+              partnerStatus={(me?.partner as any)?.chat_status ?? null}
             />
           )}
 
