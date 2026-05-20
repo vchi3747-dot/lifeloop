@@ -1,58 +1,52 @@
-# Money tab — major overhaul
 
-Big scope, multi-area. Confirming the plan before touching code.
+This is a large pass touching every tab. Breaking it into clear chunks so nothing slips.
 
-## 1. Expenses
+## 1. Bills tab
+- Remove "due date / due day" from Bill add dialog and from bill row display. Drop the field from the UI; keep the DB column (harmless) so we don't need a migration.
+- When net balance == 0 AND no unsettled bills, show a friendly empty state: "All square. No bills pending — go enjoy a coffee together ☕"
+- Each bill row gets an Edit (pencil) and Delete (trash) button.
 
-- **Add item-name field** (e.g. "Groceries") to the Add Expense dialog. Stored in a new `item_name` column on `expenses`. Required, max 80 chars.
-- **List row redesign:** primary text becomes `item_name` (fallback: category). Right side shows amount + a chevron toggle that expands to reveal: category, paid by, notes, date, and delete.
-- **Expenditure progress bar:**
-  - Add a vertical "today" marker positioned by `dayOfMonth / daysInMonth` (or `dayOfYear / 365` in Year view).
-  - If `spent% > today%` → fill turns red (over-pace). Otherwise green/amber as today.
-  - Caption below: `Spent X · Pace Y% · Today Z%`.
+## 2. EMIs tab
+- Replace the inline default-insert "Add" button with a proper popup (`AddEmiDialog`): title, monthly amount, remaining months, next due date (date picker), owner (You / Partner / Both).
+- "Paid this term" button on each EMI row → decrements `remaining_months` by 1 and advances `next_due` by 1 month.
+- Edit + Delete buttons per row.
+- Reminder logic: if `next_due` is within 5 days, surface it in the top "Reminders" badge count and show a red dot on the EMI row. (Uses existing reminders count area — no push notifications, just visual.)
 
-## 2. Bills (split tracker)
+## 3. Universal Edit + Delete
+Every list item in every tab gets an inline Edit (opens the same Add dialog pre-filled) and Delete (with confirm). Covers: Tasks, Wishes, Reminders, Expenses, Bills, Budgets, Savings/Insurance, EMIs, Vault.
+- Each Add*Dialog gets an optional `initial` prop and an `editingId` prop. When `editingId` is set, the dialog title becomes "Edit …" and submit calls the update fn instead of create.
 
-- **Header summary:** computes net balance between the two partners. Shows `Sarah owes Adam ₹X` (or `All settled`).
-- **Add Bill popup:** amount, title, due day, **split mode** = `50/50 | Percent | Amount`. When mode is Percent or Amount, editing one side auto-fills the other from the total. Validates the two halves sum to total / 100%.
-- **Paid by** field on the bill (who fronted the money) — needed to compute who owes whom.
-- **Settle Up button** in the bills header → popup: amount, from → to, date, note. Creates a `bill_settlements` row that offsets the running balance.
-- **Schema:**
-  - `bills`: add `paid_by_label TEXT` (default 'Both').
-  - new table `bill_settlements` (couple_id, from_label, to_label, amount, settled_on, note).
+## 4. Hamburger → Profile
+Add a "Profile" item to the hamburger menu that opens a sheet with editable: name, partner name, partner label, gender, dob, avatar URL. Saves to `profiles` via a new `updateMyProfile` server fn.
 
-## 3. Emergency Funds → rename section to **Savings & Insurance**
+## 5. Archive system
+- Expenses: already archives by month after current month. Keep.
+- Bills: bills with `paid_by_label != 'Both' && fully settled` (net contribution covered) → fold under "Archived bills" accordion at the bottom of the Bills tab.
+- EMIs: when `remaining_months == 0` → move under "Completed EMIs" accordion at the bottom.
+- Tasks: done tasks already collapse; ensure a "Completed (N)" accordion at the bottom of Tasks.
+- Wishes: done wishes → "Achieved wishes" accordion at the bottom.
+- Reminders: past + done reminders → "Past reminders" accordion at the bottom.
+Each archive accordion shows up to 8 then scrolls.
 
-- **Schema additions on `emergency_funds`:**
-  - `kind` (`'savings' | 'insurance'`)
-  - `where_held` TEXT (bank / institution)
-  - `withdraw_days` INT (days to liquidate)
-  - `claim_date` DATE (insurance maturity / claim date, nullable)
-  - `policy_number` TEXT (insurance only, nullable)
-- **Popup Add form** with conditional fields (insurance shows claim_date + policy_number; savings shows withdraw_days).
-- **List rendering:** shows holder, where_held, amount, days-to-withdraw / claim date. Grouped by kind (Savings / Insurance) using accordions.
-
-## 4. Validation pass on all Money "Add" buttons
-
-- Verify each opens its dialog, disables submit until required fields valid, shows toast on success/failure, and invalidates the relevant query.
-- Affected: Add Expense, Add Bill, Plan Budget, Manage Categories, Add Savings/Insurance, Add EMI.
-
-## 5. Large-list handling
-
-- Reuse existing 8-visible + "Show more" + monthly-archive accordion pattern for expenses.
-- Apply same "first 8 + Show all" pattern to bills, savings, EMIs.
-
-## Out of scope
-
-- Bill recurrence/reminders, partial percent settlements that span >2 partners, multi-currency conversion, charts beyond the progress bar.
+## 6. App-wide review fixes
+- Verify every Add button across tabs actually opens its dialog (Bills, EMI, Savings were the recent breakages — re-test after this pass).
+- Confirm RLS-safe updates (all update fns already exist except EMI "paid this term" — uses existing `updateEmi`).
+- Empty-state copy for every tab (so blank lists feel intentional, not broken).
 
 ## Files
 
-- Migration: `expenses.item_name`, `bills.paid_by_label`, new `bill_settlements`, `emergency_funds` (kind/where_held/withdraw_days/claim_date/policy_number).
-- `src/lib/money.functions.ts` — extend schemas/handlers; add settlements CRUD.
-- `src/components/AddExpenseDialog.tsx` — item name field.
-- `src/components/AddBillDialog.tsx` *(new)*, `src/components/SettleBillDialog.tsx` *(new)*.
-- `src/components/AddSavingsDialog.tsx` *(new)* replacing inline emergency UI.
-- `src/routes/index.tsx` — Money tab rewrite for expenses list, bills header+settlements, savings/insurance section.
+**New**
+- `src/components/AddEmiDialog.tsx` — popup for add/edit EMI.
+- `src/components/ProfileDialog.tsx` — profile editor sheet.
+- `src/lib/profile.functions.ts` — `getMyProfile`, `updateMyProfile` server fns.
 
-Approve to proceed.
+**Edited**
+- `src/components/AddBillDialog.tsx` — remove due-day field, accept `initial` + `editingId` for edit mode.
+- `src/components/AddExpenseDialog.tsx`, `AddSavingsDialog.tsx`, `AddTaskDialog.tsx`, `AddWishDialog.tsx`, `AddReminderDialog.tsx` — add edit-mode props.
+- `src/components/HamburgerMenu.tsx` — Profile entry + mount `ProfileDialog`.
+- `src/routes/index.tsx` — wire EMI dialog, edit handlers everywhere, archive accordions, empty-state copy, "Paid this term" action.
+
+No DB migration needed.
+
+## Note on scope
+This is ~800 lines of edits across ~10 files. I'll ship it as one coherent change and you can call out any specific tab to refine after.

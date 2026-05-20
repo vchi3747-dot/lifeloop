@@ -8,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export type NewBill = {
   title: string;
   amount: number;
-  dueDay: number;
   shareA: number; // %
   shareB: number; // %
   paidBy: string;
@@ -27,7 +26,6 @@ export function AddBillDialog({
 }) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
-  const [dueDay, setDueDay] = useState("1");
   const [paidBy, setPaidBy] = useState(myName);
   const [mode, setMode] = useState<SplitMode>("5050");
   const [pctA, setPctA] = useState("50");
@@ -37,7 +35,7 @@ export function AddBillDialog({
 
   useEffect(() => {
     if (open) {
-      setTitle(""); setAmount(""); setDueDay("1"); setPaidBy(myName);
+      setTitle(""); setAmount(""); setPaidBy(myName);
       setMode("5050"); setPctA("50"); setPctB("50"); setAmtA(""); setAmtB("");
     }
   }, [open, myName]);
@@ -84,13 +82,11 @@ export function AddBillDialog({
 
   const submit = () => {
     const n = Number(amount);
-    const day = parseInt(dueDay, 10);
     const shares = computedShares();
-    if (!title.trim() || !n || n <= 0 || !day || !shares) return;
+    if (!title.trim() || !n || n <= 0 || !shares) return;
     onAdd({
       title: title.trim(),
       amount: n,
-      dueDay: Math.max(1, Math.min(31, day)),
       shareA: shares.a, shareB: shares.b,
       paidBy,
     });
@@ -110,15 +106,9 @@ export function AddBillDialog({
             <Label>Title</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Electricity" autoFocus maxLength={120} />
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1.5 col-span-2">
-              <Label>Total amount</Label>
-              <Input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Due day</Label>
-              <Input type="number" min={1} max={31} value={dueDay} onChange={(e) => setDueDay(e.target.value)} />
-            </div>
+          <div className="space-y-1.5">
+            <Label>Total amount</Label>
+            <Input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
           </div>
           <div className="space-y-1.5">
             <Label>Paid by</Label>
