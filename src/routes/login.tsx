@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import { useApp } from "@/lib/app-store";
 import { supabase } from "@/integrations/supabase/client";
 
+const AUTH_SIGNAL_KEY = "couple-copilot:auth-signed-in";
+const AUTH_SIGNAL_CHANNEL = "couple-copilot-auth";
+
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
@@ -48,17 +51,31 @@ function LoginPage() {
       }
     });
     const checkCurrentSession = () => void redirectIfSignedIn();
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === AUTH_SIGNAL_KEY) navigate({ to: "/" });
+      else checkCurrentSession();
+    };
+    let broadcastChannel: BroadcastChannel | null = null;
     const checkVisibleSession = () => {
       if (!document.hidden) checkCurrentSession();
     };
-    window.addEventListener("storage", checkCurrentSession);
+    try {
+      broadcastChannel = new BroadcastChannel(AUTH_SIGNAL_CHANNEL);
+      broadcastChannel.onmessage = (event) => {
+        if (event.data?.type === "signed-in") navigate({ to: "/" });
+      };
+    } catch {
+      broadcastChannel = null;
+    }
+    window.addEventListener("storage", handleStorage);
     window.addEventListener("focus", checkCurrentSession);
     document.addEventListener("visibilitychange", checkVisibleSession);
     const intervalId = window.setInterval(checkCurrentSession, 2000);
     checkCurrentSession();
     return () => {
       subscription.unsubscribe();
-      window.removeEventListener("storage", checkCurrentSession);
+      broadcastChannel?.close();
+      window.removeEventListener("storage", handleStorage);
       window.removeEventListener("focus", checkCurrentSession);
       document.removeEventListener("visibilitychange", checkVisibleSession);
       window.clearInterval(intervalId);

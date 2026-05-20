@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -47,6 +55,8 @@ type AppStore = {
 
 const Ctx = createContext<AppStore | null>(null);
 const STORAGE_KEY = "couple-copilot:v2";
+const AUTH_SIGNAL_KEY = "couple-copilot:auth-signed-in";
+const AUTH_SIGNAL_CHANNEL = "couple-copilot-auth";
 
 type Persisted = {
   currency: CurrencyCode;
@@ -73,27 +83,64 @@ function phoneFromUser(u: User | null): string | null {
   return u.phone ?? null;
 }
 
+function broadcastSignedIn(session: Session | null) {
+  if (typeof window === "undefined" || !session?.user) return;
+  const payload = { type: "signed-in", ts: Date.now(), userId: session.user.id };
+  try {
+    window.localStorage.setItem(AUTH_SIGNAL_KEY, JSON.stringify(payload));
+  } catch {
+    /* ignore */
+  }
+  try {
+    const channel = new BroadcastChannel(AUTH_SIGNAL_CHANNEL);
+    channel.postMessage(payload);
+    channel.close();
+  } catch {
+    /* ignore */
+  }
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [isReady, setReady] = useState(false);
   const [currency, setCurrencyState] = useState<CurrencyCode>("INR");
   const [theme, setThemeState] = useState<ThemeId>("glass-dark");
   const [auth, setAuth] = useState<AuthState>({ user: null, session: null, phone: null });
-  const [lock, setLock] = useState<LockState>({ pin: null, biometricEnabled: false, locked: false });
+  const [lock, setLock] = useState<LockState>({
+    pin: null,
+    biometricEnabled: false,
+    locked: false,
+  });
 
   useEffect(() => {
     const p = loadPersisted();
     if (p) {
       setCurrencyState(p.currency ?? "INR");
       setThemeState(p.theme ?? "glass-dark");
-      setLock({ pin: p.lock?.pin ?? null, biometricEnabled: !!p.lock?.biometricEnabled, locked: !!p.lock?.pin });
+      setLock({
+        pin: p.lock?.pin ?? null,
+        biometricEnabled: !!p.lock?.biometricEnabled,
+        locked: !!p.lock?.pin,
+      });
     }
 
     // Wire supabase session — listener first, then getSession.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_evt, session) => {
-      setAuth({ user: session?.user ?? null, session, phone: phoneFromUser(session?.user ?? null) });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_evt, session) => {
+      setAuth({
+        user: session?.user ?? null,
+        session,
+        phone: phoneFromUser(session?.user ?? null),
+      });
+      broadcastSignedIn(session);
     });
     supabase.auth.getSession().then(({ data }) => {
-      setAuth({ user: data.session?.user ?? null, session: data.session, phone: phoneFromUser(data.session?.user ?? null) });
+      setAuth({
+        user: data.session?.user ?? null,
+        session: data.session,
+        phone: phoneFromUser(data.session?.user ?? null),
+      });
+      broadcastSignedIn(data.session);
       setReady(true);
     });
 
@@ -109,7 +156,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }, [currency, theme, lock.pin, lock.biometricEnabled, isReady]);
 
   useEffect(() => {
@@ -119,7 +168,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     root.classList.add(`theme-${theme}`);
   }, [theme]);
 
-  const symbol = useMemo(() => CURRENCIES.find((c) => c.code === currency)?.symbol ?? "₹", [currency]);
+  const symbol = useMemo(
+    () => CURRENCIES.find((c) => c.code === currency)?.symbol ?? "₹",
+    [currency],
+  );
 
   const setCurrency = useCallback((c: CurrencyCode) => setCurrencyState(c), []);
   const setTheme = useCallback((t: ThemeId) => setThemeState(t), []);
@@ -130,16 +182,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setPin = useCallback((pin: string) => setLock((l) => ({ ...l, pin, locked: false })), []);
-  const clearPin = useCallback(() => setLock({ pin: null, biometricEnabled: false, locked: false }), []);
-  const setBiometricEnabled = useCallback((v: boolean) => setLock((l) => ({ ...l, biometricEnabled: v })), []);
+  const clearPin = useCallback(
+    () => setLock({ pin: null, biometricEnabled: false, locked: false }),
+    [],
+  );
+  const setBiometricEnabled = useCallback(
+    (v: boolean) => setLock((l) => ({ ...l, biometricEnabled: v })),
+    [],
+  );
   const lockApp = useCallback(() => setLock((l) => (l.pin ? { ...l, locked: true } : l)), []);
   const unlock = useCallback(() => setLock((l) => ({ ...l, locked: false })), []);
 
   const value: AppStore = {
-    currency, symbol, setCurrency,
-    theme, setTheme,
-    auth, signOut,
-    lock, setPin, clearPin, setBiometricEnabled, lockApp, unlock,
+    currency,
+    symbol,
+    setCurrency,
+    theme,
+    setTheme,
+    auth,
+    signOut,
+    lock,
+    setPin,
+    clearPin,
+    setBiometricEnabled,
+    lockApp,
+    unlock,
     isReady,
   };
 
@@ -167,19 +234,29 @@ export async function registerBiometric(userIdLabel: string): Promise<boolean> {
         challenge,
         rp: { name: "Couple Copilot" },
         user: { id: userId, name: userIdLabel, displayName: userIdLabel },
-        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-        authenticatorSelection: { userVerification: "required", authenticatorAttachment: "platform" },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },
+          { type: "public-key", alg: -257 },
+        ],
+        authenticatorSelection: {
+          userVerification: "required",
+          authenticatorAttachment: "platform",
+        },
         timeout: 60_000,
         attestation: "none",
       },
     });
     if (cred && "rawId" in cred) {
-      const rawId = btoa(String.fromCharCode(...new Uint8Array((cred as PublicKeyCredential).rawId)));
+      const rawId = btoa(
+        String.fromCharCode(...new Uint8Array((cred as PublicKeyCredential).rawId)),
+      );
       window.localStorage.setItem("couple-copilot:biocred", rawId);
       return true;
     }
     return false;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 export async function verifyBiometric(): Promise<boolean> {
@@ -198,7 +275,9 @@ export async function verifyBiometric(): Promise<boolean> {
       },
     });
     return !!assertion;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 export function biometricSupported(): boolean {
