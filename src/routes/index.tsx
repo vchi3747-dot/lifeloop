@@ -266,6 +266,7 @@ function Index() {
   const [taskDialogOpen, setTaskDialogOpen] = useState(false);
   const [wishDialogOpen, setWishDialogOpen] = useState(false);
   const [reminderDialogOpen, setReminderDialogOpen] = useState(false);
+  const [prefillDate, setPrefillDate] = useState<Date | null>(null);
 
   const listRemindersFn = useServerFn(listReminders);
   const createReminderFn = useServerFn(createReminder);
@@ -1310,15 +1311,12 @@ function Index() {
                 evts.push({ id: `bill-${b.id}-${offset}`, kind: "bill", title: b.title, date: d, meta: `${cur}${b.amount}` });
               }
             }
-            const quickAdd = async ({ kind, title, date }: { kind: "task" | "reminder"; title: string; date: Date }) => {
-              const iso = date.toISOString();
-              if (kind === "task") {
-                await addTask({ title, details: "", owner: myName, priority: "Medium", dueDate: iso });
-              } else {
-                await addReminder({ title, dueDate: iso, leadDays: 1 });
-              }
+            const pickAdd = (kind: "task" | "reminder", date: Date) => {
+              setPrefillDate(date);
+              if (kind === "task") setTaskDialogOpen(true);
+              else setReminderDialogOpen(true);
             };
-            return <CalendarPanel events={evts} onQuickAdd={quickAdd} />;
+            return <CalendarPanel events={evts} onPickAdd={pickAdd} />;
           })()}
 
 
@@ -1358,9 +1356,9 @@ function Index() {
 
         </ul>
       </nav>
-      <AddTaskDialog open={taskDialogOpen} onOpenChange={setTaskDialogOpen} onAdd={addTask} myName={myName} partnerName={partnerName} />
+      <AddTaskDialog open={taskDialogOpen} onOpenChange={(v) => { setTaskDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addTask} myName={myName} partnerName={partnerName} initialDate={prefillDate} />
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
-      <AddReminderDialog open={reminderDialogOpen} onOpenChange={setReminderDialogOpen} onAdd={addReminder} />
+      <AddReminderDialog open={reminderDialogOpen} onOpenChange={(v) => { setReminderDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addReminder} initialDate={prefillDate} />
       <AddExpenseDialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} />
       <AddBillDialog open={billDialogOpen} onOpenChange={setBillDialogOpen} onAdd={addBill} myName={myName} partnerName={partnerName} />
       <SettleBillDialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen} onAdd={addSettlement} myName={myName} partnerName={partnerName} />

@@ -5,10 +5,7 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Plus, ListChecks, AlarmClock, Wallet, Receipt } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export type CalEvent = {
   id: string;
@@ -30,18 +27,15 @@ const kindStyles: Record<CalEvent["kind"], { dot: string; chip: string; icon: an
 
 export function CalendarPanel({
   events,
-  onQuickAdd,
+  onPickAdd,
 }: {
   events: CalEvent[];
-  onQuickAdd: (args: { kind: "task" | "reminder"; title: string; date: Date }) => Promise<void> | void;
+  onPickAdd: (kind: "task" | "reminder", date: Date) => void;
 }) {
   const [view, setView] = useState<View>("month");
   const [cursor, setCursor] = useState<Date>(() => { const d = new Date(); d.setHours(0,0,0,0); return d; });
-  const [quickOpen, setQuickOpen] = useState(false);
-  const [quickDate, setQuickDate] = useState<Date | null>(null);
-  const [quickKind, setQuickKind] = useState<"task" | "reminder">("task");
-  const [quickTitle, setQuickTitle] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [chooserDate, setChooserDate] = useState<Date | null>(null);
 
   const eventsByDay = useMemo(() => {
     const m = new Map<string, CalEvent[]>();
@@ -54,16 +48,12 @@ export function CalendarPanel({
   }, [events]);
   const eventsOn = (d: Date) => eventsByDay.get(format(d, "yyyy-MM-dd")) ?? [];
 
-  const openQuick = (d: Date) => {
-    setQuickDate(d); setQuickKind("task"); setQuickTitle(""); setQuickOpen(true);
-  };
-  const submitQuick = async () => {
-    if (!quickDate || !quickTitle.trim()) return;
-    setSubmitting(true);
-    try {
-      await onQuickAdd({ kind: quickKind, title: quickTitle.trim(), date: quickDate });
-      setQuickOpen(false);
-    } finally { setSubmitting(false); }
+  const openChooser = (d: Date) => { setChooserDate(d); setChooserOpen(true); };
+  const pick = (kind: "task" | "reminder") => {
+    if (!chooserDate) return;
+    const d = chooserDate;
+    setChooserOpen(false);
+    onPickAdd(kind, d);
   };
 
   const goPrev = () => setCursor(view === "month" ? subMonths(cursor, 1) : view === "week" ? subWeeks(cursor, 1) : addDays(cursor, -1));
@@ -102,36 +92,29 @@ export function CalendarPanel({
           ))}
         </div>
 
-        {view === "month" && <MonthView cursor={cursor} eventsOn={eventsOn} onDayClick={openQuick} />}
-        {view === "week"  && <WeekView  cursor={cursor} eventsOn={eventsOn} onDayClick={openQuick} />}
-        {view === "day"   && <DayView   cursor={cursor} events={eventsOn(cursor)} onAdd={() => openQuick(cursor)} />}
+        {view === "month" && <MonthView cursor={cursor} eventsOn={eventsOn} onDayClick={openChooser} />}
+        {view === "week"  && <WeekView  cursor={cursor} eventsOn={eventsOn} onDayClick={openChooser} />}
+        {view === "day"   && <DayView   cursor={cursor} events={eventsOn(cursor)} onAdd={() => openChooser(cursor)} />}
       </div>
 
-      <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
-        <DialogContent>
+      <Dialog open={chooserOpen} onOpenChange={setChooserOpen}>
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Add on {quickDate ? format(quickDate, "EEE, d MMM yyyy") : ""}</DialogTitle>
+            <DialogTitle>Add on {chooserDate ? format(chooserDate, "EEE, d MMM yyyy") : ""}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label>Type</Label>
-              <Select value={quickKind} onValueChange={(v) => setQuickKind(v as "task" | "reminder")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="task">Task</SelectItem>
-                  <SelectItem value="reminder">Reminder</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Title</Label>
-              <Input value={quickTitle} onChange={(e) => setQuickTitle(e.target.value)} placeholder={quickKind === "task" ? "e.g. Pick up dry cleaning" : "e.g. Pay credit card"} autoFocus
-                onKeyDown={(e) => { if (e.key === "Enter") submitQuick(); }} />
-            </div>
+          <p className="text-sm text-muted-foreground">What would you like to add for this day?</p>
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <Button variant="outline" className="h-20 flex-col gap-1" onClick={() => pick("task")}>
+              <span className="text-base font-semibold">Task</span>
+              <span className="text-xs text-muted-foreground">Something to do</span>
+            </Button>
+            <Button variant="outline" className="h-20 flex-col gap-1" onClick={() => pick("reminder")}>
+              <span className="text-base font-semibold">Reminder</span>
+              <span className="text-xs text-muted-foreground">Don't forget</span>
+            </Button>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setQuickOpen(false)}>Cancel</Button>
-            <Button onClick={submitQuick} disabled={!quickTitle.trim() || submitting}>Add</Button>
+            <Button variant="ghost" onClick={() => setChooserOpen(false)}>Cancel</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -26,12 +26,14 @@ export function AddTaskDialog({
   onAdd,
   myName,
   partnerName,
+  initialDate,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onAdd: (t: NewTask) => void;
   myName: string;
   partnerName: string;
+  initialDate?: Date | null;
 }) {
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
@@ -39,6 +41,14 @@ export function AddTaskDialog({
   const [priority, setPriority] = useState<"Low" | "Medium" | "High">("Medium");
   const [hasDue, setHasDue] = useState(false);
   const [date, setDate] = useState<Date | undefined>();
+
+  // Prefill when opened with a date from the calendar
+  useEffect(() => {
+    if (open && initialDate) {
+      setHasDue(true);
+      setDate(initialDate);
+    }
+  }, [open, initialDate]);
 
   const reset = () => {
     setTitle(""); setDetails(""); setOwner(myName); setPriority("Medium");

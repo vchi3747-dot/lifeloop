@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -20,14 +20,20 @@ export function AddReminderDialog({
   open,
   onOpenChange,
   onAdd,
+  initialDate,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onAdd: (r: NewReminder) => void;
+  initialDate?: Date | null;
 }) {
   const [title, setTitle] = useState("");
   const [date, setDate] = useState<Date | undefined>();
   const [leadDays, setLeadDays] = useState<string>("1");
+
+  useEffect(() => {
+    if (open && initialDate) setDate(initialDate);
+  }, [open, initialDate]);
 
   const reset = () => { setTitle(""); setDate(undefined); setLeadDays("1"); };
   const submit = () => {
