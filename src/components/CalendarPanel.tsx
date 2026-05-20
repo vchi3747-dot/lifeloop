@@ -27,18 +27,15 @@ const kindStyles: Record<CalEvent["kind"], { dot: string; chip: string; icon: an
 
 export function CalendarPanel({
   events,
-  onQuickAdd,
+  onPickAdd,
 }: {
   events: CalEvent[];
-  onQuickAdd: (args: { kind: "task" | "reminder"; title: string; date: Date }) => Promise<void> | void;
+  onPickAdd: (kind: "task" | "reminder", date: Date) => void;
 }) {
   const [view, setView] = useState<View>("month");
   const [cursor, setCursor] = useState<Date>(() => { const d = new Date(); d.setHours(0,0,0,0); return d; });
-  const [quickOpen, setQuickOpen] = useState(false);
-  const [quickDate, setQuickDate] = useState<Date | null>(null);
-  const [quickKind, setQuickKind] = useState<"task" | "reminder">("task");
-  const [quickTitle, setQuickTitle] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [chooserDate, setChooserDate] = useState<Date | null>(null);
 
   const eventsByDay = useMemo(() => {
     const m = new Map<string, CalEvent[]>();
@@ -51,16 +48,12 @@ export function CalendarPanel({
   }, [events]);
   const eventsOn = (d: Date) => eventsByDay.get(format(d, "yyyy-MM-dd")) ?? [];
 
-  const openQuick = (d: Date) => {
-    setQuickDate(d); setQuickKind("task"); setQuickTitle(""); setQuickOpen(true);
-  };
-  const submitQuick = async () => {
-    if (!quickDate || !quickTitle.trim()) return;
-    setSubmitting(true);
-    try {
-      await onQuickAdd({ kind: quickKind, title: quickTitle.trim(), date: quickDate });
-      setQuickOpen(false);
-    } finally { setSubmitting(false); }
+  const openChooser = (d: Date) => { setChooserDate(d); setChooserOpen(true); };
+  const pick = (kind: "task" | "reminder") => {
+    if (!chooserDate) return;
+    const d = chooserDate;
+    setChooserOpen(false);
+    onPickAdd(kind, d);
   };
 
   const goPrev = () => setCursor(view === "month" ? subMonths(cursor, 1) : view === "week" ? subWeeks(cursor, 1) : addDays(cursor, -1));
