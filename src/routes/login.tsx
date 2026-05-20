@@ -53,7 +53,7 @@ function LoginPage() {
     const checkCurrentSession = () => void redirectIfSignedIn();
     const handleStorage = (event: StorageEvent) => {
       if (event.key === AUTH_SIGNAL_KEY) navigate({ to: "/" });
-      else checkCurrentSession();
+      else if (event.key?.startsWith("sb-")) checkCurrentSession();
     };
     let broadcastChannel: BroadcastChannel | null = null;
     const checkVisibleSession = () => {
