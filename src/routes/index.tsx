@@ -20,6 +20,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { listTasks, createTask, toggleTask, deleteTask as deleteTaskFn } from "@/lib/tasks.functions";
 import { listReminders, createReminder, toggleReminder, deleteReminder as deleteReminderFn } from "@/lib/reminders.functions";
 import { listWishes, createWish, updateWish, deleteWish as deleteWishFn } from "@/lib/wishes.functions";
+import {
+  listExpenses, createExpense, updateExpense as updateExpenseFn, deleteExpense as deleteExpenseFn,
+  listBills, createBill, updateBill as updateBillFn, deleteBill as deleteBillFn,
+  listBudgets, createBudget, updateBudget as updateBudgetFn, deleteBudget as deleteBudgetFn,
+  listEmergency, createEmergency, updateEmergency as updateEmergencyFn, deleteEmergency as deleteEmergencyFn,
+  listEmis, createEmi, updateEmi as updateEmiFn, deleteEmi as deleteEmiFn,
+} from "@/lib/money.functions";
 import { TimelinePanel } from "@/components/TimelinePanel";
 
 function daysUntil(iso: string | null): number | null {
@@ -425,36 +432,168 @@ function Index() {
   const addNote = () => { setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]); pushNotif("added a vault note"); };
   const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
-  const [expenses, setExpenses] = useState(initialExpenses);
-  const [bills, setBills] = useState(initialBills);
-  const [budgets, setBudgets] = useState(initialBudgets);
-  const [emergency, setEmergency] = useState(initialEmergency);
-  const [emis, setEmis] = useState(initialEmis);
+  // ---------- MONEY: backend-backed ----------
+  const listExpensesFn = useServerFn(listExpenses);
+  const createExpenseFn = useServerFn(createExpense);
+  const updateExpenseSrv = useServerFn(updateExpenseFn);
+  const deleteExpenseSrv = useServerFn(deleteExpenseFn);
+  const listBillsFn = useServerFn(listBills);
+  const createBillFn = useServerFn(createBill);
+  const updateBillSrv = useServerFn(updateBillFn);
+  const deleteBillSrv = useServerFn(deleteBillFn);
+  const listBudgetsFn = useServerFn(listBudgets);
+  const createBudgetFn = useServerFn(createBudget);
+  const updateBudgetSrv = useServerFn(updateBudgetFn);
+  const deleteBudgetSrv = useServerFn(deleteBudgetFn);
+  const listEmergencyFn = useServerFn(listEmergency);
+  const createEmergencyFn = useServerFn(createEmergency);
+  const updateEmergencySrv = useServerFn(updateEmergencyFn);
+  const deleteEmergencySrv = useServerFn(deleteEmergencyFn);
+  const listEmisFn = useServerFn(listEmis);
+  const createEmiFn = useServerFn(createEmi);
+  const updateEmiSrv = useServerFn(updateEmiFn);
+  const deleteEmiSrv = useServerFn(deleteEmiFn);
 
-  const updateExpense = (id: string, field: "category" | "amount" | "paidBy" | "note", value: string) =>
-    setExpenses((c) => c.map((e) => (e.id === id ? { ...e, [field]: field === "amount" ? Number(value) || 0 : value } : e)));
-  const addExpense = () => setExpenses((c) => [...c, { id: `exp-${Date.now()}`, category: "New expense", amount: 0, paidBy: "Both", note: "" }]);
-  const deleteExpense = (id: string) => setExpenses((c) => c.filter((e) => e.id !== id));
+  const { data: expensesData } = useQuery({ queryKey: ["expenses", coupleId], queryFn: () => listExpensesFn(), enabled: !!coupleId });
+  const { data: billsData } = useQuery({ queryKey: ["bills", coupleId], queryFn: () => listBillsFn(), enabled: !!coupleId });
+  const { data: budgetsData } = useQuery({ queryKey: ["budgets", coupleId], queryFn: () => listBudgetsFn(), enabled: !!coupleId });
+  const { data: emergencyData } = useQuery({ queryKey: ["emergency", coupleId], queryFn: () => listEmergencyFn(), enabled: !!coupleId });
+  const { data: emisData } = useQuery({ queryKey: ["emis", coupleId], queryFn: () => listEmisFn(), enabled: !!coupleId });
 
-  const updateBill = (id: string, field: "title" | "amount" | "sarahShare" | "adamShare" | "dueDay", value: string) =>
-    setBills((c) => c.map((b) => (b.id === id ? { ...b, [field]: field === "amount" || field === "sarahShare" || field === "adamShare" ? Number(value) || 0 : value } : b)));
-  const addBill = () => setBills((c) => [...c, { id: `bill-${Date.now()}`, title: "New bill", amount: 0, sarahShare: 50, adamShare: 50, dueDay: "1st" }]);
-  const deleteBill = (id: string) => setBills((c) => c.filter((b) => b.id !== id));
+  const expenses = useMemo(() => (expensesData?.expenses ?? []).map((r: any) => ({
+    id: r.id, category: r.category ?? "", amount: Number(r.amount) || 0, paidBy: r.paid_by_label ?? "Both", note: r.notes ?? "",
+  })), [expensesData]);
+  const bills = useMemo(() => (billsData?.bills ?? []).map((r: any) => ({
+    id: r.id, title: r.title ?? "", amount: Number(r.amount) || 0,
+    sarahShare: Math.round((Number(r.share_a) || 0) * 100),
+    adamShare: Math.round((Number(r.share_b) || 0) * 100),
+    dueDay: r.due_day != null ? String(r.due_day) : "1",
+  })), [billsData]);
+  const budgets = useMemo(() => (budgetsData?.budgets ?? []).map((r: any) => ({
+    id: r.id, category: r.category ?? "", planned: Number(r.planned) || 0, spent: Number(r.spent) || 0,
+  })), [budgetsData]);
+  const emergency = useMemo(() => (emergencyData?.emergency ?? []).map((r: any) => ({
+    id: r.id, holder: r.holder_label ?? "", amount: Number(r.amount) || 0, target: Number(r.target) || 0, note: r.note ?? "",
+  })), [emergencyData]);
+  const emis = useMemo(() => (emisData?.emis ?? []).map((r: any) => ({
+    id: r.id, title: r.title ?? "", monthly: Number(r.monthly) || 0,
+    remaining: Number(r.remaining_months) || 0,
+    nextDue: r.next_due ?? "",
+    owner: r.owner_label ?? "Both",
+  })), [emisData]);
 
-  const updateBudget = (id: string, field: "category" | "planned" | "spent", value: string) =>
-    setBudgets((c) => c.map((b) => (b.id === id ? { ...b, [field]: field === "category" ? value : Number(value) || 0 } : b)));
-  const addBudget = () => setBudgets((c) => [...c, { id: `bud-${Date.now()}`, category: "New category", planned: 0, spent: 0 }]);
-  const deleteBudget = (id: string) => setBudgets((c) => c.filter((b) => b.id !== id));
+  useEffect(() => {
+    if (!coupleId) return;
+    const tables: { table: string; key: string }[] = [
+      { table: "expenses", key: "expenses" },
+      { table: "bills", key: "bills" },
+      { table: "budgets", key: "budgets" },
+      { table: "emergency_funds", key: "emergency" },
+      { table: "emis", key: "emis" },
+    ];
+    const channels = tables.map((t) =>
+      supabase.channel(`${t.table}:${coupleId}`).on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: t.table, filter: `couple_id=eq.${coupleId}` },
+        () => qc.invalidateQueries({ queryKey: [t.key, coupleId] }),
+      ).subscribe(),
+    );
+    return () => { channels.forEach((ch) => supabase.removeChannel(ch)); };
+  }, [coupleId, qc]);
 
-  const updateEmergency = (id: string, field: "holder" | "amount" | "target" | "note", value: string) =>
-    setEmergency((c) => c.map((e) => (e.id === id ? { ...e, [field]: field === "amount" || field === "target" ? Number(value) || 0 : value } : e)));
-  const addEmergency = () => setEmergency((c) => [...c, { id: `em-${Date.now()}`, holder: "New", amount: 0, target: 1000, note: "" }]);
-  const deleteEmergency = (id: string) => setEmergency((c) => c.filter((e) => e.id !== id));
+  const onErr = (e: unknown, msg: string) => toast.error(e instanceof Error ? e.message : msg);
 
-  const updateEmi = (id: string, field: "title" | "monthly" | "remaining" | "nextDue" | "owner", value: string) =>
-    setEmis((c) => c.map((e) => (e.id === id ? { ...e, [field]: field === "monthly" || field === "remaining" ? Number(value) || 0 : value } : e)));
-  const addEmi = () => setEmis((c) => [...c, { id: `emi-${Date.now()}`, title: "New EMI", monthly: 0, remaining: 12, nextDue: "Set date", owner: "Both" }]);
-  const deleteEmi = (id: string) => setEmis((c) => c.filter((e) => e.id !== id));
+  const updateExpense = async (id: string, field: "category" | "amount" | "paidBy" | "note", value: string) => {
+    const patch: any = { id };
+    if (field === "amount") patch.amount = Number(value) || 0;
+    else if (field === "category") patch.category = value;
+    else if (field === "paidBy") patch.paidByLabel = value;
+    else patch.notes = value;
+    try { await updateExpenseSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
+    catch (e) { onErr(e, "Failed to update expense"); }
+  };
+  const addExpense = async () => {
+    try { await createExpenseFn({ data: {} }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
+    catch (e) { onErr(e, "Failed to add expense"); }
+  };
+  const deleteExpense = async (id: string) => {
+    try { await deleteExpenseSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
+    catch (e) { onErr(e, "Failed to delete expense"); }
+  };
+
+  const updateBill = async (id: string, field: "title" | "amount" | "sarahShare" | "adamShare" | "dueDay", value: string) => {
+    const patch: any = { id };
+    if (field === "title") patch.title = value;
+    else if (field === "amount") patch.amount = Number(value) || 0;
+    else if (field === "sarahShare") patch.shareA = Math.max(0, Math.min(100, Number(value) || 0));
+    else if (field === "adamShare") patch.shareB = Math.max(0, Math.min(100, Number(value) || 0));
+    else {
+      const n = parseInt(String(value).replace(/\D/g, ""), 10);
+      patch.dueDay = Number.isFinite(n) ? Math.max(1, Math.min(31, n)) : 1;
+    }
+    try { await updateBillSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
+    catch (e) { onErr(e, "Failed to update bill"); }
+  };
+  const addBill = async () => {
+    try { await createBillFn({ data: {} }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
+    catch (e) { onErr(e, "Failed to add bill"); }
+  };
+  const deleteBill = async (id: string) => {
+    try { await deleteBillSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
+    catch (e) { onErr(e, "Failed to delete bill"); }
+  };
+
+  const updateBudget = async (id: string, field: "category" | "planned" | "spent", value: string) => {
+    const patch: any = { id };
+    if (field === "category") patch.category = value;
+    else patch[field] = Number(value) || 0;
+    try { await updateBudgetSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
+    catch (e) { onErr(e, "Failed to update budget"); }
+  };
+  const addBudget = async () => {
+    try { await createBudgetFn({ data: {} }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
+    catch (e) { onErr(e, "Failed to add budget"); }
+  };
+  const deleteBudget = async (id: string) => {
+    try { await deleteBudgetSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
+    catch (e) { onErr(e, "Failed to delete budget"); }
+  };
+
+  const updateEmergency = async (id: string, field: "holder" | "amount" | "target" | "note", value: string) => {
+    const patch: any = { id };
+    if (field === "holder") patch.holderLabel = value;
+    else if (field === "note") patch.note = value;
+    else patch[field] = Number(value) || 0;
+    try { await updateEmergencySrv({ data: patch }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
+    catch (e) { onErr(e, "Failed to update emergency fund"); }
+  };
+  const addEmergency = async () => {
+    try { await createEmergencyFn({ data: {} }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
+    catch (e) { onErr(e, "Failed to add emergency fund"); }
+  };
+  const deleteEmergency = async (id: string) => {
+    try { await deleteEmergencySrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
+    catch (e) { onErr(e, "Failed to delete emergency fund"); }
+  };
+
+  const updateEmi = async (id: string, field: "title" | "monthly" | "remaining" | "nextDue" | "owner", value: string) => {
+    const patch: any = { id };
+    if (field === "title") patch.title = value;
+    else if (field === "monthly") patch.monthly = Number(value) || 0;
+    else if (field === "remaining") patch.remainingMonths = Math.max(0, Math.floor(Number(value) || 0));
+    else if (field === "nextDue") patch.nextDue = value || null;
+    else patch.ownerLabel = value;
+    try { await updateEmiSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
+    catch (e) { onErr(e, "Failed to update EMI"); }
+  };
+  const addEmi = async () => {
+    try { await createEmiFn({ data: {} }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
+    catch (e) { onErr(e, "Failed to add EMI"); }
+  };
+  const deleteEmi = async (id: string) => {
+    try { await deleteEmiSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
+    catch (e) { onErr(e, "Failed to delete EMI"); }
+  };
 
   const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
   const emergencyTotal = emergency.reduce((s, e) => s + e.amount, 0);
