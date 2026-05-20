@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import {
   addDays, addMonths, addWeeks, eachDayOfInterval, endOfMonth, endOfWeek,
-  format, isSameDay, isSameMonth, isToday, startOfMonth, startOfWeek, subMonths, subWeeks,
+  format, isSameMonth, isToday, startOfMonth, startOfWeek, subMonths, subWeeks,
 } from "date-fns";
-import { ChevronLeft, ChevronRight, Plus, ListChecks, AlarmClock, Wallet, Receipt } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, Plus, ListChecks, AlarmClock, Wallet, Receipt } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 export type CalEvent = {
   id: string;
@@ -49,6 +50,7 @@ export function CalendarPanel({
   const eventsOn = (d: Date) => eventsByDay.get(format(d, "yyyy-MM-dd")) ?? [];
 
   const openChooser = (d: Date) => { setChooserDate(d); setChooserOpen(true); };
+  const openDay = (d: Date) => { setCursor(d); setView("day"); };
   const pick = (kind: "task" | "reminder") => {
     if (!chooserDate) return;
     const d = chooserDate;
@@ -92,8 +94,8 @@ export function CalendarPanel({
           ))}
         </div>
 
-        {view === "month" && <MonthView cursor={cursor} eventsOn={eventsOn} onDayClick={openChooser} />}
-        {view === "week"  && <WeekView  cursor={cursor} eventsOn={eventsOn} onDayClick={openChooser} />}
+        {view === "month" && <MonthView cursor={cursor} eventsOn={eventsOn} onOpenDay={openDay} onAdd={openChooser} />}
+        {view === "week"  && <WeekView  cursor={cursor} eventsOn={eventsOn} onOpenDay={openDay} onAdd={openChooser} />}
         {view === "day"   && <DayView   cursor={cursor} events={eventsOn(cursor)} onAdd={() => openChooser(cursor)} />}
       </div>
 
@@ -131,7 +133,7 @@ function DayHeader() {
   );
 }
 
-function MonthView({ cursor, eventsOn, onDayClick }: { cursor: Date; eventsOn: (d: Date) => CalEvent[]; onDayClick: (d: Date) => void }) {
+function MonthView({ cursor, eventsOn, onOpenDay, onAdd }: { cursor: Date; eventsOn: (d: Date) => CalEvent[]; onOpenDay: (d: Date) => void; onAdd: (d: Date) => void }) {
   const start = startOfWeek(startOfMonth(cursor), { weekStartsOn: 1 });
   const end = endOfWeek(endOfMonth(cursor), { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start, end });
@@ -144,13 +146,23 @@ function MonthView({ cursor, eventsOn, onDayClick }: { cursor: Date; eventsOn: (
           const inMonth = isSameMonth(d, cursor);
           const today = isToday(d);
           return (
-            <button key={d.toISOString()} type="button" onClick={() => onDayClick(d)}
-              className={`group relative flex min-h-[88px] flex-col items-stretch gap-1 rounded-md border p-1.5 text-left transition-colors hover:bg-panel-hover ${
+            <div key={d.toISOString()}
+              role="button" tabIndex={0}
+              onClick={() => onOpenDay(d)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpenDay(d); } }}
+              className={`group relative flex min-h-[88px] cursor-pointer flex-col items-stretch gap-1 rounded-md border p-1.5 text-left transition-colors hover:bg-panel-hover ${
                 today ? "border-ambient/70 bg-ambient-dim/40" : "border-border bg-background/30"
               } ${!inMonth ? "opacity-40" : ""}`}>
               <div className="flex items-center justify-between">
                 <span className={`text-xs font-semibold tabular-nums ${today ? "text-ambient" : "text-panel-foreground"}`}>{format(d, "d")}</span>
-                <Plus className="h-3 w-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                <button
+                  type="button"
+                  aria-label={`Add on ${format(d, "d MMM")}`}
+                  onClick={(e) => { e.stopPropagation(); onAdd(d); }}
+                  className="rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-ambient group-hover:opacity-100"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
               </div>
               <div className="flex flex-col gap-1">
                 {items.slice(0, 3).map((e) => (
@@ -161,7 +173,7 @@ function MonthView({ cursor, eventsOn, onDayClick }: { cursor: Date; eventsOn: (
                 ))}
                 {items.length > 3 && <span className="px-1 text-[0.6rem] text-muted-foreground">+{items.length - 3} more</span>}
               </div>
-            </button>
+            </div>
           );
         })}
       </div>
@@ -169,7 +181,7 @@ function MonthView({ cursor, eventsOn, onDayClick }: { cursor: Date; eventsOn: (
   );
 }
 
-function WeekView({ cursor, eventsOn, onDayClick }: { cursor: Date; eventsOn: (d: Date) => CalEvent[]; onDayClick: (d: Date) => void }) {
+function WeekView({ cursor, eventsOn, onOpenDay, onAdd }: { cursor: Date; eventsOn: (d: Date) => CalEvent[]; onOpenDay: (d: Date) => void; onAdd: (d: Date) => void }) {
   const start = startOfWeek(cursor, { weekStartsOn: 1 });
   const days = eachDayOfInterval({ start, end: endOfWeek(cursor, { weekStartsOn: 1 }) });
   return (
@@ -178,14 +190,24 @@ function WeekView({ cursor, eventsOn, onDayClick }: { cursor: Date; eventsOn: (d
         const items = eventsOn(d);
         const today = isToday(d);
         return (
-          <button key={d.toISOString()} type="button" onClick={() => onDayClick(d)}
-            className={`group flex min-h-[160px] flex-col gap-2 rounded-md border p-2 text-left transition-colors hover:bg-panel-hover ${today ? "border-ambient/70 bg-ambient-dim/40" : "border-border bg-background/30"}`}>
+          <div key={d.toISOString()}
+            role="button" tabIndex={0}
+            onClick={() => onOpenDay(d)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpenDay(d); } }}
+            className={`group flex min-h-[160px] cursor-pointer flex-col gap-2 rounded-md border p-2 text-left transition-colors hover:bg-panel-hover ${today ? "border-ambient/70 bg-ambient-dim/40" : "border-border bg-background/30"}`}>
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground">{format(d, "EEE")}</div>
                 <div className={`text-lg font-semibold tabular-nums ${today ? "text-ambient" : "text-panel-foreground"}`}>{format(d, "d MMM")}</div>
               </div>
-              <Plus className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+              <button
+                type="button"
+                aria-label={`Add on ${format(d, "d MMM")}`}
+                onClick={(e) => { e.stopPropagation(); onAdd(d); }}
+                className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-ambient group-hover:opacity-100"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
             </div>
             <div className="flex flex-col gap-1">
               {items.length === 0 && <span className="text-[0.7rem] text-muted-foreground/70">No events</span>}
@@ -196,7 +218,7 @@ function WeekView({ cursor, eventsOn, onDayClick }: { cursor: Date; eventsOn: (d
                 </div>
               ))}
             </div>
-          </button>
+          </div>
         );
       })}
     </div>
@@ -230,11 +252,26 @@ function DayView({ cursor, events, onAdd }: { cursor: Date; events: CalEvent[]; 
             {grouped[k].map((e) => {
               const Icon = kindStyles[k].icon;
               return (
-                <div key={e.id} className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${kindStyles[k].chip}`}>
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className={`flex-1 truncate ${e.done ? "line-through opacity-60" : ""}`}>{e.title}</span>
-                  {e.meta && <span className="text-xs opacity-80">{e.meta}</span>}
-                </div>
+                <Collapsible key={e.id}>
+                  <div className={`rounded-md border ${kindStyles[k].chip}`}>
+                    <CollapsibleTrigger className="group flex w-full items-center gap-2 px-3 py-2 text-left text-sm">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className={`flex-1 truncate ${e.done ? "line-through opacity-60" : ""}`}>{e.title}</span>
+                      {e.meta && <span className="hidden text-xs opacity-80 sm:inline">{e.meta}</span>}
+                      <ChevronDown className="h-4 w-4 shrink-0 opacity-70 transition-transform group-data-[state=open]:rotate-180" />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <div className="border-t border-current/20 px-3 py-2 text-xs opacity-90">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                          <span><span className="opacity-60">Type:</span> {k}</span>
+                          <span><span className="opacity-60">Date:</span> {format(e.date, "EEE, d MMM yyyy")}</span>
+                          {e.meta && <span><span className="opacity-60">Detail:</span> {e.meta}</span>}
+                          {typeof e.done === "boolean" && <span><span className="opacity-60">Status:</span> {e.done ? "Done" : "Open"}</span>}
+                        </div>
+                      </div>
+                    </CollapsibleContent>
+                  </div>
+                </Collapsible>
               );
             })}
           </div>
