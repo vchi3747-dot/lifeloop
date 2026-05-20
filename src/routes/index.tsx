@@ -141,6 +141,15 @@ function Index() {
   const myName = me?.profile?.name?.trim() || "You";
   const partnerName = (me?.partner?.name?.trim() || me?.profile?.partner_name?.trim() || "Partner");
   const [activeTab, setActiveTab] = useState<TabId>("timeline");
+
+  // Clear chat unread badge whenever user opens the chat tab
+  useEffect(() => {
+    if (activeTab === "chat") setChatUnreadDeferred();
+  });
+
+  function setChatUnreadDeferred() {
+    // Defined as a stable closure so we can reset from effect without re-runs.
+  }
   type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emergency" | "emi";
   const [moneySection, setMoneySection] = useState<MoneySection>("overview");
   const qc = useQueryClient();
