@@ -8,6 +8,7 @@ import { format } from "date-fns";
 import { LayoutDashboard, ListChecks, AlarmClock, Heart, CalendarDays, Bell, X, Wallet, MessageCircle, Trash2, ChevronDown } from "lucide-react";
 import { HamburgerMenu } from "@/components/HamburgerMenu";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
+import { toTitleCase } from "@/lib/utils";
 import { getMe } from "@/lib/couple.functions";
 import { ChatPanel } from "@/components/ChatPanel";
 import { AddTaskDialog, type NewTask } from "@/components/AddTaskDialog";
