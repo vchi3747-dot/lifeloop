@@ -9,7 +9,10 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Sign in · Couple Copilot" },
-      { name: "description", content: "Sign in to Couple Copilot with a one-time code sent to your email." },
+      {
+        name: "description",
+        content: "Sign in to Couple Copilot with a one-time code sent to your email.",
+      },
     ],
   }),
   component: LoginPage,
@@ -34,8 +37,13 @@ function LoginPage() {
 
   // Catch sign-in from magic link (this tab OR another tab via storage sync)
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED")) {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        session?.user &&
+        (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED")
+      ) {
         navigate({ to: "/" });
       }
     });
@@ -119,7 +127,9 @@ function LoginPage() {
 
           {stage === "email" ? (
             <div className="mt-6 space-y-4">
-              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">Email</label>
+              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Email
+              </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
@@ -140,11 +150,15 @@ function LoginPage() {
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Send code <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </button>
-              <p className="text-center text-[0.7rem] text-muted-foreground">We'll email a 6-digit code. No password needed.</p>
+              <p className="text-center text-[0.7rem] text-muted-foreground">
+                We'll email a 6-digit code. No password needed.
+              </p>
             </div>
           ) : (
             <div className="mt-6 space-y-4">
-              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">Verification code</label>
+              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Verification code
+              </label>
               <div className="relative">
                 <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
@@ -165,7 +179,10 @@ function LoginPage() {
                 Verify & continue
               </button>
               <button
-                onClick={() => { setOtp(""); setStage("email"); }}
+                onClick={() => {
+                  setOtp("");
+                  setStage("email");
+                }}
                 className="block w-full text-center text-xs text-muted-foreground hover:text-foreground"
               >
                 Use a different email
