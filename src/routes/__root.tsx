@@ -1,7 +1,7 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { Toaster } from "sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import appCss from "../styles.css?url";
 import { AppProvider } from "@/lib/app-store";
@@ -78,6 +78,39 @@ function RootComponent() {
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
   }));
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!("serviceWorker" in navigator)) return;
+
+    // Detect iframe (Lovable editor preview)
+    let inIframe = false;
+    try { inIframe = window.self !== window.top; } catch { inIframe = true; }
+
+    const host = window.location.hostname;
+    const isPreviewHost =
+      host.includes("id-preview--") ||
+      host.includes("lovableproject.com") ||
+      host.includes("lovable.dev") ||
+      host === "localhost" ||
+      host === "127.0.0.1";
+
+    if (inIframe || isPreviewHost) {
+      // Make sure no stale SW interferes with the editor preview
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister());
+      }).catch(() => {});
+      return;
+    }
+
+    // Register in production / published app only
+    const onLoad = () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    };
+    if (document.readyState === "complete") onLoad();
+    else window.addEventListener("load", onLoad, { once: true });
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider>
