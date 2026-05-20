@@ -141,9 +141,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const refreshStoredSession = () => {
       window.setTimeout(() => {
-        void supabase.auth.getSession().then(({ data }) => {
-          setAuth(authStateFromSession(data.session));
-        }).catch(() => {});
+        void supabase.auth
+          .getSession()
+          .then(({ data }) => {
+            setAuth(authStateFromSession(data.session));
+          })
+          .catch(() => {});
       }, 150);
     };
 
