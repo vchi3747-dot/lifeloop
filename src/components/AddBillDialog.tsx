@@ -106,15 +106,9 @@ export function AddBillDialog({
             <Label>Title</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Electricity" autoFocus maxLength={120} />
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <div className="space-y-1.5 col-span-2">
-              <Label>Total amount</Label>
-              <Input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Due day</Label>
-              <Input type="number" min={1} max={31} value={dueDay} onChange={(e) => setDueDay(e.target.value)} />
-            </div>
+          <div className="space-y-1.5">
+            <Label>Total amount</Label>
+            <Input type="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
           </div>
           <div className="space-y-1.5">
             <Label>Paid by</Label>
