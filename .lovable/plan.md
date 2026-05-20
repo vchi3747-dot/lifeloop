@@ -1,77 +1,58 @@
-# Money tab rebuild + top header cleanup
+# Money tab — major overhaul
 
-## 1. Top of dashboard — remove clutter
-Remove from `src/routes/index.tsx` header:
-- "Private protocol active" eyebrow
-- Status chips: `Sync / Secure`, `Reminders X due`, `Focus / Us`
+Big scope, multi-area. Confirming the plan before touching code.
 
-Keep: greeting, partner name, hamburger, chat, notifications bell.
+## 1. Expenses
 
-## 2. Money tab — Expenses (fully functional)
+- **Add item-name field** (e.g. "Groceries") to the Add Expense dialog. Stored in a new `item_name` column on `expenses`. Required, max 80 chars.
+- **List row redesign:** primary text becomes `item_name` (fallback: category). Right side shows amount + a chevron toggle that expands to reveal: category, paid by, notes, date, and delete.
+- **Expenditure progress bar:**
+  - Add a vertical "today" marker positioned by `dayOfMonth / daysInMonth` (or `dayOfYear / 365` in Year view).
+  - If `spent% > today%` → fill turns red (over-pace). Otherwise green/amber as today.
+  - Caption below: `Spent X · Pace Y% · Today Z%`.
 
-### Add Expense dialog (popup)
-Replace inline "Add" row with an `AddExpenseDialog` that asks for:
-- Amount (number, required)
-- Category (select from couple's categories)
-- Paid by (Me / Partner select)
-- Date (defaults to today)
-- Notes (optional textarea)
+## 2. Bills (split tracker)
 
-Same pattern as `AddTaskDialog` / `AddReminderDialog`.
+- **Header summary:** computes net balance between the two partners. Shows `Sarah owes Adam ₹X` (or `All settled`).
+- **Add Bill popup:** amount, title, due day, **split mode** = `50/50 | Percent | Amount`. When mode is Percent or Amount, editing one side auto-fills the other from the total. Validates the two halves sum to total / 100%.
+- **Paid by** field on the bill (who fronted the money) — needed to compute who owes whom.
+- **Settle Up button** in the bills header → popup: amount, from → to, date, note. Creates a `bill_settlements` row that offsets the running balance.
+- **Schema:**
+  - `bills`: add `paid_by_label TEXT` (default 'Both').
+  - new table `bill_settlements` (couple_id, from_label, to_label, amount, settled_on, note).
 
-### Categories — managed from hamburger
-New `expense_categories` table per couple. Hamburger gets a "Manage categories" item opening a dialog where the user can add/rename/delete categories (e.g. Food, Rent, Transport, Health, Entertainment, Shopping, Bills, Travel, Other). Seed 8 sensible defaults on first couple creation.
+## 3. Emergency Funds → rename section to **Savings & Insurance**
 
-### Budget planning — managed from hamburger
-Reuse existing `budgets` table (already has `category`, `planned`, `period`). Hamburger gets "Plan budget" dialog where, per category, the user sets a **monthly** and/or **yearly** planned amount.
+- **Schema additions on `emergency_funds`:**
+  - `kind` (`'savings' | 'insurance'`)
+  - `where_held` TEXT (bank / institution)
+  - `withdraw_days` INT (days to liquidate)
+  - `claim_date` DATE (insurance maturity / claim date, nullable)
+  - `policy_number` TEXT (insurance only, nullable)
+- **Popup Add form** with conditional fields (insurance shows claim_date + policy_number; savings shows withdraw_days).
+- **List rendering:** shows holder, where_held, amount, days-to-withdraw / claim date. Grouped by kind (Savings / Insurance) using accordions.
 
-### Expenses view layout
-Top of Expenses section:
-1. **Current period total** big number — "Spent in May 2026: ₹X"
-2. **Progress bar** — spent vs. planned for the period. Color: green <70%, amber 70–100%, red >100%. Shows "₹X of ₹Y planned".
-3. **View toggle** — `Month` (default) / `Year`. Switches the total + bar + list filter.
-4. **Add expense** button → opens popup.
+## 4. Validation pass on all Money "Add" buttons
 
-### Expense list
-- Shows expenses for the active period (current month or current year).
-- First 8 visible, rest behind "Show more" / scroll.
-- Each row: date, category badge, amount, paid-by, notes preview, delete.
+- Verify each opens its dialog, disables submit until required fields valid, shows toast on success/failure, and invalidates the relevant query.
+- Affected: Add Expense, Add Bill, Plan Budget, Manage Categories, Add Savings/Insurance, Add EMI.
 
-### Monthly archive
-Past months collapsed into accordions labeled `Jan 2026`, `Feb 2026`, etc. Each accordion shows that month's total and expands to the same 8-visible list.
+## 5. Large-list handling
 
-## 3. Database migration
+- Reuse existing 8-visible + "Show more" + monthly-archive accordion pattern for expenses.
+- Apply same "first 8 + Show all" pattern to bills, savings, EMIs.
 
-```sql
--- New: per-couple category catalog
-create table public.expense_categories (
-  id uuid primary key default gen_random_uuid(),
-  couple_id uuid not null,
-  name text not null,
-  created_by uuid not null,
-  created_at timestamptz not null default now(),
-  unique (couple_id, name)
-);
--- RLS: couple-scoped (same pattern as tasks)
+## Out of scope
 
--- expenses: add category_id (keep existing text 'category' for back-compat)
-alter table public.expenses add column category_id uuid;
-```
+- Bill recurrence/reminders, partial percent settlements that span >2 partners, multi-currency conversion, charts beyond the progress bar.
 
-Budgets reused as-is.
+## Files
 
-## 4. Server functions
+- Migration: `expenses.item_name`, `bills.paid_by_label`, new `bill_settlements`, `emergency_funds` (kind/where_held/withdraw_days/claim_date/policy_number).
+- `src/lib/money.functions.ts` — extend schemas/handlers; add settlements CRUD.
+- `src/components/AddExpenseDialog.tsx` — item name field.
+- `src/components/AddBillDialog.tsx` *(new)*, `src/components/SettleBillDialog.tsx` *(new)*.
+- `src/components/AddSavingsDialog.tsx` *(new)* replacing inline emergency UI.
+- `src/routes/index.tsx` — Money tab rewrite for expenses list, bills header+settlements, savings/insurance section.
 
-New `categories.functions.ts`:
-- `listCategories`, `createCategory`, `deleteCategory`
-
-Extend `money.functions.ts`:
-- `listBudgets`, `upsertBudget`, `deleteBudget` (if missing)
-- `listExpenses` already exists — add optional `from`/`to` date filters
-
-## 5. Out of scope (not in this turn)
-- Charts beyond the progress bar
-- Editing expenses inline (delete + re-add for now)
-- Per-partner split logic on expenses (only "paid by" captured)
-
-Ready to implement?
+Approve to proceed.
