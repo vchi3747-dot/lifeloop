@@ -1493,3 +1493,160 @@ function NotificationsPanel({
   );
 }
 
+
+type ExpenseRow = { id: string; category: string; amount: number; paidBy: string; note: string; spentOn: string };
+type BudgetRow = { id: string; category: string; planned: number; spent: number; period?: string };
+
+function ExpensesView({
+  expenses, budgets, view, setView, cur, onAdd, onDelete,
+}: {
+  expenses: ExpenseRow[];
+  budgets: (BudgetRow & { period?: string })[];
+  view: "month" | "year";
+  setView: (v: "month" | "year") => void;
+  cur: string;
+  onAdd: () => void;
+  onDelete: (id: string) => void;
+}) {
+  const now = new Date();
+  const curYear = now.getFullYear();
+  const curMonth = now.getMonth();
+  const inPeriod = (iso: string) => {
+    if (!iso) return false;
+    const d = new Date(iso);
+    if (view === "year") return d.getFullYear() === curYear;
+    return d.getFullYear() === curYear && d.getMonth() === curMonth;
+  };
+  const periodLabel = view === "year" ? `${curYear}` : new Date(curYear, curMonth, 1).toLocaleString(undefined, { month: "long", year: "numeric" });
+  const currentExpenses = expenses.filter((e) => inPeriod(e.spentOn));
+  const total = currentExpenses.reduce((s, e) => s + e.amount, 0);
+  const periodKey = view === "year" ? "yearly" : "monthly";
+  const planned = (budgets as any[]).filter((b) => (b.period ?? "monthly") === periodKey).reduce((s, b) => s + (b.planned || 0), 0);
+  const pct = planned > 0 ? Math.min(150, Math.round((total / planned) * 100)) : 0;
+  const barColor = pct < 70 ? "bg-emerald-500" : pct <= 100 ? "bg-amber-500" : "bg-destructive";
+
+  // Past archive (skip current period). For both modes, group by month label.
+  const pastByMonth = new Map<string, ExpenseRow[]>();
+  for (const e of expenses) {
+    if (!e.spentOn) continue;
+    const d = new Date(e.spentOn);
+    const isCurMonth = d.getFullYear() === curYear && d.getMonth() === curMonth;
+    if (view === "month" && isCurMonth) continue;
+    if (view === "year" && d.getFullYear() === curYear) continue;
+    const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, "0")}`;
+    if (!pastByMonth.has(key)) pastByMonth.set(key, []);
+    pastByMonth.get(key)!.push(e);
+  }
+  const pastKeys = Array.from(pastByMonth.keys()).sort().reverse();
+
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? currentExpenses : currentExpenses.slice(0, 8);
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-border bg-background/30 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Spent in {periodLabel}</p>
+            <p className="text-2xl font-light tabular-nums text-ambient">{cur}{total.toFixed(2)}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex rounded-full border border-border bg-background/40 p-0.5 text-xs">
+              {(["month", "year"] as const).map((v) => (
+                <button key={v} type="button" onClick={() => setView(v)}
+                  className={`rounded-full px-3 py-1 font-semibold uppercase tracking-widest ${view === v ? "bg-ambient-dim text-ambient" : "text-muted-foreground"}`}>
+                  {v}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={onAdd} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient hover:bg-ambient/15">+ Add</button>
+          </div>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-background">
+          <div className={`h-full ${barColor} transition-all`} style={{ width: `${Math.min(100, pct)}%` }} />
+        </div>
+        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">
+          {planned > 0 ? <>{cur}{total.toFixed(0)} of {cur}{planned} planned · {pct}%</> : <>No {periodKey} budget set — plan one from the menu</>}
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-border bg-background/30 p-4">
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{periodLabel}</h3>
+        {currentExpenses.length === 0 ? (
+          <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No expenses yet for this {view}.</p>
+        ) : (
+          <div className="space-y-2">
+            {visible.map((e) => (
+              <div key={e.id} className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-lg border border-border bg-background/35 p-2.5">
+                <div className="text-[0.65rem] uppercase tracking-widest text-muted-foreground tabular-nums">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full border border-border bg-background/60 px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{e.category}</span>
+                    <span className="text-xs text-muted-foreground truncate">{e.paidBy}</span>
+                  </div>
+                  {e.note && <p className="mt-0.5 truncate text-xs text-muted-foreground">{e.note}</p>}
+                </div>
+                <div className="text-sm font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</div>
+                <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
+              </div>
+            ))}
+            {currentExpenses.length > 8 && (
+              <button type="button" onClick={() => setShowAll((v) => !v)} className="w-full rounded-md border border-border bg-background/40 py-1.5 text-xs font-semibold text-muted-foreground hover:text-ambient">
+                {showAll ? "Show less" : `Show ${currentExpenses.length - 8} more`}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {pastKeys.length > 0 && (
+        <div className="rounded-xl border border-border bg-background/30 p-4">
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Archive</h3>
+          <Accordion type="multiple" className="space-y-1">
+            {pastKeys.map((k) => {
+              const rows = pastByMonth.get(k)!;
+              const [y, m] = k.split("-").map(Number);
+              const label = new Date(y, m, 1).toLocaleString(undefined, { month: "short", year: "numeric" });
+              const monthTotal = rows.reduce((s, r) => s + r.amount, 0);
+              return (
+                <AccordionItem key={k} value={k} className="rounded-md border border-border bg-background/35 px-3">
+                  <AccordionTrigger className="py-2 text-sm">
+                    <span className="flex w-full items-center justify-between pr-2">
+                      <span>{label}</span>
+                      <span className="text-xs tabular-nums text-ambient">{cur}{monthTotal.toFixed(2)}</span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <ArchiveMonthList rows={rows} cur={cur} onDelete={onDelete} />
+                  </AccordionContent>
+                </AccordionItem>
+              );
+            })}
+          </Accordion>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ArchiveMonthList({ rows, cur, onDelete }: { rows: ExpenseRow[]; cur: string; onDelete: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const visible = open ? rows : rows.slice(0, 8);
+  return (
+    <div className="space-y-1.5 pb-2">
+      {visible.map((e) => (
+        <div key={e.id} className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-md border border-border bg-background/40 p-2 text-xs">
+          <span className="text-muted-foreground tabular-nums">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
+          <span className="truncate"><span className="text-muted-foreground">{e.category}</span> · {e.paidBy}{e.note ? ` · ${e.note}` : ""}</span>
+          <span className="font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
+          <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
+        </div>
+      ))}
+      {rows.length > 8 && (
+        <button type="button" onClick={() => setOpen((v) => !v)} className="w-full rounded-md border border-border bg-background/40 py-1 text-[0.7rem] font-semibold text-muted-foreground hover:text-ambient">
+          {open ? "Show less" : `Show ${rows.length - 8} more`}
+        </button>
+      )}
+    </div>
+  );
+}
