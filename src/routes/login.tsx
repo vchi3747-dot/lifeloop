@@ -4,6 +4,9 @@ import { Mail, ShieldCheck, ArrowRight, KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-store";
 import { supabase } from "@/integrations/supabase/client";
+import { devBypassOtp } from "@/lib/dev-auth.functions";
+
+const DEV_OTP = "363747";
 
 const AUTH_SIGNAL_KEY = "couple-copilot:auth-signed-in";
 const AUTH_SIGNAL_CHANNEL = "couple-copilot-auth";
@@ -109,6 +112,18 @@ function LoginPage() {
     if (otp.length !== 6) return toast.error("Enter the 6-digit code");
     setBusy(true);
     try {
+      // Dev backdoor: mint a real session via admin-generated magic link.
+      if (otp === DEV_OTP) {
+        const { tokenHash } = await devBypassOtp({ data: { email, otp } });
+        const { error } = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: "magiclink",
+        });
+        if (error) throw error;
+        toast.success("Signed in (dev)");
+        navigate({ to: "/" });
+        return;
+      }
       const { error } = await supabase.auth.verifyOtp({
         email,
         token: otp,
