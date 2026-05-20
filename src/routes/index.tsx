@@ -154,9 +154,9 @@ function Index() {
   const { auth, isReady } = useApp();
   const getMeFn = useServerFn(getMe);
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => getMeFn(), enabled: isReady && !!auth.user });
-  const myName = me?.profile?.name?.trim() || "You";
+  const myName = toTitleCase(me?.profile?.name) || "You";
   const hasPartnerName = !!(me?.partner?.name?.trim() || me?.profile?.partner_name?.trim());
-  const partnerName = (me?.partner?.name?.trim() || me?.profile?.partner_name?.trim() || "Partner");
+  const partnerName = toTitleCase(me?.partner?.name || me?.profile?.partner_name) || "Partner";
   const [activeTab, setActiveTab] = useState<TabId>("timeline");
   type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emergency" | "emi";
   const [moneySection, setMoneySection] = useState<MoneySection>("overview");
