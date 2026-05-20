@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Copy, Loader2, UserPlus, Sparkles, Share2 } from "lucide-react";
+import { ArrowRight, Copy, Loader2, UserPlus, Sparkles, Share2, LogOut } from "lucide-react";
 import { useApp } from "@/lib/app-store";
 import { createCouple, getMe, joinCouple, upsertMyProfile } from "@/lib/couple.functions";
 
