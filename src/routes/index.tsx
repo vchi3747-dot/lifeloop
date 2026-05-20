@@ -1208,36 +1208,79 @@ function Index() {
                 </div>
               )}
 
-              {moneySection === "emi" && (
-                <div className="rounded-xl border border-border bg-background/30 p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">EMI tracker</h3>
-                    <button type="button" onClick={addEmi} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
-                  </div>
-                  <div className="grid gap-2 md:grid-cols-2">
-                    {emis.map((e) => (
-                      <div key={e.id} className="rounded-lg border border-border bg-background/35 p-2">
-                        <div className="grid grid-cols-[1.2fr_0.7fr_auto] gap-2">
-                          <EditableText value={e.title} onChange={(v) => updateEmi(e.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="EMI title" />
-                          <EditableText value={String(e.monthly)} onChange={(v) => updateEmi(e.id, "monthly", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Monthly amount" />
-                          <DeleteButton onConfirm={() => deleteEmi(e.id)} label="Delete EMI" />
-                        </div>
-                        <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-                          <label className="flex flex-col">Owner
-                            <EditableText value={e.owner} onChange={(v) => updateEmi(e.id, "owner", v)} className="text-xs" ariaLabel="EMI owner" />
-                          </label>
-                          <label className="flex flex-col">Months left
-                            <EditableText value={String(e.remaining)} onChange={(v) => updateEmi(e.id, "remaining", v)} className="text-xs tabular-nums" ariaLabel="Months remaining" />
-                          </label>
-                          <label className="flex flex-col">Next due
-                            <EditableText value={e.nextDue} onChange={(v) => updateEmi(e.id, "nextDue", v)} className="text-xs" ariaLabel="Next due" />
-                          </label>
-                        </div>
+              {moneySection === "emi" && (() => {
+                const activeEmis = emis.filter((e) => e.remaining > 0);
+                const completedEmis = emis.filter((e) => e.remaining <= 0);
+                const renderEmi = (e: typeof emis[number]) => {
+                  const dueDays = e.nextDue ? daysUntil(e.nextDue) : null;
+                  const dueSoon = dueDays !== null && dueDays >= 0 && dueDays <= 5;
+                  const overdue = dueDays !== null && dueDays < 0;
+                  return (
+                    <div key={e.id} className="rounded-lg border border-border bg-background/35 p-2">
+                      <div className="grid grid-cols-[1.2fr_0.7fr_auto] gap-2">
+                        <EditableText value={e.title} onChange={(v) => updateEmi(e.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="EMI title" />
+                        <EditableText value={String(e.monthly)} onChange={(v) => updateEmi(e.id, "monthly", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Monthly amount" />
+                        <DeleteButton onConfirm={() => deleteEmi(e.id)} label="Delete EMI" />
                       </div>
-                    ))}
+                      <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
+                        <label className="flex flex-col">Owner
+                          <EditableText value={e.owner} onChange={(v) => updateEmi(e.id, "owner", v)} className="text-xs" ariaLabel="EMI owner" />
+                        </label>
+                        <label className="flex flex-col">Months left
+                          <EditableText value={String(e.remaining)} onChange={(v) => updateEmi(e.id, "remaining", v)} className="text-xs tabular-nums" ariaLabel="Months remaining" />
+                        </label>
+                        <label className="flex flex-col">Next due
+                          <EditableText value={e.nextDue} onChange={(v) => updateEmi(e.id, "nextDue", v)} className={`text-xs ${overdue ? "text-destructive" : dueSoon ? "text-ambient" : ""}`} ariaLabel="Next due" />
+                        </label>
+                      </div>
+                      {e.remaining > 0 && (
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          {dueDays !== null && (
+                            <span className={`text-[0.65rem] uppercase tracking-widest ${overdue ? "text-destructive" : dueSoon ? "text-ambient" : "text-muted-foreground"}`}>
+                              {overdue ? `${Math.abs(dueDays)}d overdue` : dueDays === 0 ? "Due today" : `${dueDays}d to go`}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => payEmiThisTerm(e.id)}
+                            className="ml-auto rounded-md border border-ambient/35 bg-ambient-dim px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-widest text-ambient hover:bg-ambient/15"
+                          >
+                            Paid this term
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                };
+                return (
+                  <div className="rounded-xl border border-border bg-background/30 p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">EMI tracker</h3>
+                      <button type="button" onClick={() => setEmiDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
+                    </div>
+                    {activeEmis.length === 0 && completedEmis.length === 0 && (
+                      <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No EMIs yet. Tap Add to track a loan.</p>
+                    )}
+                    <div className="grid gap-2 md:grid-cols-2">
+                      {activeEmis.map(renderEmi)}
+                    </div>
+                    {completedEmis.length > 0 && (
+                      <Accordion type="single" collapsible className="mt-4">
+                        <AccordionItem value="completed-emis" className="border-border">
+                          <AccordionTrigger className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                            Completed EMIs ({completedEmis.length})
+                          </AccordionTrigger>
+                          <AccordionContent>
+                            <div className="grid gap-2 md:grid-cols-2 pt-2">
+                              {completedEmis.map(renderEmi)}
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
+                      </Accordion>
+                    )}
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           </section>)}
 
