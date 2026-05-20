@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Mail, ShieldCheck, ArrowRight, KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-store";
@@ -9,7 +9,10 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Sign in · Couple Copilot" },
-      { name: "description", content: "Sign in to Couple Copilot with a one-time code sent to your email." },
+      {
+        name: "description",
+        content: "Sign in to Couple Copilot with a one-time code sent to your email.",
+      },
     ],
   }),
   component: LoginPage,
@@ -23,23 +26,44 @@ function LoginPage() {
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const redirectIfSignedIn = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.user) navigate({ to: "/" });
+  }, [navigate]);
+
   useEffect(() => {
     if (isReady && auth.user) navigate({ to: "/" });
   }, [isReady, auth.user, navigate]);
 
   // Catch sign-in from magic link (this tab OR another tab via storage sync)
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED")) {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        session?.user &&
+        (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED")
+      ) {
         navigate({ to: "/" });
       }
     });
-    // Also poll once on mount in case the link was clicked before this listener attached
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.user) navigate({ to: "/" });
-    });
-    return () => subscription.unsubscribe();
-  }, [navigate]);
+    const checkCurrentSession = () => void redirectIfSignedIn();
+    const checkVisibleSession = () => {
+      if (!document.hidden) checkCurrentSession();
+    };
+    window.addEventListener("storage", checkCurrentSession);
+    window.addEventListener("focus", checkCurrentSession);
+    document.addEventListener("visibilitychange", checkVisibleSession);
+    const intervalId = window.setInterval(checkCurrentSession, 2000);
+    checkCurrentSession();
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener("storage", checkCurrentSession);
+      window.removeEventListener("focus", checkCurrentSession);
+      document.removeEventListener("visibilitychange", checkVisibleSession);
+      window.clearInterval(intervalId);
+    };
+  }, [navigate, redirectIfSignedIn]);
 
   const sendOtp = async () => {
     const trimmed = email.trim().toLowerCase();
@@ -103,7 +127,9 @@ function LoginPage() {
 
           {stage === "email" ? (
             <div className="mt-6 space-y-4">
-              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">Email</label>
+              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Email
+              </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
@@ -124,11 +150,15 @@ function LoginPage() {
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Send code <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </button>
-              <p className="text-center text-[0.7rem] text-muted-foreground">We'll email a 6-digit code. No password needed.</p>
+              <p className="text-center text-[0.7rem] text-muted-foreground">
+                We'll email a 6-digit code. No password needed.
+              </p>
             </div>
           ) : (
             <div className="mt-6 space-y-4">
-              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">Verification code</label>
+              <label className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Verification code
+              </label>
               <div className="relative">
                 <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <input
@@ -149,7 +179,10 @@ function LoginPage() {
                 Verify & continue
               </button>
               <button
-                onClick={() => { setOtp(""); setStage("email"); }}
+                onClick={() => {
+                  setOtp("");
+                  setStage("email");
+                }}
                 className="block w-full text-center text-xs text-muted-foreground hover:text-foreground"
               >
                 Use a different email
