@@ -647,9 +647,23 @@ function Index() {
     try { await updateEmiSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
     catch (e) { onErr(e, "Failed to update EMI"); }
   };
-  const addEmi = async () => {
-    try { await createEmiFn({ data: {} }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
-    catch (e) { onErr(e, "Failed to add EMI"); }
+  const addEmi = async (e: NewEmi) => {
+    try {
+      await createEmiFn({ data: { title: e.title, monthly: e.monthly, remainingMonths: e.remainingMonths, nextDue: e.nextDue, ownerLabel: e.ownerLabel } });
+      qc.invalidateQueries({ queryKey: ["emis", coupleId] });
+      toast.success("EMI added");
+    } catch (err) { onErr(err, "Failed to add EMI"); }
+  };
+  const payEmiThisTerm = async (id: string) => {
+    const emi = emis.find((x) => x.id === id); if (!emi) return;
+    const next = emi.nextDue ? new Date(emi.nextDue) : new Date();
+    next.setMonth(next.getMonth() + 1);
+    const remaining = Math.max(0, emi.remaining - 1);
+    try {
+      await updateEmiSrv({ data: { id, remainingMonths: remaining, nextDue: next.toISOString().slice(0,10) } });
+      qc.invalidateQueries({ queryKey: ["emis", coupleId] });
+      toast.success("Marked paid for this term");
+    } catch (e) { onErr(e, "Failed to update EMI"); }
   };
   const deleteEmi = async (id: string) => {
     try { await deleteEmiSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
