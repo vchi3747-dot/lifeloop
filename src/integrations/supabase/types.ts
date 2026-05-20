@@ -317,10 +317,35 @@ export type Database = {
           },
         ]
       }
+      expense_categories: {
+        Row: {
+          couple_id: string
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+        }
+        Insert: {
+          couple_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
           category: string
+          category_id: string | null
           couple_id: string
           created_at: string
           created_by: string
@@ -335,6 +360,7 @@ export type Database = {
         Insert: {
           amount: number
           category: string
+          category_id?: string | null
           couple_id: string
           created_at?: string
           created_by: string
@@ -349,6 +375,7 @@ export type Database = {
         Update: {
           amount?: number
           category?: string
+          category_id?: string | null
           couple_id?: string
           created_at?: string
           created_by?: string

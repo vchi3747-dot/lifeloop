@@ -1,84 +1,77 @@
-# Plan: Couple Onboarding, Pairing & Backend
+# Money tab rebuild + top header cleanup
 
-## 1. Backend foundation (Lovable Cloud)
+## 1. Top of dashboard — remove clutter
+Remove from `src/routes/index.tsx` header:
+- "Private protocol active" eyebrow
+- Status chips: `Sync / Secure`, `Reminders X due`, `Focus / Us`
 
-Enable Lovable Cloud (Postgres + Auth + Storage). Real phone OTP needs a paid SMS provider, so we keep the **mock phone login** for now but back it with real Cloud accounts using `phone@couple.local` style email-shim accounts (swap to real SMS OTP later with one config change). All data moves from `localStorage` into Postgres so both partners see the same dashboard from their own phones.
+Keep: greeting, partner name, hamburger, chat, notifications bell.
 
-### Tables
+## 2. Money tab — Expenses (fully functional)
 
-- `profiles` — `id (uuid = auth.uid)`, `phone`, `name`, `dob`, `gender`, `relationship_status` (`married` | `unmarried`), `partner_label` (`spouse` | `girlfriend` | `boyfriend`), `avatar_url`, `onboarded_at`, `couple_id (fk)`
-- `couples` — `id`, `created_by`, `invite_code` (short, unique), `invite_expires_at`, `status` (`pending` | `active`), `created_at`
-- `couple_members` — `couple_id`, `user_id`, `role` (`initiator` | `partner`), `joined_at` (unique on `couple_id,user_id`; max 2 per couple enforced via trigger)
-- Domain tables, all scoped by `couple_id` + `created_by`:
-  `events`, `tasks`, `wishlist_items`, `notes`, `vault_items`, `expenses`, `bills`, `budgets`, `emergency_funds`, `emis`, `notifications`
-  Every row: `id`, `couple_id`, `created_by (uuid)`, `created_at`, `updated_by`, `updated_at`.
+### Add Expense dialog (popup)
+Replace inline "Add" row with an `AddExpenseDialog` that asks for:
+- Amount (number, required)
+- Category (select from couple's categories)
+- Paid by (Me / Partner select)
+- Date (defaults to today)
+- Notes (optional textarea)
 
-### RLS
+Same pattern as `AddTaskDialog` / `AddReminderDialog`.
 
-- `profiles`: user can select/update own row; partner can select rows where `couple_id` matches.
-- `couples` / `couple_members`: visible only to members.
-- Domain tables: `USING (couple_id = current_user_couple_id())` via a `SECURITY DEFINER` helper `current_user_couple_id()` (avoids recursive RLS on `couple_members`).
-- Insert policies force `created_by = auth.uid()` and `couple_id = current_user_couple_id()` — attribution cannot be faked.
+### Categories — managed from hamburger
+New `expense_categories` table per couple. Hamburger gets a "Manage categories" item opening a dialog where the user can add/rename/delete categories (e.g. Food, Rent, Transport, Health, Entertainment, Shopping, Bills, Travel, Other). Seed 8 sensible defaults on first couple creation.
 
-### Attribution
+### Budget planning — managed from hamburger
+Reuse existing `budgets` table (already has `category`, `planned`, `period`). Hamburger gets "Plan budget" dialog where, per category, the user sets a **monthly** and/or **yearly** planned amount.
 
-Every write goes through a server fn that stamps `created_by` / `updated_by = auth.uid()`. UI shows an avatar/initial chip ("Added by Sarah · 2h ago") on each card by joining the row's `created_by` to `profiles`.
+### Expenses view layout
+Top of Expenses section:
+1. **Current period total** big number — "Spent in May 2026: ₹X"
+2. **Progress bar** — spent vs. planned for the period. Color: green <70%, amber 70–100%, red >100%. Shows "₹X of ₹Y planned".
+3. **View toggle** — `Month` (default) / `Year`. Switches the total + bar + list filter.
+4. **Add expense** button → opens popup.
 
-## 2. Onboarding flow
+### Expense list
+- Shows expenses for the active period (current month or current year).
+- First 8 visible, rest behind "Show more" / scroll.
+- Each row: date, category badge, amount, paid-by, notes preview, delete.
 
-```text
-/login (phone + OTP)
-   │  new user?
-   ▼
-/onboarding/profile      name, dob, gender, status (married/unmarried)
-   ▼
-/onboarding/partner      partner_label auto-set (spouse/gf/bf) from status+gender,
-                         editable; enter partner name (placeholder until they join)
-   ▼
-/onboarding/couple       choose: [Create couple] → generates 6-char invite code + QR
-                                 [Join couple]   → enter partner's code
-   ▼
-/onboarding/lock         set 6-digit PIN + optional WebAuthn biometric
-   ▼
-/  (dashboard, gated until couple.status = 'active')
+### Monthly archive
+Past months collapsed into accordions labeled `Jan 2026`, `Feb 2026`, etc. Each accordion shows that month's total and expands to the same 8-visible list.
+
+## 3. Database migration
+
+```sql
+-- New: per-couple category catalog
+create table public.expense_categories (
+  id uuid primary key default gen_random_uuid(),
+  couple_id uuid not null,
+  name text not null,
+  created_by uuid not null,
+  created_at timestamptz not null default now(),
+  unique (couple_id, name)
+);
+-- RLS: couple-scoped (same pattern as tasks)
+
+-- expenses: add category_id (keep existing text 'category' for back-compat)
+alter table public.expenses add column category_id uuid;
 ```
 
-A pathless `_onboarded` layout route redirects to the next missing step until profile + couple + lock are all complete.
+Budgets reused as-is.
 
-## 3. How the partner joins from their own phone
+## 4. Server functions
 
-1. User A finishes onboarding → app shows **invite code + QR + share button** ("Share with your partner").
-2. User B installs/opens app on their phone → phone login → onboarding profile → **Join couple** → enters code (or scans QR).
-3. Server fn `joinCouple({ code })` validates code, not expired, couple has < 2 members, then inserts into `couple_members` and sets `profiles.couple_id`. Marks couple `active`.
-4. Both dashboards now read the same `couple_id` rows in realtime (Supabase realtime channel on domain tables → invalidate React Query).
+New `categories.functions.ts`:
+- `listCategories`, `createCategory`, `deleteCategory`
 
-## 4. Dashboard changes
+Extend `money.functions.ts`:
+- `listBudgets`, `upsertBudget`, `deleteBudget` (if missing)
+- `listExpenses` already exists — add optional `from`/`to` date filters
 
-- Header shows both avatars + names (from `profiles` joined via `couple_members`).
-- Every list item gets a small "by {name} · {relative time}" line; edited items show "edited by {name}".
-- Notifications table records actions (`{actor, action, entity, entity_id}`) so the notifications popover becomes a real activity feed across both partners.
-- Settings → Couple section: show invite code (if pending), partner info, "Leave couple" (soft, requires PIN).
+## 5. Out of scope (not in this turn)
+- Charts beyond the progress bar
+- Editing expenses inline (delete + re-add for now)
+- Per-partner split logic on expenses (only "paid by" captured)
 
-## 5. Migration from current localStorage state
-
-On first login after this change, if `localStorage` has data and the user has no `couple_id` yet, offer "Import my local data" → bulk insert into Postgres tagged with `created_by = me`. Then clear local copies.
-
-## 6. Technical details
-
-- **Server fns** (`src/lib/*.functions.ts`) for every mutation, gated by `requireSupabaseAuth`; admin client only used in a couple-creation trigger if needed.
-- **Realtime**: subscribe per couple_id; on event invalidate the relevant React Query keys.
-- **Invite codes**: 6 chars base32, 7-day expiry, single-use; rate-limit generation.
-- **Phone shim**: `signUp({ email: \`${phone}@couple.local\`, password: deterministic-from-otp })` keeps the mock OTP UX while giving us a real `auth.uid()`. Swap to `supabase.auth.signInWithOtp({ phone })` later — schema unchanged.
-- **App lock** stays client-side (PIN hash + WebAuthn) — independent of Cloud auth.
-
-## 7. Build order
-
-1. Enable Lovable Cloud, create schema + RLS + `current_user_couple_id()` helper.
-2. Replace mock login with Cloud phone-shim auth; keep PIN/biometric gate.
-3. Onboarding routes (profile → partner → couple → lock) + `_onboarded` guard.
-4. Couple invite/join server fns + Settings → Couple panel.
-5. Migrate one domain at a time to Postgres (events → tasks → wishlist → notes → vault → money) with attribution chips.
-6. Realtime subscriptions + activity-feed notifications.
-7. Optional local-data import.
-
-Approve and I'll start with step 1 (enable Cloud + schema).
+Ready to implement?
