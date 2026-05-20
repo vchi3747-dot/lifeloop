@@ -15,7 +15,7 @@ export const Route = createFileRoute("/onboarding")({
 type Step = "profile" | "couple" | "lock" | "done";
 
 function OnboardingPage() {
-  const { auth, isReady, lock, setPin } = useApp();
+  const { auth, isReady, lock, setPin, signOut } = useApp();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const getMeFn = useServerFn(getMe);
