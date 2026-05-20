@@ -548,7 +548,7 @@ function Index() {
   };
   const addExpense = async (e: NewExpense) => {
     try {
-      await createExpenseFn({ data: { category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn } });
+      await createExpenseFn({ data: { itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn } });
       qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
       toast.success("Expense added");
     } catch (err) { onErr(err, "Failed to add expense"); }
@@ -571,9 +571,23 @@ function Index() {
     try { await updateBillSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
     catch (e) { onErr(e, "Failed to update bill"); }
   };
-  const addBill = async () => {
-    try { await createBillFn({ data: {} }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
-    catch (e) { onErr(e, "Failed to add bill"); }
+  const addBill = async (b: NewBill) => {
+    try {
+      await createBillFn({ data: { title: b.title, amount: b.amount, dueDay: b.dueDay, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy } });
+      qc.invalidateQueries({ queryKey: ["bills", coupleId] });
+      toast.success("Bill added");
+    } catch (e) { onErr(e, "Failed to add bill"); }
+  };
+  const addSettlement = async (s: NewSettlement) => {
+    try {
+      await createSettlementFn({ data: { fromLabel: s.fromLabel, toLabel: s.toLabel, amount: s.amount, settledOn: s.settledOn, note: s.note || undefined } });
+      qc.invalidateQueries({ queryKey: ["settlements", coupleId] });
+      toast.success("Settlement recorded");
+    } catch (e) { onErr(e, "Failed to record settlement"); }
+  };
+  const deleteSettlement = async (id: string) => {
+    try { await deleteSettlementSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["settlements", coupleId] }); }
+    catch (e) { onErr(e, "Failed to delete settlement"); }
   };
   const deleteBill = async (id: string) => {
     try { await deleteBillSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
@@ -604,9 +618,19 @@ function Index() {
     try { await updateEmergencySrv({ data: patch }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
     catch (e) { onErr(e, "Failed to update emergency fund"); }
   };
-  const addEmergency = async () => {
-    try { await createEmergencyFn({ data: {} }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
-    catch (e) { onErr(e, "Failed to add emergency fund"); }
+  const addEmergency = async (s: NewSavings) => {
+    try {
+      await createEmergencyFn({ data: {
+        kind: s.kind, holderLabel: s.holderLabel, amount: s.amount, target: s.target,
+        whereHeld: s.whereHeld || undefined,
+        withdrawDays: s.withdrawDays,
+        claimDate: s.claimDate ?? null,
+        policyNumber: s.policyNumber || undefined,
+        note: s.note || undefined,
+      } });
+      qc.invalidateQueries({ queryKey: ["emergency", coupleId] });
+      toast.success(`${s.kind === "insurance" ? "Insurance" : "Savings"} added`);
+    } catch (e) { onErr(e, "Failed to add"); }
   };
   const deleteEmergency = async (id: string) => {
     try { await deleteEmergencySrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
