@@ -36,6 +36,7 @@ import { AddSavingsDialog, type NewSavings } from "@/components/AddSavingsDialog
 import { AddEmiDialog, type NewEmi } from "@/components/AddEmiDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
+import { CalendarPanel, type CalEvent } from "@/components/CalendarPanel";
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
@@ -1288,36 +1289,38 @@ function Index() {
 
 
 
-          {activeTab === "calendar" && (<section id="calendar" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "260ms" }}>
-            <div className="rounded-xl border border-border bg-panel p-6">
-              <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Calendar radar</h2>
-                <button type="button" onClick={addDate} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
-              </div>
-              <div className="grid gap-3 md:grid-cols-3">
-                {dates.map((date) => (
-                  <article key={date.id} className="flex items-start gap-4 rounded-lg border border-border bg-background/35 p-4 transition-colors hover:bg-panel-hover">
-                    <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border border-ambient/35 bg-ambient-dim text-ambient">
-                      <span className="text-xs font-semibold uppercase tracking-widest">{date.month}</span>
-                      <span className="text-2xl font-semibold tabular-nums">{date.day}</span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-2 grid max-w-36 grid-cols-[1fr_1.2fr] gap-2">
-                        <EditableText value={date.month} onChange={(value: string) => updateDate(date.id, "month", value)} className="text-xs font-semibold uppercase tracking-widest text-muted-foreground" ariaLabel="Edit event month" />
-                        <EditableText value={date.day} onChange={(value: string) => updateDate(date.id, "day", value)} className="text-xs font-semibold uppercase tracking-widest text-muted-foreground" ariaLabel="Edit event day" />
-                      </div>
-                      <EditableText value={date.title} onChange={(value: string) => updateDate(date.id, "title", value)} className="text-lg font-medium text-panel-foreground" ariaLabel="Edit event title" />
-                      <EditableText value={date.location} onChange={(value: string) => updateDate(date.id, "location", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event location" />
-                      <EditableText value={date.note} onChange={(value: string) => updateDate(date.id, "note", value)} className="text-sm text-muted-foreground" ariaLabel="Edit event note" />
-                      <EditableText value={String(date.dueInDays)} onChange={(value: string) => updateDate(date.id, "dueInDays", value)} className="mt-1 max-w-28 text-xs text-muted-foreground" ariaLabel="Edit event days remaining" />
-                      
-                    </div>
-                    <DeleteButton onConfirm={() => deleteDate(date.id)} label="Delete calendar item" />
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>)}
+          {activeTab === "calendar" && (() => {
+            const evts: CalEvent[] = [];
+            for (const t of tasks) {
+              if (t.dueDate) evts.push({ id: `task-${t.id}`, kind: "task", title: t.title, date: new Date(t.dueDate), done: t.done, meta: t.owner });
+            }
+            for (const r of reminders) {
+              evts.push({ id: `rem-${r.id}`, kind: "reminder", title: r.title, date: new Date(r.dueDate), done: r.done });
+            }
+            for (const e of emis) {
+              if (e.nextDue) evts.push({ id: `emi-${e.id}`, kind: "emi", title: `${e.title} EMI`, date: new Date(e.nextDue), meta: `${cur}${e.monthly}` });
+            }
+            // Bills recur monthly on due_day — surface for the current cursor month + next/prev shown days
+            const today = new Date();
+            for (const offset of [-1, 0, 1, 2]) {
+              const month = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+              for (const b of bills) {
+                const day = Math.max(1, Math.min(28, Number(b.dueDay) || 1));
+                const d = new Date(month.getFullYear(), month.getMonth(), day);
+                evts.push({ id: `bill-${b.id}-${offset}`, kind: "bill", title: b.title, date: d, meta: `${cur}${b.amount}` });
+              }
+            }
+            const quickAdd = async ({ kind, title, date }: { kind: "task" | "reminder"; title: string; date: Date }) => {
+              const iso = date.toISOString();
+              if (kind === "task") {
+                await addTask({ title, details: "", owner: myName, priority: "Medium", dueDate: iso });
+              } else {
+                await addReminder({ title, dueDate: iso, leadDays: 1 });
+              }
+            };
+            return <CalendarPanel events={evts} onQuickAdd={quickAdd} />;
+          })()}
+
 
         </div>
       </section>
