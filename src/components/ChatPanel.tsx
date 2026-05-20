@@ -52,10 +52,24 @@ export function ChatPanel({
   const vaultFn = useServerFn(createVaultItem);
   const markSeenFn = useServerFn(markChatSeen);
   const getSeenFn = useServerFn(getCoupleSeen);
+  const setStatusFn = useServerFn(setChatStatus);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [, forceTick] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
+  const [editingStatus, setEditingStatus] = useState(false);
+  const [statusDraft, setStatusDraft] = useState(myStatus ?? "");
+  useEffect(() => { setStatusDraft(myStatus ?? ""); }, [myStatus]);
+
+  const saveStatus = async (value: string | null) => {
+    try {
+      await setStatusFn({ data: { status: value } });
+      setEditingStatus(false);
+      qc.invalidateQueries({ queryKey: ["me"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to update status");
+    }
+  };
 
   const saveToVault = async (m: Msg) => {
     const who = m.sender_id === myId ? myName : partnerName;
