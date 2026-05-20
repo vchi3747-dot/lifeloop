@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Mail, ShieldCheck, ArrowRight, KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-store";
@@ -23,6 +23,11 @@ function LoginPage() {
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const redirectIfSignedIn = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.user) navigate({ to: "/" });
+  }, [navigate]);
+
   useEffect(() => {
     if (isReady && auth.user) navigate({ to: "/" });
   }, [isReady, auth.user, navigate]);
@@ -34,12 +39,23 @@ function LoginPage() {
         navigate({ to: "/" });
       }
     });
-    // Also poll once on mount in case the link was clicked before this listener attached
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.user) navigate({ to: "/" });
-    });
-    return () => subscription.unsubscribe();
-  }, [navigate]);
+    const checkCurrentSession = () => void redirectIfSignedIn();
+    const checkVisibleSession = () => {
+      if (!document.hidden) checkCurrentSession();
+    };
+    window.addEventListener("storage", checkCurrentSession);
+    window.addEventListener("focus", checkCurrentSession);
+    document.addEventListener("visibilitychange", checkVisibleSession);
+    const intervalId = window.setInterval(checkCurrentSession, 2000);
+    checkCurrentSession();
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener("storage", checkCurrentSession);
+      window.removeEventListener("focus", checkCurrentSession);
+      document.removeEventListener("visibilitychange", checkVisibleSession);
+      window.clearInterval(intervalId);
+    };
+  }, [navigate, redirectIfSignedIn]);
 
   const sendOtp = async () => {
     const trimmed = email.trim().toLowerCase();
