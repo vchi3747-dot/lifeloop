@@ -92,36 +92,29 @@ export function CalendarPanel({
           ))}
         </div>
 
-        {view === "month" && <MonthView cursor={cursor} eventsOn={eventsOn} onDayClick={openQuick} />}
-        {view === "week"  && <WeekView  cursor={cursor} eventsOn={eventsOn} onDayClick={openQuick} />}
-        {view === "day"   && <DayView   cursor={cursor} events={eventsOn(cursor)} onAdd={() => openQuick(cursor)} />}
+        {view === "month" && <MonthView cursor={cursor} eventsOn={eventsOn} onDayClick={openChooser} />}
+        {view === "week"  && <WeekView  cursor={cursor} eventsOn={eventsOn} onDayClick={openChooser} />}
+        {view === "day"   && <DayView   cursor={cursor} events={eventsOn(cursor)} onAdd={() => openChooser(cursor)} />}
       </div>
 
-      <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
-        <DialogContent>
+      <Dialog open={chooserOpen} onOpenChange={setChooserOpen}>
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Add on {quickDate ? format(quickDate, "EEE, d MMM yyyy") : ""}</DialogTitle>
+            <DialogTitle>Add on {chooserDate ? format(chooserDate, "EEE, d MMM yyyy") : ""}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label>Type</Label>
-              <Select value={quickKind} onValueChange={(v) => setQuickKind(v as "task" | "reminder")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="task">Task</SelectItem>
-                  <SelectItem value="reminder">Reminder</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Title</Label>
-              <Input value={quickTitle} onChange={(e) => setQuickTitle(e.target.value)} placeholder={quickKind === "task" ? "e.g. Pick up dry cleaning" : "e.g. Pay credit card"} autoFocus
-                onKeyDown={(e) => { if (e.key === "Enter") submitQuick(); }} />
-            </div>
+          <p className="text-sm text-muted-foreground">What would you like to add for this day?</p>
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <Button variant="outline" className="h-20 flex-col gap-1" onClick={() => pick("task")}>
+              <span className="text-base font-semibold">Task</span>
+              <span className="text-xs text-muted-foreground">Something to do</span>
+            </Button>
+            <Button variant="outline" className="h-20 flex-col gap-1" onClick={() => pick("reminder")}>
+              <span className="text-base font-semibold">Reminder</span>
+              <span className="text-xs text-muted-foreground">Don't forget</span>
+            </Button>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setQuickOpen(false)}>Cancel</Button>
-            <Button onClick={submitQuick} disabled={!quickTitle.trim() || submitting}>Add</Button>
+            <Button variant="ghost" onClick={() => setChooserOpen(false)}>Cancel</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
