@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -139,6 +139,7 @@ function Index() {
   const getMeFn = useServerFn(getMe);
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => getMeFn(), enabled: isReady && !!auth.user });
   const myName = me?.profile?.name?.trim() || "You";
+  const hasPartnerName = !!(me?.partner?.name?.trim() || me?.profile?.partner_name?.trim());
   const partnerName = (me?.partner?.name?.trim() || me?.profile?.partner_name?.trim() || "Partner");
   const [activeTab, setActiveTab] = useState<TabId>("timeline");
   type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emergency" | "emi";
@@ -478,7 +479,19 @@ function Index() {
             </div>
             <div className="flex items-center gap-3">
               <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
-                {myName} & {partnerName}
+                {hasPartnerName ? (
+                  <>{myName} & {partnerName}</>
+                ) : (
+                  <>
+                    {myName}{" "}
+                    <Link
+                      to="/settings"
+                      className="text-base font-medium text-ambient underline-offset-4 hover:underline sm:text-lg"
+                    >
+                      Link your partner to unlock full name
+                    </Link>
+                  </>
+                )}
               </h1>
 
               <button
