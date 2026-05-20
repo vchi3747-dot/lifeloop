@@ -1056,35 +1056,76 @@ function Index() {
                 />
               )}
 
-              {moneySection === "bills" && (
-                <div className="rounded-xl border border-border bg-background/30 p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Bill split</h3>
-                    <button type="button" onClick={addBill} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
-                  </div>
-                  <div className="space-y-2">
-                    {bills.map((b) => (
-                      <div key={b.id} className="rounded-lg border border-border bg-background/35 p-2">
-                        <div className="grid grid-cols-[1.2fr_0.7fr_0.6fr_auto] gap-2">
-                          <EditableText value={b.title} onChange={(v) => updateBill(b.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="Edit bill title" />
-                          <EditableText value={String(b.amount)} onChange={(v) => updateBill(b.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Edit bill amount" />
-                          <EditableText value={b.dueDay} onChange={(v) => updateBill(b.id, "dueDay", v)} className="text-xs text-muted-foreground" ariaLabel="Edit due day" />
-                          <DeleteButton onConfirm={() => deleteBill(b.id)} label="Delete bill" />
-                        </div>
-                        <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-                          <label className="flex items-center gap-1">{myName} %
-                            <EditableText value={String(b.sarahShare)} onChange={(v) => updateBill(b.id, "sarahShare", v)} className="text-xs tabular-nums" ariaLabel={`${myName} share`} />
-                          </label>
-                          <label className="flex items-center gap-1">{partnerName} %
-                            <EditableText value={String(b.adamShare)} onChange={(v) => updateBill(b.id, "adamShare", v)} className="text-xs tabular-nums" ariaLabel={`${partnerName} share`} />
-                          </label>
-                        </div>
-                        <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} · {partnerName} {cur}{((b.amount * b.adamShare) / 100).toFixed(2)}</p>
+              {moneySection === "bills" && (() => {
+                // Compute who owes whom: each bill contributes (amount * shareB/100) owed by partner to whoever paid.
+                // Simplified: treat "paidBy" as either myName, partnerName, or "Both" (split as-paid → no debt).
+                let balance = 0; // positive => partnerName owes myName, negative => reverse
+                for (const b of bills) {
+                  const aShare = (b.amount * b.sarahShare) / 100; // myName's share
+                  const bShare = (b.amount * b.adamShare) / 100; // partnerName's share
+                  if (b.paidBy === myName) balance += bShare;
+                  else if (b.paidBy === partnerName) balance -= aShare;
+                  // "Both" → no debt
+                }
+                for (const s of settlements) {
+                  if (s.fromLabel === partnerName && s.toLabel === myName) balance -= s.amount;
+                  else if (s.fromLabel === myName && s.toLabel === partnerName) balance += s.amount;
+                }
+                const abs = Math.abs(balance);
+                const settled = abs < 0.01;
+                return (
+                  <div className="rounded-xl border border-border bg-background/30 p-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Bill split</h3>
+                        <p className={`mt-1 text-sm tabular-nums ${settled ? "text-muted-foreground" : "text-ambient"}`}>
+                          {settled ? "All settled" :
+                            balance > 0
+                              ? <>{partnerName} owes {myName} <span className="font-semibold">{cur}{abs.toFixed(2)}</span></>
+                              : <>{myName} owes {partnerName} <span className="font-semibold">{cur}{abs.toFixed(2)}</span></>}
+                        </p>
                       </div>
-                    ))}
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => setSettleDialogOpen(true)} className="rounded-md border border-border bg-background/40 px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-ambient">Settle up</button>
+                        <button type="button" onClick={() => setBillDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add bill</button>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {bills.length === 0 && <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No bills yet.</p>}
+                      {bills.map((b) => (
+                        <div key={b.id} className="rounded-lg border border-border bg-background/35 p-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm text-panel-foreground truncate">{b.title}</p>
+                              <p className="text-[0.7rem] text-muted-foreground">Due day {b.dueDay} · Paid by {b.paidBy}</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{b.amount.toFixed(2)}</span>
+                              <DeleteButton onConfirm={() => deleteBill(b.id)} label="Delete bill" />
+                            </div>
+                          </div>
+                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} ({b.sarahShare}%) · {partnerName} {cur}{((b.amount * b.adamShare) / 100).toFixed(2)} ({b.adamShare}%)</p>
+                        </div>
+                      ))}
+                    </div>
+                    {settlements.length > 0 && (
+                      <div className="mt-4">
+                        <h4 className="mb-2 text-[0.7rem] font-semibold uppercase tracking-widest text-muted-foreground">Settlements</h4>
+                        <div className="space-y-1">
+                          {settlements.slice(0, 8).map((s) => (
+                            <div key={s.id} className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/35 px-2.5 py-1.5 text-xs">
+                              <span className="text-muted-foreground tabular-nums">{new Date(s.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
+                              <span className="flex-1 truncate text-panel-foreground">{s.fromLabel} → {s.toLabel}{s.note ? ` · ${s.note}` : ""}</span>
+                              <span className="font-semibold tabular-nums text-ambient">{cur}{s.amount.toFixed(2)}</span>
+                              <DeleteButton onConfirm={() => deleteSettlement(s.id)} label="Delete settlement" />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {moneySection === "budget" && (
                 <div className="rounded-xl border border-border bg-background/30 p-4">
