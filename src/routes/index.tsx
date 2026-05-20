@@ -37,7 +37,8 @@ type Priority = "Low" | "Medium" | "High";
 type Task = { id: string; title: string; owner: string; details: string; priority: Priority; dueDate: string | null; done: boolean; addedBy: string };
 type Wish = { id: string; title: string; details: string; priority: Priority; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number; done: boolean; addedBy: string };
 type Reminder = { id: string; title: string; dueDate: string; leadDays: number; done: boolean; addedBy: string };
-type Notif = { id: string; actor: string; text: string; at: string };
+type NotifEntity = "task" | "wish" | "reminder" | "message" | "other";
+type Notif = { id: string; actor: string; text: string; at: string; entity?: NotifEntity };
 
 const initialTasks: Task[] = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", priority: "High", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", dueDate: isoInDays(0), done: false, addedBy: "Sarah" },
@@ -297,17 +298,47 @@ function Index() {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "notifications", filter: `couple_id=eq.${coupleId}` },
         (payload) => {
-          const row = payload.new as { id: string; actor_id: string; message: string | null; created_at: string };
+          const row = payload.new as { id: string; actor_id: string; message: string | null; created_at: string; entity?: string };
           const actor = row.actor_id === auth.user?.id ? myName : partnerName;
+          const entity = (row.entity as NotifEntity | undefined) ?? "other";
           setNotifications((cur) => {
             if (cur.some((n) => n.id === row.id)) return cur;
-            return [{ id: row.id, actor, text: row.message ?? "updated something", at: row.created_at }, ...cur].slice(0, 50);
+            return [{ id: row.id, actor, text: row.message ?? "updated something", at: row.created_at, entity }, ...cur].slice(0, 50);
           });
         },
       )
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [coupleId, auth.user?.id, myName, partnerName]);
+
+  // Chat unread indicator: count partner messages received while not viewing chat
+  const [chatUnread, setChatUnread] = useState(0);
+  useEffect(() => {
+    if (!coupleId || !auth.user?.id) return;
+    const ch = supabase
+      .channel(`chat-unread:${coupleId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages", filter: `couple_id=eq.${coupleId}` },
+        (payload) => {
+          const row = payload.new as { sender_id: string };
+          if (row.sender_id === auth.user?.id) return;
+          setChatUnread((c) => c + 1);
+        },
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [coupleId, auth.user?.id]);
+
+  // Reset chat unread when user opens chat tab
+  useEffect(() => {
+    if (activeTab === "chat") setChatUnread(0);
+  }, [activeTab]);
+
+
+  const dismissNotif = (id: string) => setNotifications((cur) => cur.filter((n) => n.id !== id));
+  const clearAllNotifs = () => setNotifications([]);
+
 
   const addTask = async (t: NewTask) => {
     try {
@@ -486,8 +517,12 @@ function Index() {
             onMarkRead={markMessageRead}
             notifications={notifications}
             myName={myName}
+            onNavigate={(tab) => { setActiveTab(tab); setNotifOpen(false); }}
+            onDismiss={dismissNotif}
+            onClearAll={clearAllNotifs}
           />
         )}
+
 
         <nav className="rise-in sticky top-3 z-20 hidden rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur md:block" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -499,15 +534,19 @@ function Index() {
                   type="button"
                   onClick={() => setActiveTab(item.id)}
                   aria-pressed={active}
-                  className={`shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
+                  className={`relative shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
                     active
                       ? "border-ambient/50 bg-ambient-dim text-ambient shadow-glow"
                       : "border-transparent text-muted-foreground hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient"
                   }`}
                 >
                   {item.label}
+                  {item.id === "chat" && chatUnread > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-ambient shadow-glow" />
+                  )}
                 </button>
               );
+
             })}
           </div>
         </nav>
@@ -993,13 +1032,19 @@ function Index() {
                   type="button"
                   onClick={() => setActiveTab(item.id)}
                   aria-pressed={active}
-                  className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
+                  className={`relative flex w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
                     active ? "bg-ambient-dim text-ambient" : "text-muted-foreground hover:bg-ambient-dim hover:text-ambient"
                   }`}
                 >
-                  <Icon className="h-5 w-5" aria-hidden />
+                  <span className="relative">
+                    <Icon className="h-5 w-5" aria-hidden />
+                    {item.id === "chat" && chatUnread > 0 && (
+                      <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-ambient shadow-glow" />
+                    )}
+                  </span>
                   <span>{item.label}</span>
                 </button>
+
               </li>
             );
           })}
@@ -1147,6 +1192,9 @@ function NotificationsPanel({
   onMarkRead,
   notifications,
   myName,
+  onNavigate,
+  onDismiss,
+  onClearAll,
 }: {
   onClose: () => void;
   messages: PartnerMessage[];
@@ -1154,16 +1202,38 @@ function NotificationsPanel({
   onMarkRead: (id: string) => void;
   notifications: Notif[];
   myName: string;
+  onNavigate: (tab: TabId) => void;
+  onDismiss: (id: string) => void;
+  onClearAll: () => void;
 }) {
   const partnerUpdates = notifications.filter((n) => n.actor !== myName);
   const yourActivity = notifications.filter((n) => n.actor === myName).slice(0, 5);
+  const hasAny = messages.length > 0 || reminders.length > 0 || partnerUpdates.length > 0 || yourActivity.length > 0;
+  const entityToTab = (e?: NotifEntity): TabId => {
+    if (e === "task") return "tasks";
+    if (e === "wish") return "wishlist";
+    if (e === "reminder") return "reminders";
+    if (e === "message") return "chat";
+    return "timeline";
+  };
   return (
     <div className="rise-in rounded-2xl border border-border bg-console/95 p-4 shadow-console backdrop-blur sm:p-5">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Inbox</h2>
-        <button type="button" onClick={onClose} aria-label="Close notifications" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          {hasAny && (
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="rounded-md border border-border bg-background/35 px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              Clear all
+            </button>
+          )}
+          <button type="button" onClick={onClose} aria-label="Close notifications" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
       <div className="space-y-4">
         <div>
@@ -1174,16 +1244,21 @@ function NotificationsPanel({
             <ul className="space-y-2">
               {messages.map((m) => (
                 <li key={m.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
-                  <div className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => { onMarkRead(m.id); onNavigate("chat"); }}
+                    className="min-w-0 flex-1 text-left focus:outline-none"
+                  >
                     <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{m.from} · {m.time}</p>
                     <p className="mt-1 text-sm text-foreground">{m.preview}</p>
-                  </div>
+                  </button>
                   <button
                     type="button"
                     onClick={() => onMarkRead(m.id)}
-                    className="shrink-0 rounded-md border border-border bg-background/35 px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
+                    aria-label="Dismiss"
+                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
-                    Mark read
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 </li>
               ))}
@@ -1198,9 +1273,15 @@ function NotificationsPanel({
             <ul className="space-y-2">
               {reminders.map((r) => (
                 <li key={r.id} className="rounded-lg border border-border bg-background/35 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{r.type}</p>
-                  <p className="mt-1 text-sm text-foreground">{r.title}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{r.dueInDays === 0 ? "Due today" : `Due in ${r.dueInDays} days`}</p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("reminders")}
+                    className="w-full text-left focus:outline-none"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{r.type}</p>
+                    <p className="mt-1 text-sm text-foreground">{r.title}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{r.dueInDays === 0 ? "Due today" : `Due in ${r.dueInDays} days`}</p>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -1213,9 +1294,23 @@ function NotificationsPanel({
           ) : (
             <ul className="space-y-2">
               {partnerUpdates.slice(0, 10).map((n) => (
-                <li key={n.id} className="rounded-lg border border-border bg-background/35 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{n.actor} · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
-                  <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                <li key={n.id} className="flex items-start gap-2 rounded-lg border border-border bg-background/35 p-3">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(entityToTab(n.entity))}
+                    className="min-w-0 flex-1 text-left focus:outline-none"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{n.actor} · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+                    <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDismiss(n.id)}
+                    aria-label="Dismiss notification"
+                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -1226,9 +1321,19 @@ function NotificationsPanel({
             <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your recent activity</p>
             <ul className="space-y-2">
               {yourActivity.map((n) => (
-                <li key={n.id} className="rounded-lg border border-border bg-background/20 p-3">
-                  <p className="text-xs text-muted-foreground">You · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
-                  <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                <li key={n.id} className="flex items-start gap-2 rounded-lg border border-border bg-background/20 p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted-foreground">You · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+                    <p className="mt-1 text-sm text-foreground">{n.text}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onDismiss(n.id)}
+                    aria-label="Dismiss notification"
+                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -1238,3 +1343,4 @@ function NotificationsPanel({
     </div>
   );
 }
+
