@@ -26,9 +26,13 @@ import {
   listBudgets, createBudget, updateBudget as updateBudgetFn, deleteBudget as deleteBudgetFn,
   listEmergency, createEmergency, updateEmergency as updateEmergencyFn, deleteEmergency as deleteEmergencyFn,
   listEmis, createEmi, updateEmi as updateEmiFn, deleteEmi as deleteEmiFn,
+  listSettlements, createSettlement, deleteSettlement as deleteSettlementFn,
 } from "@/lib/money.functions";
 import { listCategories } from "@/lib/categories.functions";
 import { AddExpenseDialog, type NewExpense } from "@/components/AddExpenseDialog";
+import { AddBillDialog, type NewBill } from "@/components/AddBillDialog";
+import { SettleBillDialog, type NewSettlement } from "@/components/SettleBillDialog";
+import { AddSavingsDialog, type NewSavings } from "@/components/AddSavingsDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
 
