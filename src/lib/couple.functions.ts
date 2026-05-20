@@ -32,7 +32,7 @@ export const getMe = createServerFn({ method: "GET" })
       couple = c;
       const { data: p } = await supabase
         .from("profiles")
-        .select("id, name, avatar_url, partner_label, gender")
+        .select("id, name, avatar_url, partner_label, gender, chat_status")
         .eq("couple_id", profile.couple_id)
         .neq("id", userId)
         .maybeSingle();
