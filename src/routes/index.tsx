@@ -1362,6 +1362,7 @@ function Index() {
       <AddBillDialog open={billDialogOpen} onOpenChange={setBillDialogOpen} onAdd={addBill} myName={myName} partnerName={partnerName} />
       <SettleBillDialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen} onAdd={addSettlement} myName={myName} partnerName={partnerName} />
       <AddSavingsDialog open={savingsDialogOpen} onOpenChange={setSavingsDialogOpen} onAdd={addEmergency} myName={myName} partnerName={partnerName} />
+      <AddEmiDialog open={emiDialogOpen} onOpenChange={setEmiDialogOpen} onAdd={addEmi} myName={myName} partnerName={partnerName} />
     </main>
   );
 }
