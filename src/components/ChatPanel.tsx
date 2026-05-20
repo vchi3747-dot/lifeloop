@@ -131,10 +131,13 @@ export function ChatPanel({
     return () => clearInterval(t);
   }, []);
 
-  // Mark my own last_seen whenever the chat is visible or new messages arrive
+  // Mark my own last_seen whenever the chat is visible, new messages arrive, or on a 30s heartbeat
   useEffect(() => {
     if (!coupleId || !myId) return;
-    markSeenFn().then(() => qc.invalidateQueries({ queryKey: ["chat-seen", coupleId] })).catch(() => {});
+    const ping = () => markSeenFn().then(() => qc.invalidateQueries({ queryKey: ["chat-seen", coupleId] })).catch(() => {});
+    ping();
+    const t = setInterval(ping, 30000);
+    return () => clearInterval(t);
   }, [coupleId, myId, data?.messages?.length, markSeenFn, qc]);
 
   useEffect(() => {
