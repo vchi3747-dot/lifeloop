@@ -612,10 +612,6 @@ function Index() {
       <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         <header className="rise-in flex flex-col gap-5 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <div className="mb-3 flex items-center gap-3">
-              <span className="h-2.5 w-2.5 rounded-full bg-ambient shadow-glow" />
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-quiet">Private protocol active</p>
-            </div>
             <div className="flex items-center gap-3">
               <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
                 {hasPartnerName ? (
@@ -653,11 +649,6 @@ function Index() {
               </button>
               <HamburgerMenu coupleId={coupleId} />
             </div>
-          </div>
-          <div className="grid grid-cols-3 gap-3 text-right text-sm text-muted-foreground sm:gap-8">
-            <Status label="Sync" value="Secure" highlight />
-            <Status label="Reminders" value={`${upcomingReminders.length} due`} />
-            <Status label="Focus" value="Us" />
           </div>
         </header>
 
