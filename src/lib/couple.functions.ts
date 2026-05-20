@@ -126,7 +126,7 @@ export const joinCouple = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const code = data.code.toUpperCase();
 
-    const { data: couple, error } = await supabase
+    const { data: couple, error } = await supabaseAdmin
       .from("couples")
       .select("*")
       .eq("invite_code", code)
