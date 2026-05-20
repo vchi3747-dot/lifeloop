@@ -82,13 +82,11 @@ export function AddBillDialog({
 
   const submit = () => {
     const n = Number(amount);
-    const day = parseInt(dueDay, 10);
     const shares = computedShares();
-    if (!title.trim() || !n || n <= 0 || !day || !shares) return;
+    if (!title.trim() || !n || n <= 0 || !shares) return;
     onAdd({
       title: title.trim(),
       amount: n,
-      dueDay: Math.max(1, Math.min(31, day)),
       shareA: shares.a, shareB: shares.b,
       paidBy,
     });
