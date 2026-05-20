@@ -465,7 +465,13 @@ function Index() {
 
   const expenses = useMemo(() => (expensesData?.expenses ?? []).map((r: any) => ({
     id: r.id, category: r.category ?? "", amount: Number(r.amount) || 0, paidBy: r.paid_by_label ?? "Both", note: r.notes ?? "",
+    spentOn: r.spent_on as string,
   })), [expensesData]);
+  const listCategoriesFn = useServerFn(listCategories);
+  const { data: categoriesData } = useQuery({ queryKey: ["categories", coupleId], queryFn: () => listCategoriesFn(), enabled: !!coupleId });
+  const categoryNames = useMemo(() => (categoriesData?.categories ?? []).map((c: any) => c.name as string), [categoriesData]);
+  const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [expensesView, setExpensesView] = useState<"month" | "year">("month");
   const bills = useMemo(() => (billsData?.bills ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", amount: Number(r.amount) || 0,
     sarahShare: Math.round((Number(r.share_a) || 0) * 100),
@@ -515,9 +521,12 @@ function Index() {
     try { await updateExpenseSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
     catch (e) { onErr(e, "Failed to update expense"); }
   };
-  const addExpense = async () => {
-    try { await createExpenseFn({ data: {} }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
-    catch (e) { onErr(e, "Failed to add expense"); }
+  const addExpense = async (e: NewExpense) => {
+    try {
+      await createExpenseFn({ data: { category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn } });
+      qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
+      toast.success("Expense added");
+    } catch (err) { onErr(err, "Failed to add expense"); }
   };
   const deleteExpense = async (id: string) => {
     try { await deleteExpenseSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
