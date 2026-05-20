@@ -1298,7 +1298,7 @@ function Index() {
               evts.push({ id: `rem-${r.id}`, kind: "reminder", title: r.title, date: new Date(r.dueDate), done: r.done });
             }
             for (const e of emis) {
-              if (e.nextDue) evts.push({ id: `emi-${e.id}`, kind: "emi", title: `${e.title} EMI`, date: new Date(e.nextDue), meta: `${currencySymbol}${e.monthly}` });
+              if (e.nextDue) evts.push({ id: `emi-${e.id}`, kind: "emi", title: `${e.title} EMI`, date: new Date(e.nextDue), meta: `${cur}${e.monthly}` });
             }
             // Bills recur monthly on due_day — surface for the current cursor month + next/prev shown days
             const today = new Date();
@@ -1307,7 +1307,7 @@ function Index() {
               for (const b of bills) {
                 const day = Math.max(1, Math.min(28, Number(b.dueDay) || 1));
                 const d = new Date(month.getFullYear(), month.getMonth(), day);
-                evts.push({ id: `bill-${b.id}-${offset}`, kind: "bill", title: b.title, date: d, meta: `${currencySymbol}${b.amount}` });
+                evts.push({ id: `bill-${b.id}-${offset}`, kind: "bill", title: b.title, date: d, meta: `${cur}${b.amount}` });
               }
             }
             const quickAdd = async ({ kind, title, date }: { kind: "task" | "reminder"; title: string; date: Date }) => {
