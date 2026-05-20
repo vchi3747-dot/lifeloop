@@ -202,6 +202,7 @@ export const upsertBudget = createServerFn({ method: "POST" })
     return { id: row.id };
   });
 
+export const createBudget = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
     z.object({
