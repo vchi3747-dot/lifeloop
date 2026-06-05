@@ -20,9 +20,9 @@ bunx wrangler login
 3. Add runtime secrets to the Worker:
 
 ```bash
-bunx wrangler secret put SUPABASE_URL --name tanstack-start-app
-bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY --name tanstack-start-app
-bunx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --name tanstack-start-app
+bunx wrangler secret put SUPABASE_URL --name lifeloop
+bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY --name lifeloop
+bunx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --name lifeloop
 ```
 
 Use the same Supabase values from your local `.env`. The service role key must
