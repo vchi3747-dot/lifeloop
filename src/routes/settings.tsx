@@ -214,15 +214,16 @@ function SettingsPage() {
   );
 }
 
-function Section({ icon, title, subtitle, children }: { icon: React.ReactNode; title: string; subtitle?: string; children: React.ReactNode }) {
+function Section({ icon, title, subtitle, action, children }: { icon: React.ReactNode; title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="mt-6 rounded-2xl border border-border bg-console/55 p-4 shadow-console backdrop-blur-xl">
       <div className="mb-3 flex items-center gap-2">
         <span className="rounded-full border border-ambient/40 bg-ambient-dim p-1.5 text-ambient">{icon}</span>
-        <div>
+        <div className="flex-1">
           <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
           {subtitle && <p className="text-[0.7rem] text-muted-foreground">{subtitle}</p>}
         </div>
+        {action}
       </div>
       {children}
     </section>
