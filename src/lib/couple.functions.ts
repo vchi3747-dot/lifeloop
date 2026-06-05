@@ -14,7 +14,9 @@ export const getMe = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const { data: profile, error } = await supabase
+    // Use admin client to read self profile incl. phone/dob (column-level RLS
+    // hides these from the regular authenticated role).
+    const { data: profile, error } = await supabaseAdmin
       .from("profiles")
       .select("*")
       .eq("id", userId)
