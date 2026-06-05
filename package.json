@@ -9,7 +9,10 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "mobile": "vite build && cap sync",
+    "mobile:ios": "vite build && cap sync ios && cap run ios",
+    "mobile:android": "vite build && cap sync android && cap run android"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.0",
