@@ -1,11 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2, Heart, Copy, RefreshCw, UserPlus, LogOut as Leave, User, Save } from "lucide-react";
+import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2, Heart, Copy, RefreshCw, UserPlus, LogOut as Leave, User, Save, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CURRENCIES, THEMES, biometricSupported, registerBiometric, useApp } from "@/lib/app-store";
 import { getMe, createCouple, joinCouple, leaveCouple, upsertMyProfile } from "@/lib/couple.functions";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -210,15 +214,16 @@ function SettingsPage() {
   );
 }
 
-function Section({ icon, title, subtitle, children }: { icon: React.ReactNode; title: string; subtitle?: string; children: React.ReactNode }) {
+function Section({ icon, title, subtitle, action, children }: { icon: React.ReactNode; title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="mt-6 rounded-2xl border border-border bg-console/55 p-4 shadow-console backdrop-blur-xl">
       <div className="mb-3 flex items-center gap-2">
         <span className="rounded-full border border-ambient/40 bg-ambient-dim p-1.5 text-ambient">{icon}</span>
-        <div>
+        <div className="flex-1">
           <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
           {subtitle && <p className="text-[0.7rem] text-muted-foreground">{subtitle}</p>}
         </div>
+        {action}
       </div>
       {children}
     </section>
@@ -338,13 +343,67 @@ function CoupleSection() {
   );
 }
 
+const GENDER_LABELS: Record<string, string> = {
+  male: "Male",
+  female: "Female",
+  other: "Other",
+  prefer_not_to_say: "Prefer not to say",
+};
+const LABEL_LABELS: Record<string, string> = {
+  spouse: "Spouse",
+  girlfriend: "Girlfriend",
+  boyfriend: "Boyfriend",
+  partner: "Partner",
+};
+
 function ProfileSection() {
-  const qc = useQueryClient();
   const fetchMe = useServerFn(getMe);
-  const saveFn = useServerFn(upsertMyProfile);
   const { data, isLoading } = useQuery({ queryKey: ["me-couple"], queryFn: () => fetchMe() });
   const profile = data?.profile as any;
+  const [open, setOpen] = useState(false);
 
+  return (
+    <Section
+      icon={<User className="h-4 w-4" />}
+      title="Profile"
+      subtitle="Your name, birthday and partner details"
+      action={
+        <Button size="sm" variant="outline" onClick={() => setOpen(true)} disabled={isLoading || !profile} className="gap-1.5">
+          <Pencil className="h-3.5 w-3.5" /> Edit profile
+        </Button>
+      }
+    >
+      {isLoading ? (
+        <p className="text-xs text-muted-foreground">Loading…</p>
+      ) : !profile ? (
+        <p className="text-xs text-muted-foreground">No profile yet.</p>
+      ) : (
+        <dl className="grid gap-3 text-xs sm:grid-cols-2">
+          <ProfileRow label="Your name" value={profile.name} />
+          <ProfileRow label="Date of birth" value={profile.dob} />
+          <ProfileRow label="Gender" value={GENDER_LABELS[profile.gender] ?? "—"} />
+          <ProfileRow label="Relationship" value={profile.relationship_status === "married" ? "Married" : profile.relationship_status === "unmarried" ? "Unmarried" : "—"} />
+          <ProfileRow label="Partner label" value={LABEL_LABELS[profile.partner_label] ?? "—"} />
+          <ProfileRow label="Partner name" value={profile.partner_name} />
+        </dl>
+      )}
+      <ProfileEditDialog open={open} onOpenChange={setOpen} profile={profile} />
+    </Section>
+  );
+}
+
+function ProfileRow({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-background/40 px-3 py-2">
+      <dt className="text-[0.65rem] uppercase tracking-widest text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-foreground">{value || <span className="text-muted-foreground">—</span>}</dd>
+    </div>
+  );
+}
+
+function ProfileEditDialog({ open, onOpenChange, profile }: { open: boolean; onOpenChange: (v: boolean) => void; profile: any }) {
+  const qc = useQueryClient();
+  const saveFn = useServerFn(upsertMyProfile);
   const [name, setName] = useState("");
   const [dob, setDob] = useState("");
   const [gender, setGender] = useState<"male" | "female" | "other" | "prefer_not_to_say">("prefer_not_to_say");
@@ -354,14 +413,14 @@ function ProfileSection() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!profile) return;
+    if (!open || !profile) return;
     setName(profile.name ?? "");
     setDob(profile.dob ?? "");
     setGender(profile.gender ?? "prefer_not_to_say");
     setRelationship(profile.relationship_status ?? "unmarried");
     setPartnerLabel(profile.partner_label ?? "partner");
     setPartnerName(profile.partner_name ?? "");
-  }, [profile?.id]);
+  }, [open, profile?.id]);
 
   const onSave = async () => {
     if (!name.trim()) return toast.error("Name is required");
@@ -371,6 +430,7 @@ function ProfileSection() {
       await saveFn({ data: { name, dob, gender, relationship_status: relationship, partner_label: partnerLabel, partner_name: partnerName || "" } });
       toast.success("Profile updated");
       qc.invalidateQueries({ queryKey: ["me-couple"] });
+      onOpenChange(false);
     } catch (e: any) {
       toast.error(e.message ?? "Failed to save");
     } finally {
@@ -378,59 +438,72 @@ function ProfileSection() {
     }
   };
 
-  const inputCls = "w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-ambient focus:ring-2 focus:ring-ring";
-
   return (
-    <Section icon={<User className="h-4 w-4" />} title="Profile" subtitle="Your name, birthday and partner details">
-      {isLoading ? (
-        <p className="text-xs text-muted-foreground">Loading…</p>
-      ) : (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><User className="h-4 w-4" /> Edit profile</DialogTitle>
+          <DialogDescription>Updates only your profile. Your partner's details are managed by them.</DialogDescription>
+        </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1">
-            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Your name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={inputCls} />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Date of birth</span>
-            <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={inputCls} />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Gender</span>
-            <select value={gender} onChange={(e) => setGender(e.target.value as any)} className={inputCls}>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-              <option value="other">Other</option>
-              <option value="prefer_not_to_say">Prefer not to say</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Relationship</span>
-            <select value={relationship} onChange={(e) => setRelationship(e.target.value as any)} className={inputCls}>
-              <option value="unmarried">Unmarried</option>
-              <option value="married">Married</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Partner label</span>
-            <select value={partnerLabel} onChange={(e) => setPartnerLabel(e.target.value as any)} className={inputCls}>
-              <option value="spouse">Spouse</option>
-              <option value="girlfriend">Girlfriend</option>
-              <option value="boyfriend">Boyfriend</option>
-              <option value="partner">Partner</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Partner name</span>
-            <input value={partnerName} onChange={(e) => setPartnerName(e.target.value)} placeholder="Optional" className={inputCls} />
-          </label>
-          <div className="sm:col-span-2">
-            <button onClick={onSave} disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-ambient px-4 py-2 text-xs font-semibold text-ambient-foreground shadow-glow disabled:opacity-40">
-              <Save className="h-3.5 w-3.5" /> {busy ? "Saving…" : "Save profile"}
-            </button>
-          </div>
+          <Field label="Your name">
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+          </Field>
+          <Field label="Date of birth">
+            <Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
+          </Field>
+          <Field label="Gender">
+            <Select value={gender} onValueChange={(v) => setGender(v as any)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="male">Male</SelectItem>
+                <SelectItem value="female">Female</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
+                <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Relationship">
+            <Select value={relationship} onValueChange={(v) => setRelationship(v as any)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unmarried">Unmarried</SelectItem>
+                <SelectItem value="married">Married</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Partner label">
+            <Select value={partnerLabel} onValueChange={(v) => setPartnerLabel(v as any)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="spouse">Spouse</SelectItem>
+                <SelectItem value="girlfriend">Girlfriend</SelectItem>
+                <SelectItem value="boyfriend">Boyfriend</SelectItem>
+                <SelectItem value="partner">Partner</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Partner name">
+            <Input value={partnerName} onChange={(e) => setPartnerName(e.target.value)} placeholder="Optional" />
+          </Field>
         </div>
-      )}
-    </Section>
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+          <Button onClick={onSave} disabled={busy} className="gap-2">
+            <Save className="h-3.5 w-3.5" /> {busy ? "Updating…" : "Update profile"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="space-y-1">
+      <span className="block text-[0.65rem] uppercase tracking-widest text-muted-foreground">{label}</span>
+      {children}
+    </label>
   );
 }
 
