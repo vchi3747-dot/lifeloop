@@ -1,0 +1,105 @@
+# Running LifeInLoop Locally
+
+## Prerequisites
+
+Install:
+
+* Node.js 22+
+* Bun 1.3+
+* Git
+
+Verify installation:
+
+```bash
+node --version
+bun --version
+git --version
+```
+
+## Clone Repository
+
+```bash
+git clone <repository-url>
+cd lifeloop
+```
+
+## Configure Environment Variables
+
+Create a `.env` file in the project root and add the required environment variables:
+
+```env
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+Add any additional environment variables required by the application.
+
+## Install Dependencies
+
+```bash
+bun install
+```
+
+## Run Development Server
+
+```bash
+bun run dev
+```
+
+The application will start on a local development port (typically `http://localhost:8080`).
+
+Open the URL shown in the terminal.
+
+## Production Build
+
+Generate a production build:
+
+```bash
+bun run build
+```
+
+This creates:
+
+```text
+dist/
+├── client/
+└── server/
+```
+
+## Run Production Build Locally
+
+Start the generated server:
+
+```bash
+bun dist/server/server.js
+```
+
+The server will start on:
+
+```text
+http://localhost:3000
+```
+
+## Troubleshooting
+
+### Missing Dependencies
+
+```bash
+bun install
+```
+
+### Environment Variables Not Loaded
+
+Verify the `.env` file exists in the project root and contains valid values.
+
+### Port Already In Use
+
+Stop the process using the port or change the application port configuration.
+
+### Clean Install
+
+```bash
+rm -rf node_modules
+rm bun.lock
+bun install
+```
