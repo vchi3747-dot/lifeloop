@@ -14,7 +14,9 @@ export const getMe = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const { data: profile, error } = await supabase
+    // Use admin client to read self profile incl. phone/dob (column-level RLS
+    // hides these from the regular authenticated role).
+    const { data: profile, error } = await supabaseAdmin
       .from("profiles")
       .select("*")
       .eq("id", userId)
@@ -122,7 +124,7 @@ export const createCouple = createServerFn({ method: "POST" })
     });
     if (mErr) throw new Error(mErr.message);
 
-    await supabase.from("profiles").update({ couple_id: couple.id }).eq("id", userId);
+    await supabaseAdmin.from("profiles").update({ couple_id: couple.id }).eq("id", userId);
 
     return { couple };
   });
@@ -163,7 +165,7 @@ export const joinCouple = createServerFn({ method: "POST" })
         .eq("couple_id", me.couple_id);
       if ((myCount ?? 0) <= 1) {
         await supabase.from("couple_members").delete().eq("user_id", userId);
-        await supabase.from("profiles").update({ couple_id: null }).eq("id", userId);
+        await supabaseAdmin.from("profiles").update({ couple_id: null }).eq("id", userId);
       } else {
         throw new Error("You're already in an active couple. Leave it first.");
       }
@@ -182,7 +184,7 @@ export const joinCouple = createServerFn({ method: "POST" })
     });
     if (mErr) throw new Error(mErr.message);
 
-    await supabase.from("profiles").update({ couple_id: couple.id }).eq("id", userId);
+    await supabaseAdmin.from("profiles").update({ couple_id: couple.id }).eq("id", userId);
     await supabase
       .from("couples")
       .update({ status: "active", invite_code: null })
@@ -196,7 +198,7 @@ export const leaveCouple = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     await supabase.from("couple_members").delete().eq("user_id", userId);
-    await supabase.from("profiles").update({ couple_id: null }).eq("id", userId);
+    await supabaseAdmin.from("profiles").update({ couple_id: null }).eq("id", userId);
     return { ok: true };
   });
 
