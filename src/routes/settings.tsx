@@ -193,6 +193,8 @@ function SettingsPage() {
           </div>
         </Section>
 
+        <ProfileSection />
+
         <CoupleSection />
 
         <Section icon={<Lock className="h-4 w-4" />} title="Account" subtitle="">
