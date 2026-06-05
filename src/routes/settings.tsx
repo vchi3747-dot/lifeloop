@@ -1,11 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2, Heart, Copy, RefreshCw, UserPlus, LogOut as Leave } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2, Heart, Copy, RefreshCw, UserPlus, LogOut as Leave, User, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CURRENCIES, THEMES, biometricSupported, registerBiometric, useApp } from "@/lib/app-store";
-import { getMe, createCouple, joinCouple, leaveCouple } from "@/lib/couple.functions";
+import { getMe, createCouple, joinCouple, leaveCouple, upsertMyProfile } from "@/lib/couple.functions";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -193,6 +193,8 @@ function SettingsPage() {
           </div>
         </Section>
 
+        <ProfileSection />
+
         <CoupleSection />
 
         <Section icon={<Lock className="h-4 w-4" />} title="Account" subtitle="">
@@ -332,6 +334,102 @@ function CoupleSection() {
           </div>
         </div>
       ) : null}
+    </Section>
+  );
+}
+
+function ProfileSection() {
+  const qc = useQueryClient();
+  const fetchMe = useServerFn(getMe);
+  const saveFn = useServerFn(upsertMyProfile);
+  const { data, isLoading } = useQuery({ queryKey: ["me-couple"], queryFn: () => fetchMe() });
+  const profile = data?.profile as any;
+
+  const [name, setName] = useState("");
+  const [dob, setDob] = useState("");
+  const [gender, setGender] = useState<"male" | "female" | "other" | "prefer_not_to_say">("prefer_not_to_say");
+  const [relationship, setRelationship] = useState<"married" | "unmarried">("unmarried");
+  const [partnerLabel, setPartnerLabel] = useState<"spouse" | "girlfriend" | "boyfriend" | "partner">("partner");
+  const [partnerName, setPartnerName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!profile) return;
+    setName(profile.name ?? "");
+    setDob(profile.dob ?? "");
+    setGender(profile.gender ?? "prefer_not_to_say");
+    setRelationship(profile.relationship_status ?? "unmarried");
+    setPartnerLabel(profile.partner_label ?? "partner");
+    setPartnerName(profile.partner_name ?? "");
+  }, [profile?.id]);
+
+  const onSave = async () => {
+    if (!name.trim()) return toast.error("Name is required");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return toast.error("Pick a valid date of birth");
+    setBusy(true);
+    try {
+      await saveFn({ data: { name, dob, gender, relationship_status: relationship, partner_label: partnerLabel, partner_name: partnerName || "" } });
+      toast.success("Profile updated");
+      qc.invalidateQueries({ queryKey: ["me-couple"] });
+    } catch (e: any) {
+      toast.error(e.message ?? "Failed to save");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputCls = "w-full rounded-lg border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-ambient focus:ring-2 focus:ring-ring";
+
+  return (
+    <Section icon={<User className="h-4 w-4" />} title="Profile" subtitle="Your name, birthday and partner details">
+      {isLoading ? (
+        <p className="text-xs text-muted-foreground">Loading…</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1">
+            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Your name</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className={inputCls} />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Date of birth</span>
+            <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={inputCls} />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Gender</span>
+            <select value={gender} onChange={(e) => setGender(e.target.value as any)} className={inputCls}>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+              <option value="prefer_not_to_say">Prefer not to say</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Relationship</span>
+            <select value={relationship} onChange={(e) => setRelationship(e.target.value as any)} className={inputCls}>
+              <option value="unmarried">Unmarried</option>
+              <option value="married">Married</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Partner label</span>
+            <select value={partnerLabel} onChange={(e) => setPartnerLabel(e.target.value as any)} className={inputCls}>
+              <option value="spouse">Spouse</option>
+              <option value="girlfriend">Girlfriend</option>
+              <option value="boyfriend">Boyfriend</option>
+              <option value="partner">Partner</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Partner name</span>
+            <input value={partnerName} onChange={(e) => setPartnerName(e.target.value)} placeholder="Optional" className={inputCls} />
+          </label>
+          <div className="sm:col-span-2">
+            <button onClick={onSave} disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-ambient px-4 py-2 text-xs font-semibold text-ambient-foreground shadow-glow disabled:opacity-40">
+              <Save className="h-3.5 w-3.5" /> {busy ? "Saving…" : "Save profile"}
+            </button>
+          </div>
+        </div>
+      )}
     </Section>
   );
 }
