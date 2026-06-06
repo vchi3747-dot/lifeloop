@@ -95,7 +95,9 @@ function LoginPage() {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: trimmed,
-        options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
+        options: { shouldCreateUser: true
+          // , emailRedirectTo: window.location.origin
+        },
       });
       if (error) throw error;
       setEmail(trimmed);
@@ -116,8 +118,9 @@ function LoginPage() {
       if (otp === DEV_OTP) {
         const { tokenHash } = await devBypassOtp({ data: { email, otp } });
         const { error } = await supabase.auth.verifyOtp({
-          token_hash: tokenHash,
-          type: "magiclink",
+          email,
+          token: otp,
+          type: "email",
         });
         if (error) throw error;
         toast.success("Signed in (dev)");
