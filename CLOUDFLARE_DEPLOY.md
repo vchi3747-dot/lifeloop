@@ -1,4 +1,4 @@
-# Deploying LifeInLoop to Cloudflare
+# Deploying Lyfelon to Cloudflare
 
 This app builds as a TanStack Start/Nitro Worker. The deployable Cloudflare
 config is generated during the build at `.output/server/wrangler.json`.
@@ -20,9 +20,9 @@ bunx wrangler login
 3. Add runtime secrets to the Worker:
 
 ```bash
-bunx wrangler secret put SUPABASE_URL --name lifeloop
-bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY --name lifeloop
-bunx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --name lifeloop
+bunx wrangler secret put SUPABASE_URL --name lyfelon
+bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY --name lyfelon
+bunx wrangler secret put SUPABASE_SERVICE_ROLE_KEY --name lyfelon
 ```
 
 Use the same Supabase values from your local `.env`. The service role key must
@@ -73,5 +73,9 @@ VITE_SUPABASE_URL
 VITE_SUPABASE_PUBLISHABLE_KEY
 ```
 
-After deployment, update Supabase auth redirect/site URLs to include your
-Cloudflare Worker domain or custom domain.
+After deployment, update Supabase auth redirect/site URLs to include:
+
+```text
+https://lyfelon.in
+https://lyfelon.in/**
+```

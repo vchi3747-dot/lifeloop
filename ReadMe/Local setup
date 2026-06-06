@@ -1,4 +1,4 @@
-# Running LifeInLoop Locally
+# Running Lyfelon Locally
 
 ## Prerequisites
 
@@ -20,19 +20,21 @@ git --version
 
 ```bash
 git clone <repository-url>
-cd lifeloop
+cd <repo-folder>
 ```
 
 ## Configure Environment Variables
 
-Create a `.env` file in the project root and add the required environment variables:
+Create a `.env` file in the project root and add the required environment
+variables:
 
 ```env
 VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+SUPABASE_URL=your_supabase_url
+SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 ```
-
-Add any additional environment variables required by the application.
 
 ## Install Dependencies
 
@@ -46,60 +48,27 @@ bun install
 bun run dev
 ```
 
-The application will start on a local development port (typically `http://localhost:8080`).
+The application will start on a local development port, typically:
 
-Open the URL shown in the terminal.
+```text
+http://localhost:8080
+```
 
 ## Production Build
-
-Generate a production build:
 
 ```bash
 bun run build
 ```
 
-This creates:
+The Cloudflare deployable output is generated in:
 
 ```text
-dist/
-├── client/
-└── server/
+.output/server
+.output/public
 ```
 
-## Run Production Build Locally
-
-Start the generated server:
+## Cloudflare Deploy
 
 ```bash
-bun dist/server/server.js
-```
-
-The server will start on:
-
-```text
-http://localhost:3000
-```
-
-## Troubleshooting
-
-### Missing Dependencies
-
-```bash
-bun install
-```
-
-### Environment Variables Not Loaded
-
-Verify the `.env` file exists in the project root and contains valid values.
-
-### Port Already In Use
-
-Stop the process using the port or change the application port configuration.
-
-### Clean Install
-
-```bash
-rm -rf node_modules
-rm bun.lock
-bun install
+bun run deploy
 ```

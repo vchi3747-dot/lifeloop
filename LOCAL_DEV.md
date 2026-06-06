@@ -1,10 +1,8 @@
-# Running LifeInLoop Locally
+# Running Lyfelon Locally
 
 Run all commands from the repo root:
 
-```bash
-cd D:/LifeInLoop/lifeloop
-```
+Use the local path where you cloned this repo.
 
 ## Quick Start
 

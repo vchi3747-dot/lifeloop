@@ -1,4 +1,4 @@
-// LifeInLoop service worker — Phase 1: offline app shell
+// Lyfelon service worker - Phase 1: offline app shell
 // Strategy:
 //   - HTML navigations: network-first, fall back to cached shell
 //   - Static assets (JS/CSS/fonts/images): stale-while-revalidate

@@ -1,4 +1,4 @@
-package app.lovable.lifeinloop;
+package app.lyfelon;
 
 import com.getcapacitor.BridgeActivity;
 

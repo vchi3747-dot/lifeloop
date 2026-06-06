@@ -1,11 +1,11 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "app.lovable.lifeinloop",
-  appName: "LifeInLoop",
+  appId: "app.lyfelon",
+  appName: "Lyfelon",
   webDir: "dist",
   server: {
-    url: "https://lifeinloop.lovable.app",
+    url: "https://lyfelon.in",
     cleartext: false,
   },
 };
