@@ -688,9 +688,9 @@ function Index() {
 
 
   return (
-    <main className="min-h-screen overflow-hidden bg-background text-foreground console-grid pb-24 md:pb-0">
-      <section className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
-        <header className="rise-in flex flex-col gap-5 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
+    <main className="flex h-screen flex-col overflow-hidden bg-background text-foreground console-grid pb-24 md:pb-0">
+      <section className="mx-auto flex w-full max-w-7xl min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+        <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 rise-in flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
@@ -747,7 +747,7 @@ function Index() {
         )}
 
 
-        <nav className="rise-in sticky top-3 z-20 hidden rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur md:block" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
+        <nav className="rise-in sticky top-16 z-20 hidden rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur md:block" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
           <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((item) => {
               const active = activeTab === item.id;

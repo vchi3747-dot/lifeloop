@@ -47,14 +47,14 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       return;
     }
     if (auth.user && me) {
-      // Onboarding only requires the profile. Pairing with a partner is optional
-      // and can be done later from Settings → Couple.
+      // Onboarding requires the profile. Couple linking is always shown during onboarding
+      // (skip option provided in CoupleStep, pair later from Settings → Couple).
       const needsOnboarding = !me.profile?.onboarded_at;
       if (needsOnboarding && !onOnboarding) {
         navigate({ to: "/onboarding" });
-      } else if (!needsOnboarding && onOnboarding) {
-        navigate({ to: "/" });
       }
+      // NOTE: We intentionally removed the redirect away from /onboarding so that
+      // completing the profile step doesn't skip the couple-linking page.
     }
   }, [isReady, auth.user, me, location.pathname, onPublic, onOnboarding, navigate]);
 

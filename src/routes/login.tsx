@@ -14,10 +14,10 @@ const AUTH_SIGNAL_CHANNEL = "couple-copilot-auth";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Sign in · Couple Copilot" },
+      { title: "Sign in · Lyfelon" },
       {
         name: "description",
-        content: "Sign in to Couple Copilot with a one-time code sent to your email.",
+        content: "Sign in to Lyfelon with a one-time code sent to your email.",
       },
     ],
   }),
@@ -149,6 +149,9 @@ function LoginPage() {
       <div className="pointer-events-none absolute bottom-0 left-0 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
 
       <main className="relative mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-5 py-10">
+        <img src="/logo.png" alt="Lyfelon logo" className="mb-0 h-20 w-20 object-contain" />
+        <img src="/lyfelon.png" alt="Lyfelon" className="-mt-10 h-45 w-auto object-contain" />
+        <img src="/lyfelon.png" alt="Lyfelon" className="-mt-10 h-45 w-auto object-contain" />
         <div className="mb-6 flex items-center gap-2 rounded-full border border-border bg-console/60 px-3 py-1.5 text-[0.7rem] uppercase tracking-[0.25em] text-muted-foreground backdrop-blur-xl">
           <ShieldCheck className="h-3.5 w-3.5 text-ambient" /> Secure access
         </div>
