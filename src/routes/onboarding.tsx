@@ -1,11 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Copy, Loader2, UserPlus, Sparkles, Share2, LogOut } from "lucide-react";
+import { ArrowRight, Copy, Loader2, UserPlus, Sparkles, Share2, LogOut, RefreshCw } from "lucide-react";
 import { useApp } from "@/lib/app-store";
-import { createCouple, getMe, joinCouple, upsertMyProfile } from "@/lib/couple.functions";
+import { createCouple, getMe, joinCouple, upsertMyProfile, regenerateInviteCode } from "@/lib/couple.functions";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({ meta: [{ title: "Set up · Couple Copilot" }] }),
@@ -18,14 +17,13 @@ function OnboardingPage() {
   const { auth, isReady, lock, setPin, signOut } = useApp();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const getMeFn = useServerFn(getMe);
   const [editProfile, setEditProfile] = useState(false);
   const [skipCouple, setSkipCouple] = useState(false);
   const [viewCouple, setViewCouple] = useState(false);
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ["me"],
-    queryFn: () => getMeFn(),
+    queryFn: () => getMe(),
     enabled: isReady && !!auth.user,
   });
 
@@ -117,7 +115,6 @@ function Stepper({ step }: { step: Step }) {
 }
 
 function ProfileStep({ initial, onDone }: { initial: { name: string | null; dob: string | null; gender: "male" | "female" | "other" | "prefer_not_to_say" | null; relationship_status: "married" | "unmarried" | null; partner_name: string | null } | null; onDone: () => void }) {
-  const upsertFn = useServerFn(upsertMyProfile);
   const [name, setName] = useState(initial?.name ?? "");
   const [dob, setDob] = useState(initial?.dob ?? "");
   const [gender, setGender] = useState<"male" | "female" | "other" | "prefer_not_to_say">(initial?.gender ?? "male");
@@ -137,12 +134,12 @@ function ProfileStep({ initial, onDone }: { initial: { name: string | null; dob:
     if (!dob) return toast.error("Enter your date of birth");
     setBusy(true);
     try {
-      await upsertFn({ data: {
+      await upsertMyProfile({
         name: name.trim(), dob, gender,
         relationship_status: status,
         partner_label: partnerLabel,
         partner_name: partnerName.trim(),
-      } });
+      });
       toast.success("Profile saved");
       onDone();
     } catch (e) {
@@ -157,7 +154,7 @@ function ProfileStep({ initial, onDone }: { initial: { name: string | null; dob:
         <p className="mt-1 text-sm text-muted-foreground">We use this to personalise the dashboard for both of you.</p>
       </header>
       <Field label="Your name">
-        <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Sarah" />
+        <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Nicknames would be cute." />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date of birth">
@@ -195,8 +192,6 @@ function ProfileStep({ initial, onDone }: { initial: { name: string | null; dob:
 }
 
 function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typeof getMe>>; onDone: () => void; onBack: () => void; onSkip: () => void }) {
-  const createFn = useServerFn(createCouple);
-  const joinFn = useServerFn(joinCouple);
   const [mode, setMode] = useState<"choose" | "create" | "join">(me.couple ? "create" : "choose");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -205,7 +200,7 @@ function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typ
   const handleCreate = async () => {
     setBusy(true);
     try {
-      const res = await createFn();
+      const res = await createCouple();
       setInvite(res.couple?.invite_code ?? null);
       setMode("create");
       toast.success("Couple created");
@@ -219,7 +214,7 @@ function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typ
     if (code.trim().length < 4) return toast.error("Enter the invite code");
     setBusy(true);
     try {
-      await joinFn({ data: { code: code.trim() } });
+      await joinCouple({ code: code.trim() });
       toast.success("Joined!");
       onDone();
     } catch (e) {
@@ -302,6 +297,23 @@ function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typ
               <p className="mt-2 text-4xl font-bold tracking-[0.4em] tabular-nums">{invite}</p>
               <p className="mt-2 text-xs text-muted-foreground">Expires in 7 days</p>
             </div>
+            <button
+              onClick={async () => {
+                if (!confirm("Generate a new invite code? The old one will stop working.")) return;
+                setBusy(true);
+                try {
+                  const res = await regenerateInviteCode();
+                  setInvite(res.invite_code);
+                  toast.success("New code generated");
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : "Failed");
+                } finally { setBusy(false); }
+              }}
+              disabled={busy}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background/40 py-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-60"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Regenerate code
+            </button>
             <div className="grid grid-cols-2 gap-2">
               <button onClick={copy} className="flex items-center justify-center gap-2 rounded-xl border border-border bg-background/40 py-3 text-sm hover:border-ambient/40">
                 <Copy className="h-4 w-4" /> Copy

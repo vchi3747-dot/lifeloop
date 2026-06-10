@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
-import { CalendarIcon, ArrowRight } from "lucide-react";
+import { CalendarIcon, ArrowRight, ArrowLeftRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,17 +19,20 @@ export type NewSettlement = {
   note: string;
 };
 
+export type SettlementEditData = NewSettlement & { id: string };
+
 export function SettleBillDialog({
-  open, onOpenChange, onAdd, myName, partnerName, suggestedFrom, suggestedTo, suggestedAmount,
+  open, onOpenChange, onAdd, myName, partnerName, suggestedFrom, suggestedTo, suggestedAmount, editData,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  onAdd: (s: NewSettlement) => void;
+  onAdd: (s: NewSettlement & { id?: string }) => void;
   myName: string;
   partnerName: string;
   suggestedFrom?: string;
   suggestedTo?: string;
   suggestedAmount?: number;
+  editData?: SettlementEditData | null;
 }) {
   const [fromLabel, setFromLabel] = useState(myName);
   const [toLabel, setToLabel] = useState(partnerName);
@@ -39,17 +42,26 @@ export function SettleBillDialog({
 
   useEffect(() => {
     if (open) {
-      setFromLabel(suggestedFrom ?? myName);
-      setToLabel(suggestedTo ?? partnerName);
-      setAmount(suggestedAmount && suggestedAmount > 0 ? String(suggestedAmount.toFixed(2)) : "");
-      setNote(""); setDate(new Date());
+      if (editData) {
+        setFromLabel(editData.fromLabel);
+        setToLabel(editData.toLabel);
+        setAmount(String(editData.amount));
+        setNote(editData.note);
+        setDate(new Date(editData.settledOn));
+      } else {
+        setFromLabel(suggestedFrom ?? myName);
+        setToLabel(suggestedTo ?? partnerName);
+        setAmount(suggestedAmount && suggestedAmount > 0 ? String(suggestedAmount.toFixed(2)) : "");
+        setNote(""); setDate(new Date());
+      }
     }
-  }, [open, myName, partnerName, suggestedFrom, suggestedTo, suggestedAmount]);
+  }, [open, myName, partnerName, suggestedFrom, suggestedTo, suggestedAmount, editData]);
 
   const submit = () => {
     const n = Number(amount);
     if (!n || n <= 0 || fromLabel === toLabel) return;
     onAdd({
+      ...(editData ? { id: editData.id } : {}),
       fromLabel, toLabel,
       amount: n,
       settledOn: date.toISOString().slice(0, 10),
@@ -63,7 +75,7 @@ export function SettleBillDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Settle up</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{editData ? "Edit settlement" : "Settle up"}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
             <div className="space-y-1.5">
@@ -73,7 +85,18 @@ export function SettleBillDialog({
                 <SelectContent>{people.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <ArrowRight className="mb-2 h-4 w-4 text-muted-foreground" />
+            <button
+              type="button"
+              onClick={() => {
+                setFromLabel(toLabel);
+                setToLabel(fromLabel);
+              }}
+              className="mb-2 rounded-md border border-border p-1 text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient"
+              aria-label="Swap names"
+              title="Swap names"
+            >
+              <ArrowLeftRight className="h-4 w-4" />
+            </button>
             <div className="space-y-1.5">
               <Label>To</Label>
               <Select value={toLabel} onValueChange={setToLabel}>
@@ -112,7 +135,7 @@ export function SettleBillDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={submit} disabled={!amount || Number(amount) <= 0 || fromLabel === toLabel}>Record settlement</Button>
+          <Button onClick={submit} disabled={!amount || Number(amount) <= 0 || fromLabel === toLabel}>{editData ? "Save changes" : "Record settlement"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

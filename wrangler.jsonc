@@ -4,4 +4,15 @@
   "compatibility_date": "2025-09-24",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "lyfelon.in", "custom_domain": true }
+  ],
+  "env": {
+    "staging": {
+      "name": "lyfelon-staging",
+      "workers_dev": true,
+      "routes": []
+    }
+  }
 }

@@ -1,13 +1,15 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
-import { Menu, Lock, Settings as SettingsIcon, Plus, Trash2, MessageCircle, KeyRound, X, Tag, PieChart, UserCircle } from "lucide-react";
+import { Menu, Lock, Settings as SettingsIcon, Plus, Trash2, MessageCircle, KeyRound, X, Tag, PieChart, UserCircle, Pencil } from "lucide-react";
 import { CategoriesDialog } from "@/components/CategoriesDialog";
 import { BudgetPlanDialog } from "@/components/BudgetPlanDialog";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { listVaultItems, createVaultItem, deleteVaultItem } from "@/lib/vault.functions";
+import { setChatStatus } from "@/lib/couple.functions";
 
 type VaultItem = {
   id: string;
@@ -17,11 +19,27 @@ type VaultItem = {
   created_at: string;
 };
 
-export function HamburgerMenu({ coupleId }: { coupleId: string | undefined }) {
-  const [open, setOpen] = useState(false);
+export function HamburgerMenu({ open, onOpenChange, coupleId, myName, myAvatar, myStatus }: { open: boolean; onOpenChange: (v: boolean) => void; coupleId: string | undefined; myName?: string; myAvatar?: string | null; myStatus?: string | null }) {
+  const setOpen = onOpenChange;
   const [vaultOpen, setVaultOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
+  const [editingStatus, setEditingStatus] = useState(false);
+  const [statusDraft, setStatusDraft] = useState(myStatus ?? "");
+  const qc = useQueryClient();
+
+  // Sync statusDraft when myStatus changes externally
+  useEffect(() => { setStatusDraft(myStatus ?? ""); }, [myStatus]);
+
+  const saveStatus = async (value: string | null) => {
+    try {
+      await setChatStatus({ status: value });
+      setEditingStatus(false);
+      qc.invalidateQueries({ queryKey: ["me"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to update status");
+    }
+  };
 
   return (
     <>
@@ -41,7 +59,59 @@ export function HamburgerMenu({ coupleId }: { coupleId: string | undefined }) {
               Menu
             </SheetTitle>
           </SheetHeader>
-          <nav className="mt-6 flex flex-col gap-1">
+          {/* User profile card with DP + status */}
+          {myName && (
+            <div className="mt-4 flex flex-col items-center gap-2 border-b border-border pb-4">
+              <Avatar className="h-14 w-14 border-2 border-ambient/40 shadow-glow">
+                {myAvatar ? (
+                  <img src={myAvatar} alt={myName} className="aspect-square h-full w-full rounded-full object-cover" />
+                ) : (
+                  <AvatarFallback className="bg-ambient-dim text-ambient text-lg font-semibold">
+                    {myName.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                )}
+              </Avatar>
+              <p className="text-sm font-semibold text-foreground">{myName}</p>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                {editingStatus ? (
+                  <>
+                    <input
+                      autoFocus
+                      value={statusDraft}
+                      maxLength={60}
+                      onChange={(e) => setStatusDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") { e.preventDefault(); saveStatus(statusDraft.trim() || null); }
+                        if (e.key === "Escape") { setEditingStatus(false); setStatusDraft(myStatus ?? ""); }
+                      }}
+                      placeholder="e.g. In a meeting…"
+                      className="w-28 rounded-md border border-border bg-background/60 px-2 py-1 text-xs outline-none focus:border-ambient"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => saveStatus(statusDraft.trim() || null)}
+                      className="rounded-md border border-border px-2 py-1 text-[0.65rem] font-semibold hover:bg-panel-hover"
+                    >
+                      Save
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="italic text-muted-foreground/80">{myStatus || "Add status"}</span>
+                    <button
+                      type="button"
+                      onClick={() => { setEditingStatus(true); setStatusDraft(myStatus ?? ""); }}
+                      aria-label="Edit status"
+                      className="rounded-md border border-border p-1 hover:bg-panel-hover"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+          <nav className="mt-4 flex flex-col gap-1">
             <Link
               to="/settings"
               onClick={() => setOpen(false)}
@@ -125,13 +195,9 @@ export function VaultDrawer({
   coupleId: string | undefined;
 }) {
   const qc = useQueryClient();
-  const listFn = useServerFn(listVaultItems);
-  const createFn = useServerFn(createVaultItem);
-  const deleteFn = useServerFn(deleteVaultItem);
-
   const { data } = useQuery({
     queryKey: ["vault", coupleId],
-    queryFn: () => listFn(),
+    queryFn: () => listVaultItems(),
     enabled: !!coupleId && open,
   });
 
@@ -144,7 +210,7 @@ export function VaultDrawer({
   const add = async () => {
     if (!label.trim() || !value.trim()) return;
     try {
-      await createFn({ data: { label: label.trim(), value: value.trim(), category } });
+      await createVaultItem({ label: label.trim(), value: value.trim(), category });
       setLabel("");
       setValue("");
       qc.invalidateQueries({ queryKey: ["vault", coupleId] });
@@ -156,7 +222,7 @@ export function VaultDrawer({
 
   const remove = async (id: string) => {
     try {
-      await deleteFn({ data: { id } });
+      await deleteVaultItem({ id });
       qc.invalidateQueries({ queryKey: ["vault", coupleId] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to delete");

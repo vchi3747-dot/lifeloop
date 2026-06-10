@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { format } from "date-fns";
-import { LayoutDashboard, ListChecks, AlarmClock, Heart, CalendarDays, Bell, X, Wallet, MessageCircle, Trash2, ChevronDown } from "lucide-react";
+import { LayoutDashboard, Heart, Bell, X, Wallet, MessageCircle, Trash2, ChevronDown, User } from "lucide-react";
 import { HamburgerMenu } from "@/components/HamburgerMenu";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { toTitleCase } from "@/lib/utils";
@@ -38,6 +38,9 @@ import { AddEmiDialog, type NewEmi } from "@/components/AddEmiDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
 import { CalendarPanel, type CalEvent } from "@/components/CalendarPanel";
+import { HomePanel } from "@/components/HomePanel";
+import { LifePanel } from "@/components/LifePanel";
+import { ProfilePanel } from "@/components/ProfilePanel";
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
@@ -118,16 +121,14 @@ const initialEmis = [
   { id: "emi-laptop", title: "Laptop EMI", monthly: 95, remaining: 6, nextDue: "08 Nov", owner: "Sarah" },
 ];
 
-type TabId = "timeline" | "tasks" | "reminders" | "wishlist" | "money" | "calendar" | "chat";
+type TabId = "home" | "chat" | "life" | "money" | "profile";
 
 const tabs: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: "timeline", label: "Timeline", icon: LayoutDashboard },
+  { id: "home", label: "Home", icon: LayoutDashboard },
   { id: "chat", label: "Chat", icon: MessageCircle },
-  { id: "tasks", label: "Tasks", icon: ListChecks },
-  { id: "reminders", label: "Reminders", icon: AlarmClock },
-  { id: "wishlist", label: "Wishlist", icon: Heart },
+  { id: "life", label: "Life", icon: Heart },
   { id: "money", label: "Money", icon: Wallet },
-  { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "profile", label: "Profile", icon: User },
 ];
 
 
@@ -158,7 +159,7 @@ function Index() {
   const myName = toTitleCase(me?.profile?.name) || "You";
   const hasPartnerName = !!(me?.partner?.name?.trim() || me?.profile?.partner_name?.trim());
   const partnerName = toTitleCase(me?.partner?.name || me?.profile?.partner_name) || "Partner";
-  const [activeTab, setActiveTab] = useState<TabId>("timeline");
+  const [activeTab, setActiveTab] = useState<TabId>("home");
   type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emergency" | "emi";
   const [moneySection, setMoneySection] = useState<MoneySection>("overview");
   const qc = useQueryClient();
@@ -361,13 +362,13 @@ function Index() {
 
   const addTask = async (t: NewTask) => {
     try {
-      await createTaskFn({ data: {
+      await createTaskFn({
         title: t.title,
         details: t.details || null,
         priority: t.priority,
         ownerLabel: t.owner,
         dueDate: t.dueDate,
-      } });
+      });
       qc.invalidateQueries({ queryKey: ["tasks", coupleId] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to add task");
@@ -377,7 +378,7 @@ function Index() {
     const current = tasks.find((x) => x.id === id);
     if (!current) return;
     try {
-      await toggleTaskFn({ data: { id, done: !current.done } });
+      await toggleTaskFn({ id, done: !current.done });
       qc.invalidateQueries({ queryKey: ["tasks", coupleId] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to update task");
@@ -385,7 +386,7 @@ function Index() {
   };
   const deleteTask = async (id: string) => {
     try {
-      await deleteTaskFn2({ data: { id } });
+      await deleteTaskFn2({ id });
       qc.invalidateQueries({ queryKey: ["tasks", coupleId] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to delete task");
@@ -395,7 +396,7 @@ function Index() {
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
   const addWish = async (w: NewWish) => {
     try {
-      await createWishFn({ data: {
+      await createWishFn({
         title: w.title,
         details: w.details || null,
         priority: w.priority,
@@ -404,40 +405,40 @@ function Index() {
         financesArranged: w.financesArranged,
         price: w.price,
         saved: w.saved,
-      } });
+      });
       qc.invalidateQueries({ queryKey: ["wishes", coupleId] });
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed to add wish"); }
   };
   const toggleWishDone = async (id: string) => {
     const current = wishes.find((x) => x.id === id); if (!current) return;
-    try { await updateWishFn({ data: { id, done: !current.done } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    try { await updateWishFn({ id, done: !current.done }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update wish"); }
   };
   const deleteWish = async (id: string) => {
-    try { await deleteWishFn2({ data: { id } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    try { await deleteWishFn2({ id }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed to delete wish"); }
   };
   const updateWishSaved = async (id: string, value: string) => {
     const saved = Number(value) || 0;
-    try { await updateWishFn({ data: { id, saved } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    try { await updateWishFn({ id, saved }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update wish"); }
   };
   const toggleWishFinances = async (id: string) => {
     const current = wishes.find((x) => x.id === id); if (!current) return;
-    try { await updateWishFn({ data: { id, financesArranged: !current.financesArranged } }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
+    try { await updateWishFn({ id, financesArranged: !current.financesArranged }); qc.invalidateQueries({ queryKey: ["wishes", coupleId] }); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update wish"); }
   };
   const addReminder = async (r: NewReminder) => {
-    try { await createReminderFn({ data: { title: r.title, dueDate: r.dueDate, leadDays: r.leadDays } }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
+    try { await createReminderFn({ title: r.title, dueDate: r.dueDate, leadDays: r.leadDays }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed to add reminder"); }
   };
   const toggleReminderDone = async (id: string) => {
     const current = reminders.find((x) => x.id === id); if (!current) return;
-    try { await toggleReminderFn({ data: { id, done: !current.done } }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
+    try { await toggleReminderFn({ id, done: !current.done }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed to update reminder"); }
   };
   const deleteReminder = async (id: string) => {
-    try { await deleteReminderFn2({ data: { id } }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
+    try { await deleteReminderFn2({ id }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed to delete reminder"); }
   };
   const addNote = () => { setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]); pushNotif("added a vault note"); };
@@ -548,18 +549,18 @@ function Index() {
     else if (field === "category") patch.category = value;
     else if (field === "paidBy") patch.paidByLabel = value;
     else patch.notes = value;
-    try { await updateExpenseSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
+    try { await updateExpenseSrv(patch); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
     catch (e) { onErr(e, "Failed to update expense"); }
   };
   const addExpense = async (e: NewExpense) => {
     try {
-      await createExpenseFn({ data: { itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn } });
+      await createExpenseFn({ itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn });
       qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
       toast.success("Expense added");
     } catch (err) { onErr(err, "Failed to add expense"); }
   };
   const deleteExpense = async (id: string) => {
-    try { await deleteExpenseSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
+    try { await deleteExpenseSrv({ id }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
     catch (e) { onErr(e, "Failed to delete expense"); }
   };
 
@@ -573,29 +574,29 @@ function Index() {
       const n = parseInt(String(value).replace(/\D/g, ""), 10);
       patch.dueDay = Number.isFinite(n) ? Math.max(1, Math.min(31, n)) : 1;
     }
-    try { await updateBillSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
+    try { await updateBillSrv(patch); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
     catch (e) { onErr(e, "Failed to update bill"); }
   };
   const addBill = async (b: NewBill) => {
     try {
-      await createBillFn({ data: { title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy } });
+      await createBillFn({ title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy });
       qc.invalidateQueries({ queryKey: ["bills", coupleId] });
       toast.success("Bill added");
     } catch (e) { onErr(e, "Failed to add bill"); }
   };
   const addSettlement = async (s: NewSettlement) => {
     try {
-      await createSettlementFn({ data: { fromLabel: s.fromLabel, toLabel: s.toLabel, amount: s.amount, settledOn: s.settledOn, note: s.note || undefined } });
+      await createSettlementFn({ fromLabel: s.fromLabel, toLabel: s.toLabel, amount: s.amount, settledOn: s.settledOn, note: s.note || undefined });
       qc.invalidateQueries({ queryKey: ["settlements", coupleId] });
       toast.success("Settlement recorded");
     } catch (e) { onErr(e, "Failed to record settlement"); }
   };
   const deleteSettlement = async (id: string) => {
-    try { await deleteSettlementSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["settlements", coupleId] }); }
+    try { await deleteSettlementSrv({ id }); qc.invalidateQueries({ queryKey: ["settlements", coupleId] }); }
     catch (e) { onErr(e, "Failed to delete settlement"); }
   };
   const deleteBill = async (id: string) => {
-    try { await deleteBillSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
+    try { await deleteBillSrv({ id }); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
     catch (e) { onErr(e, "Failed to delete bill"); }
   };
 
@@ -603,15 +604,15 @@ function Index() {
     const patch: any = { id };
     if (field === "category") patch.category = value;
     else patch[field] = Number(value) || 0;
-    try { await updateBudgetSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
+    try { await updateBudgetSrv(patch); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
     catch (e) { onErr(e, "Failed to update budget"); }
   };
   const addBudget = async () => {
-    try { await createBudgetFn({ data: {} }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
+    try { await createBudgetFn({}); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
     catch (e) { onErr(e, "Failed to add budget"); }
   };
   const deleteBudget = async (id: string) => {
-    try { await deleteBudgetSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
+    try { await deleteBudgetSrv({ id }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
     catch (e) { onErr(e, "Failed to delete budget"); }
   };
 
@@ -620,25 +621,25 @@ function Index() {
     if (field === "holder") patch.holderLabel = value;
     else if (field === "note") patch.note = value;
     else patch[field] = Number(value) || 0;
-    try { await updateEmergencySrv({ data: patch }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
+    try { await updateEmergencySrv(patch); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
     catch (e) { onErr(e, "Failed to update emergency fund"); }
   };
   const addEmergency = async (s: NewSavings) => {
     try {
-      await createEmergencyFn({ data: {
+      await createEmergencyFn({
         kind: s.kind, holderLabel: s.holderLabel, amount: s.amount, target: s.target,
         whereHeld: s.whereHeld || undefined,
         withdrawDays: s.withdrawDays,
         claimDate: s.claimDate ?? null,
         policyNumber: s.policyNumber || undefined,
         note: s.note || undefined,
-      } });
+      });
       qc.invalidateQueries({ queryKey: ["emergency", coupleId] });
       toast.success(`${s.kind === "insurance" ? "Insurance" : "Savings"} added`);
     } catch (e) { onErr(e, "Failed to add"); }
   };
   const deleteEmergency = async (id: string) => {
-    try { await deleteEmergencySrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
+    try { await deleteEmergencySrv({ id }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
     catch (e) { onErr(e, "Failed to delete emergency fund"); }
   };
 
@@ -649,12 +650,12 @@ function Index() {
     else if (field === "remaining") patch.remainingMonths = Math.max(0, Math.floor(Number(value) || 0));
     else if (field === "nextDue") patch.nextDue = value || null;
     else patch.ownerLabel = value;
-    try { await updateEmiSrv({ data: patch }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
+    try { await updateEmiSrv(patch); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
     catch (e) { onErr(e, "Failed to update EMI"); }
   };
   const addEmi = async (e: NewEmi) => {
     try {
-      await createEmiFn({ data: { title: e.title, monthly: e.monthly, remainingMonths: e.remainingMonths, nextDue: e.nextDue, ownerLabel: e.ownerLabel } });
+      await createEmiFn({ title: e.title, monthly: e.monthly, remainingMonths: e.remainingMonths, nextDue: e.nextDue, ownerLabel: e.ownerLabel });
       qc.invalidateQueries({ queryKey: ["emis", coupleId] });
       toast.success("EMI added");
     } catch (err) { onErr(err, "Failed to add EMI"); }
@@ -665,13 +666,13 @@ function Index() {
     next.setMonth(next.getMonth() + 1);
     const remaining = Math.max(0, emi.remaining - 1);
     try {
-      await updateEmiSrv({ data: { id, remainingMonths: remaining, nextDue: next.toISOString().slice(0,10) } });
+      await updateEmiSrv({ id, remainingMonths: remaining, nextDue: next.toISOString().slice(0,10) });
       qc.invalidateQueries({ queryKey: ["emis", coupleId] });
       toast.success("Marked paid for this term");
     } catch (e) { onErr(e, "Failed to update EMI"); }
   };
   const deleteEmi = async (id: string) => {
-    try { await deleteEmiSrv({ data: { id } }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
+    try { await deleteEmiSrv({ id }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
     catch (e) { onErr(e, "Failed to delete EMI"); }
   };
 
@@ -776,6 +777,26 @@ function Index() {
 
         <div className="flex flex-col gap-4">
 
+          {activeTab === "home" && (
+            <HomePanel
+              myName={myName}
+              partnerName={partnerName}
+              coupleId={coupleId}
+              myId={auth.user?.id}
+              streak={(() => {
+                if (!me?.couple?.created_at) return 1;
+                const d = new Date(me.couple.created_at);
+                const now = new Date();
+                return Math.max(1, Math.round((now.getTime() - d.getTime()) / 86400000));
+              })()}
+              onOpenAddTask={() => setTaskDialogOpen(true)}
+              onOpenAddReminder={() => setReminderDialogOpen(true)}
+              onOpenAddWish={() => setWishDialogOpen(true)}
+              onOpenAddExpense={() => setExpenseDialogOpen(true)}
+              onNavigate={(tab) => setActiveTab(tab as TabId)}
+            />
+          )}
+
           {activeTab === "chat" && (
             <ChatPanel
               myId={auth.user?.id}
@@ -788,211 +809,34 @@ function Index() {
             />
           )}
 
-          {activeTab === "timeline" && (
-            <TimelinePanel coupleId={coupleId} myId={auth.user?.id} myName={myName} partnerName={partnerName} />
+          {activeTab === "life" && (
+            <LifePanel
+              myName={myName}
+              partnerName={partnerName}
+              coupleId={coupleId}
+              myId={auth.user?.id}
+              partnerId={me?.partner?.id}
+              cur={cur}
+              tasks={tasks}
+              wishes={wishes}
+              reminders={reminders}
+              emis={emis}
+              bills={bills}
+              onToggleTask={toggleTaskDone}
+              onDeleteTask={deleteTask}
+              onToggleReminder={toggleReminderDone}
+              onDeleteReminder={deleteReminder}
+              onToggleWish={toggleWishDone}
+              onDeleteWish={deleteWish}
+              onToggleWishFinances={toggleWishFinances}
+              onUpdateWishSaved={updateWishSaved}
+              onOpenAddTask={() => { setPrefillDate(null); setTaskDialogOpen(true); }}
+              onOpenAddReminder={() => { setPrefillDate(null); setReminderDialogOpen(true); }}
+              onOpenAddWish={() => setWishDialogOpen(true)}
+              onOpenAddTaskWithDate={(date) => { setPrefillDate(date); setTaskDialogOpen(true); }}
+              onOpenAddReminderWithDate={(date) => { setPrefillDate(date); setReminderDialogOpen(true); }}
+            />
           )}
-
-
-          {activeTab === "tasks" && (<section id="tasks" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "130ms" }}>
-            <div className="h-full rounded-xl border border-border bg-panel p-6">
-              <div className="mb-6 flex items-center justify-between">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Action matrix</h2>
-                <button type="button" onClick={() => setTaskDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
-              </div>
-              <div className="flex flex-col gap-3">
-                {sortedTasks.filter((t) => !t.done).map((task) => {
-                  const d = daysUntil(task.dueDate);
-                  const urgent = d !== null && d <= 1;
-                  return (
-                    <div key={task.id} className="group flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
-                      <Checkbox checked={task.done} onCheckedChange={() => toggleTaskDone(task.id)} className="mt-1" aria-label="Mark task done" />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="block text-sm text-panel-foreground">{task.title}</p>
-                          <PriorityBadge p={task.priority} />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner}</p>
-                        {task.details && <p className="mt-2 text-xs text-muted-foreground">{task.details}</p>}
-                        {task.dueDate ? (
-                          <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
-                            Due {format(new Date(task.dueDate), "PPP")} · {d === 0 ? "today" : d === 1 ? "tomorrow" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`}
-                          </p>
-                        ) : (
-                          <p className="mt-1 text-xs text-muted-foreground">No due date</p>
-                        )}
-                        <p className="mt-2 text-right text-[0.7rem] text-muted-foreground">Added by {task.addedBy}</p>
-                      </div>
-                      <DeleteButton onConfirm={() => deleteTask(task.id)} label="Delete task" itemName={task.title} />
-                    </div>
-                  );
-                })}
-                {sortedTasks.filter((t) => !t.done).length === 0 && <p className="text-sm text-muted-foreground">No open tasks. Tap Add to create one.</p>}
-              </div>
-
-              {tasks.some((t) => t.done) && (
-                <div className="mt-6 border-t border-border pt-4">
-                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed tasks</h3>
-                  <div className="flex flex-col gap-2">
-                    {tasks.filter((t) => t.done).map((task) => (
-                      <CompletedRow
-                        key={task.id}
-                        title={task.title}
-                        addedBy={task.addedBy}
-                        onToggle={() => toggleTaskDone(task.id)}
-                        onDelete={() => deleteTask(task.id)}
-                        deleteLabel="Delete task"
-                      >
-                        {task.details && <p className="text-xs text-muted-foreground">{task.details}</p>}
-                        <p className="text-xs text-muted-foreground">Owner: {task.owner} · Priority: {task.priority}</p>
-                        {task.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(task.dueDate), "PPP")}</p>}
-                      </CompletedRow>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>)}
-
-
-          {activeTab === "reminders" && (<section id="reminders" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "160ms" }}>
-            <div className="h-full rounded-xl border border-border bg-panel p-6">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setReminderDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
-                </div>
-              </div>
-              <div className="space-y-3">
-                {reminders.filter((r) => !r.done).map((r) => {
-                  const d = daysUntil(r.dueDate);
-                  const urgent = d !== null && d <= (r.leadDays ?? 0);
-                  return (
-                    <div key={r.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
-                      <Checkbox checked={r.done} onCheckedChange={() => toggleReminderDone(r.id)} className="mt-1" aria-label="Mark reminder done" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm text-panel-foreground">{r.title}</p>
-                        <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
-                          Due {format(new Date(r.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`} · alert {r.leadDays}d before
-                        </p>
-                        <p className="mt-2 text-right text-[0.7rem] text-muted-foreground">Added by {r.addedBy}</p>
-                      </div>
-                      <DeleteButton onConfirm={() => deleteReminder(r.id)} label="Delete reminder" itemName={r.title} />
-                    </div>
-                  );
-                })}
-                {reminders.filter((r) => !r.done).length === 0 && (
-                  <p className="text-sm text-muted-foreground">No reminders yet. Tap Add to create one.</p>
-                )}
-              </div>
-
-              {reminders.some((r) => r.done) && (
-                <div className="mt-6 border-t border-border pt-4">
-                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed reminders</h3>
-                  <div className="flex flex-col gap-2">
-                    {reminders.filter((r) => r.done).map((r) => (
-                      <CompletedRow
-                        key={r.id}
-                        title={r.title}
-                        addedBy={r.addedBy}
-                        onToggle={() => toggleReminderDone(r.id)}
-                        onDelete={() => deleteReminder(r.id)}
-                        deleteLabel="Delete reminder"
-                      >
-                        <p className="text-xs text-muted-foreground">Was due {format(new Date(r.dueDate), "PPP")} · alert {r.leadDays}d before</p>
-                      </CompletedRow>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>)}
-
-
-          {activeTab === "wishlist" && (<section id="wishlist" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "180ms" }}>
-            <div className="h-full rounded-xl border border-border bg-panel p-6">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
-                <button type="button" onClick={() => setWishDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">Add</button>
-              </div>
-              <div className="mt-1 grid gap-3">
-                {wishes.filter((w) => !w.done).map((wish) => {
-                  const d = daysUntil(wish.dueDate);
-                  const pct = wish.isProduct && !wish.financesArranged && wish.price > 0
-                    ? Math.min(100, Math.round((wish.saved / wish.price) * 100))
-                    : null;
-                  return (
-                    <article key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
-                      <div className="flex items-start gap-3">
-                        <Checkbox checked={wish.done} onCheckedChange={() => toggleWishDone(wish.id)} className="mt-1" aria-label="Mark wish fulfilled" />
-                        <div className="min-w-0 flex-1 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm text-panel-foreground">{wish.title}</p>
-                            <PriorityBadge p={wish.priority} />
-                          </div>
-                          {wish.details && <p className="text-xs text-muted-foreground">{wish.details}</p>}
-                          {wish.dueDate && (
-                            <p className="text-xs text-muted-foreground tabular-nums">
-                              Due {format(new Date(wish.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`}
-                            </p>
-                          )}
-                          {wish.isProduct && (
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                <span>Product · {cur}{wish.price}</span>
-                                <button type="button" onClick={() => toggleWishFinances(wish.id)} className={`rounded-full border px-2 py-0.5 text-[0.65rem] uppercase tracking-widest transition-colors ${wish.financesArranged ? "border-ambient/45 bg-ambient-dim text-ambient" : "border-border text-muted-foreground hover:border-ambient/35"}`}>
-                                  {wish.financesArranged ? "Finances arranged" : "Not arranged"}
-                                </button>
-                              </div>
-                              {!wish.financesArranged && wish.price > 0 && (
-                                <>
-                                  <div className="h-2 overflow-hidden rounded-full bg-background">
-                                    <div className="h-full rounded-full bg-ambient shadow-glow" style={{ width: `${pct}%` }} />
-                                  </div>
-                                  <div className="flex items-center justify-between text-[0.7rem] text-muted-foreground tabular-nums">
-                                    <span>{cur}{wish.saved} saved · {pct}%</span>
-                                    <label className="flex items-center gap-1">Saved
-                                      <input type="number" value={wish.saved} onChange={(e) => updateWishSaved(wish.id, e.target.value)} className="w-20 rounded-md border border-border bg-background/40 px-1 py-0.5 text-right text-foreground focus:outline-none focus:ring-2 focus:ring-ring" aria-label="Edit saved amount" />
-                                    </label>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          )}
-                          <p className="pt-1 text-right text-[0.7rem] text-muted-foreground">Added by {wish.addedBy}</p>
-                        </div>
-                        <DeleteButton onConfirm={() => deleteWish(wish.id)} label="Delete wishlist item" itemName={wish.title} />
-                      </div>
-                    </article>
-                  );
-                })}
-                {wishes.filter((w) => !w.done).length === 0 && <p className="text-sm text-muted-foreground">No active wishes. Tap Add to create one.</p>}
-              </div>
-
-              {wishes.some((w) => w.done) && (
-                <div className="mt-6 border-t border-border pt-4">
-                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Fulfilled wishes</h3>
-                  <div className="flex flex-col gap-2">
-                    {wishes.filter((w) => w.done).map((w) => (
-                      <CompletedRow
-                        key={w.id}
-                        title={w.title}
-                        addedBy={w.addedBy}
-                        onToggle={() => toggleWishDone(w.id)}
-                        onDelete={() => deleteWish(w.id)}
-                        deleteLabel="Delete wishlist item"
-                      >
-                        {w.details && <p className="text-xs text-muted-foreground">{w.details}</p>}
-                        <p className="text-xs text-muted-foreground">Priority: {w.priority}{w.isProduct ? ` · ${cur}${w.price}` : ""}</p>
-                        {w.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(w.dueDate), "PPP")}</p>}
-                      </CompletedRow>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>)}
-
-
 
           {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
             <div className="h-full rounded-xl border border-border bg-panel p-4 sm:p-6">
@@ -1008,7 +852,7 @@ function Index() {
                 {([
                   { id: "overview", label: "Overview" },
                   { id: "expenses", label: "Expenses" },
-                  { id: "bills", label: "Bills" },
+                  { id: "bills", label: "Split" },
                   { id: "budget", label: "Budget" },
                   { id: "emergency", label: "Emergency" },
                   { id: "emi", label: "EMIs" },
@@ -1293,38 +1137,13 @@ function Index() {
 
 
 
-          {activeTab === "calendar" && (() => {
-            const evts: CalEvent[] = [];
-            for (const t of tasks) {
-              if (t.dueDate) evts.push({ id: `task-${t.id}`, kind: "task", title: t.title, date: new Date(t.dueDate), done: t.done, meta: t.owner });
-            }
-            for (const r of reminders) {
-              evts.push({ id: `rem-${r.id}`, kind: "reminder", title: r.title, date: new Date(r.dueDate), done: r.done });
-            }
-            for (const e of emis) {
-              if (e.nextDue) evts.push({ id: `emi-${e.id}`, kind: "emi", title: `${e.title} EMI`, date: new Date(e.nextDue), meta: `${cur}${e.monthly}` });
-            }
-            // Bills recur monthly on due_day — surface for the current cursor month + next/prev shown days
-            const today = new Date();
-            for (const offset of [-1, 0, 1, 2]) {
-              const month = new Date(today.getFullYear(), today.getMonth() + offset, 1);
-              for (const b of bills) {
-                const day = Math.max(1, Math.min(28, Number(b.dueDay) || 1));
-                const d = new Date(month.getFullYear(), month.getMonth(), day);
-                evts.push({ id: `bill-${b.id}-${offset}`, kind: "bill", title: b.title, date: d, meta: `${cur}${b.amount}` });
-              }
-            }
-            const pickAdd = (kind: "task" | "reminder", date: Date) => {
-              setPrefillDate(date);
-              if (kind === "task") setTaskDialogOpen(true);
-              else setReminderDialogOpen(true);
-            };
-            return <CalendarPanel events={evts} onPickAdd={pickAdd} />;
-          })()}
-
 
         </div>
       </section>
+
+          {activeTab === "profile" && (
+            <ProfilePanel />
+          )}
 
       <nav
         aria-label="Bottom navigation"
@@ -1524,11 +1343,11 @@ function NotificationsPanel({
   const yourActivity = notifications.filter((n) => n.actor === myName).slice(0, 5);
   const hasAny = messages.length > 0 || reminders.length > 0 || partnerUpdates.length > 0 || yourActivity.length > 0;
   const entityToTab = (e?: NotifEntity): TabId => {
-    if (e === "task") return "tasks";
-    if (e === "wish") return "wishlist";
-    if (e === "reminder") return "reminders";
+    if (e === "task") return "life";
+    if (e === "wish") return "life";
+    if (e === "reminder") return "life";
     if (e === "message") return "chat";
-    return "timeline";
+    return "home";
   };
   return (
     <div
@@ -1602,7 +1421,7 @@ function NotificationsPanel({
                 <li key={r.id} className="rounded-lg border border-border bg-background/35 p-3">
                   <button
                     type="button"
-                    onClick={() => onNavigate("reminders")}
+                    onClick={() => onNavigate("life")}
                     className="w-full text-left focus:outline-none"
                   >
                     <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{r.type}</p>

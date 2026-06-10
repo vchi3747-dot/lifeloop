@@ -1,0 +1,46 @@
+1. title header has moved to extreme top on the phone getting mixed up with the mobile phone's notification bar. lets extend the header board a bit upto cover the notification bar to not mess the header titles and all
+2. while entering the user name on onboarding page, mention some prompting as "Nicknames would be cute."
+2. when I click on invite couple in the banner, it is taking me to settings but not directly to couple area in settings
+3. after app start up in phone, loading page should be present instead of letting user gets bored .
+4. for desktop application, lets keep lyfelon.com as a page it includes what this app do and lyfelon.com/login shoudl be the application can we do that? if so, please do, I will let you know what to be added in the lyfelon.in (for now, just add logo, name and login button)
+4.default invite code is showing as null create a default invite code at the time of on boarding. just give option to regenerate -> user should be capable of clicking regenerate code -> confirmation -> update the code.
+5. no push notification is being received upon chatting, we need push notification.
+6. lets put it like this... replace home with dashboard.. it should have a bar in the bottom just above the lower bar in which home, chat , money and calender are present.
+dashboard should consists of all the pending tasks and on the top, how many hours these all tasks for that day will consume.
+7.also habit tracker should be in the seconday menu in the dashboard.(just implement as per the design)
+8.in the chat menu, typing bar should be fixed just above the primary menu bar, chat status bar where status and online/offiline status are shown should be fixed just below the header. currently vertical scrolling is moving the chat typing area and chat status bar also, scrolling should only scroll the messages inside the chat, rest of the things should be fixed as is.
+9. in the cahat, in the caat status bar, we see Offline: last seen in some place and away/online in other place which represents 2 things for the same. can we remove one for just maintaing clean  one should be online/last seen other is the custom status places by user.
+10. in the chat, single tick -> message sent, double tick -> message received to the partner, seen by text below -> message read by the partner.
+11. implement the feature -> move a particular message to left shoul let the user reply that particular message -> implement this like what we do in whatsapp.
+12. I observed that tasks, reminders and wishlists are only getting added in the timeline-> lets not add everything to timeline, timeline should only contains things that are successfullly done, creation of rest of things should be in their own space
+13. we need to have a delete account feasibililty -> this should be in the settings -> while deleting, user should be unpaired and common information will be wiped away. deletion should require otp confirmation.
+14. there should be option to update email -> updation of email should contain email validation.
+15. in the profile section, email is not being shown now, we need to show it and should show a tick mark as verified email otp validation is done. and all users will login through otp so it shoudl be verified by default.
+16. can we have font for name and partner name on the header section as ->  Zwello
+17. implementing e2e encryption for vault, chats, notes and emergency fund related things -> user should provide a custom recovery password/phrase (this will be prompted upon successful pairing) until then, vault, chats and notes should be locked.
+
+
+1. in the tasks, reminders, wishlists, nothgin is getting updated after adding, we are able to see the values getting reflected only after the page is refreshed in the browser (validaed in web not in apk and expecting same gonna happen in apk android)
+2. added things from calender and they are not getting updated in the day items in the calender immediately and cant see even after refresh, fix this.
+
+
+in the budget in money, why are we getting many new categories by default? just have those which are present as preset and provide option to delete and update.
+money added in split should not be considered as outflow. lets not update outflow for split amounts
+ in the split , for the settle up, ther should be exchange button present btw two user names so that names can we swapped simply by clicking instead of selecting each time
+   two dropdowns
+   each split record is logged very small in screen space as it is under split area which is under money manager area.. lets reduce corners gaps for money manager to minium,
+      split to minimum and each records to minimum
+      after app installation, upon first send otp, getting error sending magic link as pop up, upon sending 2nd time, it is sending
+      when the partner is online, it is not showing online immediately unless we navigate.
+      my status -> edit and eveything should be present in the hamburger, when we click on hamburger, I want a cirle on the top showing dp of the user() and just below the dp, add status-> where we can set our status
+      oh habits, partner streak is getting updated only on tab reswitch
+      add pencil next to delete button on each habits which should let user update the habit name, and owner of the habit
+      upon clicking on the habit, dots on the calender is only showing for the singel user, we need to have 2 dots if both users compltet the task
+      lets rename the habits to streak.
+      upon clicking the habit, it only opens the calender but it is not closing when we click android back button, it is only closing upon clicking on x mark.
+      for reminders check mark looks smaller, reminder check march should be of same size of habits check mark.
+      delete function should be there for reminder -> same icon as taks.
+      when I open chat from the bottom, it is giving a simple scroll animation for all the messages and chat box, can we not have that and make a simple slide either left or right. same thing for all the tabs in the bottom.
+      provide functionality to reply the messages, swiping the message left should enable the user to reply to exising message
+      in the dashboard, we see secondary menu got fixed but few of the items in secondary menu bar got un reachable for the mobnile screen, can we have a different style of buttons on the bottom where all the secondary menu itms should be reachable.
+      Habists ui looks cleaner than remining tabs, can we have money, calendar, tasks, reminders dashboard also having the same kind of ui

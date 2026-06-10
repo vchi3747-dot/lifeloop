@@ -62,18 +62,19 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin static assets: stale-while-revalidate
+  // Same-origin static assets: network-first with cache fallback (avoid serving stale JS)
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
-      const cache = await caches.open(ASSET_CACHE);
-      const cached = await cache.match(req);
-      const network = fetch(req)
-        .then((res) => {
-          if (res.ok) cache.put(req, res.clone()).catch(() => {});
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
+      try {
+        const fresh = await fetch(req);
+        const cache = await caches.open(ASSET_CACHE);
+        cache.put(req, fresh.clone()).catch(() => {});
+        return fresh;
+      } catch {
+        const cache = await caches.open(ASSET_CACHE);
+        const cached = await cache.match(req);
+        return cached || new Response("Offline", { status: 503 });
+      }
     })());
   }
 });

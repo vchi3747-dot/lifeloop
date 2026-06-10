@@ -56,6 +56,7 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -79,14 +80,14 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const [queryClient] = useState(() => new QueryClient({
-    defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
+    defaultOptions: { queries: { staleTime: 0, refetchOnWindowFocus: true, refetchOnMount: true } },
   }));
 
+  // Register service worker (in production / published app only)
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!("serviceWorker" in navigator)) return;
 
-    // Detect iframe (Lovable editor preview)
     let inIframe = false;
     try { inIframe = window.self !== window.top; } catch { inIframe = true; }
 
@@ -99,19 +100,59 @@ function RootComponent() {
       host === "127.0.0.1";
 
     if (inIframe || isPreviewHost) {
-      // Make sure no stale SW interferes with the editor preview
       navigator.serviceWorker.getRegistrations().then((regs) => {
         regs.forEach((r) => r.unregister());
       }).catch(() => {});
       return;
     }
 
-    // Register in production / published app only
     const onLoad = () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     };
     if (document.readyState === "complete") onLoad();
     else window.addEventListener("load", onLoad, { once: true });
+  }, []);
+
+  // Android hardware back button: navigate back or exit the app
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let unregister: (() => void) | null = null;
+    let doubleBackTimer: ReturnType<typeof setTimeout> | null = null;
+
+    // Dynamically import Capacitor App — only available inside a Capacitor build
+    import("@capacitor/app").then(({ App }) => {
+      App.addListener("backButton", ({ canGoBack }) => {
+        if (canGoBack) {
+          // Pop the history entry — triggers popstate handlers in pages
+          // (closing dialogs/overlays in index.tsx, navigating home in settings.tsx)
+          window.history.back();
+        } else {
+          // No more pages — double-tap to exit
+          if (doubleBackTimer) {
+            clearTimeout(doubleBackTimer);
+            doubleBackTimer = null;
+            App.exitApp();
+          } else {
+            doubleBackTimer = setTimeout(() => {
+              doubleBackTimer = null;
+            }, 2000);
+            // Show a subtle toast or just rely on the system behavior
+            import("sonner").then(({ toast }) => {
+              toast.info("Press back again to exit", { duration: 2000 });
+            }).catch(() => {});
+          }
+        }
+      }).then((listener) => {
+        unregister = () => { listener.remove(); };
+      }).catch(() => {});
+    }).catch(() => {
+      // Capacitor not available (running in browser) — ignore
+    });
+
+    return () => {
+      unregister?.();
+      if (doubleBackTimer) clearTimeout(doubleBackTimer);
+    };
   }, []);
 
   return (
@@ -120,7 +161,7 @@ function RootComponent() {
         <AppGate>
           <Outlet />
         </AppGate>
-        <Toaster theme="dark" position="top-center" richColors />
+        <Toaster theme="dark" position="top-center" richColors offset="calc(env(safe-area-inset-top, 0px) + 16px)" />
       </AppProvider>
     </QueryClientProvider>
   );

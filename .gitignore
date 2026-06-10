@@ -35,3 +35,7 @@ supabase/.temp/
 
 .env
 .env.*
+
+# Sensitive / credentials
+*.jks
+google-services.json

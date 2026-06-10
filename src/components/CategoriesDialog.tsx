@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Trash2, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,12 +7,21 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { listCategories, createCategory, deleteCategory } from "@/lib/categories.functions";
 
-export function CategoriesDialog({ open, onOpenChange, coupleId }: { open: boolean; onOpenChange: (v: boolean) => void; coupleId?: string }) {
+export function CategoriesDialog({
+  open,
+  onOpenChange,
+  coupleId,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  coupleId?: string;
+}) {
   const qc = useQueryClient();
-  const listFn = useServerFn(listCategories);
-  const createFn = useServerFn(createCategory);
-  const delFn = useServerFn(deleteCategory);
-  const { data } = useQuery({ queryKey: ["categories", coupleId], queryFn: () => listFn(), enabled: open && !!coupleId });
+  const { data } = useQuery({
+    queryKey: ["categories", coupleId],
+    queryFn: () => listCategories(),
+    enabled: open && !!coupleId,
+  });
   const [name, setName] = useState("");
   const categories = (data?.categories ?? []) as { id: string; name: string }[];
 
@@ -21,37 +29,59 @@ export function CategoriesDialog({ open, onOpenChange, coupleId }: { open: boole
     const n = name.trim();
     if (!n) return;
     try {
-      await createFn({ data: { name: n } });
+      await createCategory({ name: n });
       setName("");
       qc.invalidateQueries({ queryKey: ["categories", coupleId] });
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    }
   };
   const remove = async (id: string) => {
     try {
-      await delFn({ data: { id } });
+      await deleteCategory({ id });
       qc.invalidateQueries({ queryKey: ["categories", coupleId] });
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col gap-4 rounded-none p-5 sm:h-[85vh] sm:w-[min(640px,95vw)] sm:rounded-lg sm:p-6">
-        <DialogHeader><DialogTitle>Expense categories</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>Expense categories</DialogTitle>
+        </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex gap-2">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="New category" onKeyDown={(e) => e.key === "Enter" && add()} />
-            <Button onClick={add} disabled={!name.trim()}><Plus className="h-4 w-4" /></Button>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="New category"
+              onKeyDown={(e) => e.key === "Enter" && add()}
+            />
+            <Button onClick={add} disabled={!name.trim()}>
+              <Plus className="h-4 w-4" />
+            </Button>
           </div>
           <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
             {categories.map((c) => (
-              <div key={c.id} className="flex items-center justify-between rounded-md border border-border bg-background/40 px-3 py-2 text-sm">
+              <div
+                key={c.id}
+                className="flex items-center justify-between rounded-md border border-border bg-background/40 px-3 py-2 text-sm"
+              >
                 <span>{c.name}</span>
-                <button onClick={() => remove(c.id)} aria-label="Delete" className="text-muted-foreground hover:text-destructive">
+                <button
+                  onClick={() => remove(c.id)}
+                  aria-label="Delete"
+                  className="text-muted-foreground hover:text-destructive"
+                >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             ))}
-            {categories.length === 0 && <p className="text-center text-xs text-muted-foreground">No categories yet.</p>}
+            {categories.length === 0 && (
+              <p className="text-center text-xs text-muted-foreground">No categories yet.</p>
+            )}
           </div>
         </div>
       </DialogContent>

@@ -1,15 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2, Heart, Copy, RefreshCw, UserPlus, LogOut as Leave, User, Save, Pencil } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyRound, CheckCircle2, Heart, Copy, RefreshCw, UserPlus, LogOut as Leave, User, Pencil, Loader2, Mail, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { CURRENCIES, THEMES, biometricSupported, registerBiometric, useApp } from "@/lib/app-store";
-import { getMe, createCouple, joinCouple, leaveCouple, upsertMyProfile } from "@/lib/couple.functions";
+import { getMe, createCouple, joinCouple, leaveCouple, regenerateInviteCode, deleteAccount, updateEmail } from "@/lib/couple.functions";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -24,6 +25,23 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const app = useApp();
   const navigate = useNavigate();
+  const [openSection, setOpenSection] = useState<string | null>(null);
+
+  const toggleSection = (id: string) => {
+    setOpenSection((prev) => (prev === id ? null : id));
+  };
+
+  // Android hardware back button → go home
+  const navigated = useRef(false);
+  useEffect(() => {
+    const onPop = () => {
+      if (navigated.current) return;
+      navigated.current = true;
+      navigate({ to: "/" });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [navigate]);
   const [pin, setPinDraft] = useState("");
   const [pin2, setPin2] = useState("");
 
@@ -57,19 +75,23 @@ function SettingsPage() {
       <div className="pointer-events-none absolute inset-0 console-grid opacity-30" />
       <div className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-ambient/20 blur-3xl" />
 
-      <main className="relative mx-auto max-w-2xl px-4 pb-28 pt-6">
-        <div className="mb-5 flex items-center justify-between">
-          <Link to="/" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-console/60 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur hover:text-foreground">
-            <ArrowLeft className="h-3.5 w-3.5" /> Back
-          </Link>
-          <span className="text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">Settings</span>
+      <main className="relative mx-auto flex h-screen max-w-2xl flex-col px-4 pt-6 safe-top overflow-hidden">
+        <div className="shrink-0">
+          <div className="mt-2 flex items-center justify-between">
+            <Link to="/" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-console/60 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur hover:text-foreground">
+              <ArrowLeft className="h-3.5 w-3.5" /> Back
+            </Link>
+            <span className="text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">Settings</span>
+          </div>
+
+          <h1 className="mb-1 mt-5 text-2xl font-semibold tracking-tight">Preferences</h1>
+          <p className="text-sm text-muted-foreground">Signed in as {app.auth.user?.email ?? app.auth.phone ?? "—"}</p>
         </div>
 
-        <h1 className="text-2xl font-semibold tracking-tight">Preferences</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Signed in as {app.auth.phone ?? "—"}</p>
+        <div className="flex-1 overflow-y-auto pb-28 pt-5 space-y-0">
 
         {/* Currency */}
-        <Section icon={<Coins className="h-4 w-4" />} title="Currency" subtitle="Used across money manager">
+        <CollapsibleSection icon={<Coins className="h-4 w-4" />} title="Currency" subtitle="Used across money manager" isOpen={openSection === "currency"} onToggle={() => toggleSection("currency")}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {CURRENCIES.map((c) => {
               const active = app.currency === c.code;
@@ -90,10 +112,10 @@ function SettingsPage() {
               );
             })}
           </div>
-        </Section>
+        </CollapsibleSection>
 
         {/* Theme */}
-        <Section icon={<Palette className="h-4 w-4" />} title="Theme" subtitle="Pick the mood of your console">
+        <CollapsibleSection icon={<Palette className="h-4 w-4" />} title="Theme" subtitle="Pick the mood of your console" isOpen={openSection === "theme"} onToggle={() => toggleSection("theme")}>
           <div className="grid gap-2 sm:grid-cols-2">
             {THEMES.map((t) => {
               const active = app.theme === t.id;
@@ -114,10 +136,10 @@ function SettingsPage() {
               );
             })}
           </div>
-        </Section>
+        </CollapsibleSection>
 
         {/* Security */}
-        <Section icon={<ShieldCheck className="h-4 w-4" />} title="App lock" subtitle="PIN, biometric & Face unlock">
+        <CollapsibleSection icon={<ShieldCheck className="h-4 w-4" />} title="App lock" subtitle="PIN, biometric & Face unlock" isOpen={openSection === "security"} onToggle={() => toggleSection("security")}>
           <div className="space-y-3">
             <div className="rounded-xl border border-border bg-background/40 p-3 backdrop-blur">
               <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
@@ -195,48 +217,52 @@ function SettingsPage() {
               )}
             </div>
           </div>
-        </Section>
+        </CollapsibleSection>
 
-        <ProfileSection />
+        <ProfileSection isOpen={openSection === "profile"} onToggle={() => toggleSection("profile")} />
 
-        <CoupleSection />
+        <CoupleSection isOpen={openSection === "couple"} onToggle={() => toggleSection("couple")} />
 
-        <Section icon={<Lock className="h-4 w-4" />} title="Account" subtitle="">
-          <button
-            onClick={logout}
-            className="inline-flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-2 text-sm font-semibold text-destructive hover:bg-destructive/20"
-          >
-            <LogOut className="h-4 w-4" /> Sign out
-          </button>
-        </Section>
+        <CollapsibleSection icon={<Lock className="h-4 w-4" />} title="Account" subtitle="Sign out, change email, or delete your account" isOpen={openSection === "account"} onToggle={() => toggleSection("account")}>
+          <div className="space-y-4">
+            <button
+              onClick={logout}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-background/40 px-4 py-2 text-sm font-semibold text-foreground hover:border-ambient/40"
+            >
+              <LogOut className="h-4 w-4" /> Sign out
+            </button>
+            <UpdateEmailSection />
+            <DeleteAccountSection />
+          </div>
+        </CollapsibleSection>
+      </div>
       </main>
     </div>
   );
 }
 
-function Section({ icon, title, subtitle, action, children }: { icon: React.ReactNode; title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode }) {
+function CollapsibleSection({ icon, title, subtitle, action, children, isOpen, onToggle }: { icon: React.ReactNode; title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode; isOpen: boolean; onToggle: () => void }) {
   return (
-    <section className="mt-6 rounded-2xl border border-border bg-console/55 p-4 shadow-console backdrop-blur-xl">
-      <div className="mb-3 flex items-center gap-2">
-        <span className="rounded-full border border-ambient/40 bg-ambient-dim p-1.5 text-ambient">{icon}</span>
-        <div className="flex-1">
+    <Collapsible open={isOpen} onOpenChange={onToggle} className="mt-6 rounded-2xl border border-border bg-console/55 shadow-console backdrop-blur-xl">
+      <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-2 px-4 pt-4 pb-2 text-left transition-opacity hover:opacity-80">
+        <span className="rounded-full border border-ambient/40 bg-ambient-dim p-1.5 text-ambient shrink-0">{icon}</span>
+        <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
           {subtitle && <p className="text-[0.7rem] text-muted-foreground">{subtitle}</p>}
         </div>
         {action}
-      </div>
-      {children}
-    </section>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="overflow-hidden px-4 pb-4 data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
-function CoupleSection() {
+function CoupleSection({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
   const qc = useQueryClient();
-  const fetchMe = useServerFn(getMe);
-  const createFn = useServerFn(createCouple);
-  const joinFn = useServerFn(joinCouple);
-  const leaveFn = useServerFn(leaveCouple);
-  const { data, isLoading } = useQuery({ queryKey: ["me-couple"], queryFn: () => fetchMe() });
+  const { data, isLoading } = useQuery({ queryKey: ["me-couple"], queryFn: () => getMe() });
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -244,21 +270,21 @@ function CoupleSection() {
 
   const onCreate = async () => {
     setBusy(true);
-    try { await createFn(); toast.success("Invite code generated"); refresh(); }
+    try { await createCouple(); toast.success("Invite code generated"); refresh(); }
     catch (e: any) { toast.error(e.message ?? "Failed"); }
     finally { setBusy(false); }
   };
   const onJoin = async () => {
     if (code.trim().length < 4) return toast.error("Enter the invite code");
     setBusy(true);
-    try { await joinFn({ data: { code: code.trim() } }); toast.success("Joined couple!"); setCode(""); refresh(); }
+    try { await joinCouple({ code: code.trim() }); toast.success("Joined couple!"); setCode(""); refresh(); }
     catch (e: any) { toast.error(e.message ?? "Failed"); }
     finally { setBusy(false); }
   };
   const onLeave = async () => {
     if (!confirm("Leave this couple? Your shared data will no longer be visible to you.")) return;
     setBusy(true);
-    try { await leaveFn(); toast.success("Left couple"); refresh(); }
+    try { await leaveCouple(); toast.success("Left couple"); refresh(); }
     catch (e: any) { toast.error(e.message ?? "Failed"); }
     finally { setBusy(false); }
   };
@@ -271,7 +297,7 @@ function CoupleSection() {
   const hasNone = !couple;
 
   return (
-    <Section icon={<Heart className="h-4 w-4" />} title="Couple" subtitle="Invite your partner or join with a code">
+    <CollapsibleSection icon={<Heart className="h-4 w-4" />} title="Couple" subtitle="Invite your partner or join with a code" isOpen={isOpen} onToggle={onToggle}>
       {isLoading ? (
         <p className="text-xs text-muted-foreground">Loading…</p>
       ) : isActive ? (
@@ -293,6 +319,19 @@ function CoupleSection() {
               <button onClick={() => copy(couple.invite_code)} className="rounded-md border border-border bg-background/60 p-2 hover:border-ambient/40"><Copy className="h-4 w-4" /></button>
             </div>
             <p className="mt-2 text-[0.7rem] text-muted-foreground">Share this with your partner so they can pair with you. Expires in 7 days.</p>
+            <button
+              onClick={async () => {
+                if (!confirm("Generate a new invite code? The old one will stop working.")) return;
+                setBusy(true);
+                try { await regenerateInviteCode(); toast.success("New code generated"); refresh(); }
+                catch (e: any) { toast.error(e.message ?? "Failed"); }
+                finally { setBusy(false); }
+              }}
+              disabled={busy}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-border bg-background/60 px-2.5 py-1 text-[0.7rem] font-semibold text-muted-foreground hover:text-ambient disabled:opacity-40"
+            >
+              <RefreshCw className="h-3 w-3" /> Regenerate code
+            </button>
           </div>
           <div className="rounded-xl border border-border bg-background/40 p-3">
             <p className="text-sm font-semibold">Have your partner's code?</p>
@@ -339,7 +378,7 @@ function CoupleSection() {
           </div>
         </div>
       ) : null}
-    </Section>
+    </CollapsibleSection>
   );
 }
 
@@ -356,21 +395,24 @@ const LABEL_LABELS: Record<string, string> = {
   partner: "Partner",
 };
 
-function ProfileSection() {
-  const fetchMe = useServerFn(getMe);
-  const { data, isLoading } = useQuery({ queryKey: ["me-couple"], queryFn: () => fetchMe() });
+function ProfileSection({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
+  const app = useApp();
+  const { data, isLoading } = useQuery({ queryKey: ["me-couple"], queryFn: () => getMe() });
   const profile = data?.profile as any;
-  const [open, setOpen] = useState(false);
 
   return (
-    <Section
+    <CollapsibleSection
       icon={<User className="h-4 w-4" />}
       title="Profile"
       subtitle="Your name, birthday and partner details"
+      isOpen={isOpen}
+      onToggle={onToggle}
       action={
-        <Button size="sm" variant="outline" onClick={() => setOpen(true)} disabled={isLoading || !profile} className="gap-1.5">
-          <Pencil className="h-3.5 w-3.5" /> Edit profile
-        </Button>
+        <Link to="/settings/profile/edit">
+          <Button size="sm" variant="outline" disabled={isLoading || !profile} className="gap-1.5">
+            <Pencil className="h-3.5 w-3.5" /> Edit profile
+          </Button>
+        </Link>
       }
     >
       {isLoading ? (
@@ -385,14 +427,14 @@ function ProfileSection() {
           <ProfileRow label="Relationship" value={profile.relationship_status === "married" ? "Married" : profile.relationship_status === "unmarried" ? "Unmarried" : "—"} />
           <ProfileRow label="Partner label" value={LABEL_LABELS[profile.partner_label] ?? "—"} />
           <ProfileRow label="Partner name" value={profile.partner_name} />
+          <ProfileRow label="Email" value={app.auth.user?.email ? <span className="flex items-center gap-1.5">{app.auth.user.email} <span className="inline-flex items-center rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[0.55rem] font-semibold uppercase tracking-widest text-emerald-400 border border-emerald-400/30">✓ Verified</span></span> : null} />
         </dl>
       )}
-      <ProfileEditDialog open={open} onOpenChange={setOpen} profile={profile} />
-    </Section>
+    </CollapsibleSection>
   );
 }
 
-function ProfileRow({ label, value }: { label: string; value?: string | null }) {
+function ProfileRow({ label, value }: { label: string; value?: string | React.ReactNode | null }) {
   return (
     <div className="rounded-lg border border-border/60 bg-background/40 px-3 py-2">
       <dt className="text-[0.65rem] uppercase tracking-widest text-muted-foreground">{label}</dt>
@@ -401,109 +443,244 @@ function ProfileRow({ label, value }: { label: string; value?: string | null }) 
   );
 }
 
-function ProfileEditDialog({ open, onOpenChange, profile }: { open: boolean; onOpenChange: (v: boolean) => void; profile: any }) {
-  const qc = useQueryClient();
-  const saveFn = useServerFn(upsertMyProfile);
-  const [name, setName] = useState("");
-  const [dob, setDob] = useState("");
-  const [gender, setGender] = useState<"male" | "female" | "other" | "prefer_not_to_say">("prefer_not_to_say");
-  const [relationship, setRelationship] = useState<"married" | "unmarried">("unmarried");
-  const [partnerLabel, setPartnerLabel] = useState<"spouse" | "girlfriend" | "boyfriend" | "partner">("partner");
-  const [partnerName, setPartnerName] = useState("");
+
+
+function DeleteAccountSection() {
+  const navigate = useNavigate();
+  const [stage, setStage] = useState<"idle" | "confirm" | "otp">("idle");
+  const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
+  const app = useApp();
+  const email = app.auth.user?.email ?? "";
 
-  useEffect(() => {
-    if (!open || !profile) return;
-    setName(profile.name ?? "");
-    setDob(profile.dob ?? "");
-    setGender(profile.gender ?? "prefer_not_to_say");
-    setRelationship(profile.relationship_status ?? "unmarried");
-    setPartnerLabel(profile.partner_label ?? "partner");
-    setPartnerName(profile.partner_name ?? "");
-  }, [open, profile?.id]);
-
-  const onSave = async () => {
-    if (!name.trim()) return toast.error("Name is required");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return toast.error("Pick a valid date of birth");
+  const sendOtp = async () => {
+    if (!email) return toast.error("No email associated with this account");
     setBusy(true);
     try {
-      await saveFn({ data: { name, dob, gender, relationship_status: relationship, partner_label: partnerLabel, partner_name: partnerName || "" } });
-      toast.success("Profile updated");
-      qc.invalidateQueries({ queryKey: ["me-couple"] });
-      onOpenChange(false);
-    } catch (e: any) {
-      toast.error(e.message ?? "Failed to save");
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false },
+      });
+      if (error) throw error;
+      setStage("otp");
+      toast.success("Code sent", { description: `Check ${email} for a 6-digit code.` });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not send code");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (otp.length !== 6) return toast.error("Enter the 6-digit code");
+    setBusy(true);
+    try {
+      await deleteAccount(otp);
+      toast.success("Account deleted");
+      navigate({ to: "/login" });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to delete account");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><User className="h-4 w-4" /> Edit profile</DialogTitle>
-          <DialogDescription>Updates only your profile. Your partner's details are managed by them.</DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Your name">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
-          </Field>
-          <Field label="Date of birth">
-            <Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
-          </Field>
-          <Field label="Gender">
-            <Select value={gender} onValueChange={(v) => setGender(v as any)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-                <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Relationship">
-            <Select value={relationship} onValueChange={(v) => setRelationship(v as any)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="unmarried">Unmarried</SelectItem>
-                <SelectItem value="married">Married</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Partner label">
-            <Select value={partnerLabel} onValueChange={(v) => setPartnerLabel(v as any)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="spouse">Spouse</SelectItem>
-                <SelectItem value="girlfriend">Girlfriend</SelectItem>
-                <SelectItem value="boyfriend">Boyfriend</SelectItem>
-                <SelectItem value="partner">Partner</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Partner name">
-            <Input value={partnerName} onChange={(e) => setPartnerName(e.target.value)} placeholder="Optional" />
-          </Field>
+    <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm font-semibold text-destructive">Delete account</p>
+          <p className="text-[0.7rem] text-muted-foreground">Permanently remove your account and all shared data</p>
         </div>
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={onSave} disabled={busy} className="gap-2">
-            <Save className="h-3.5 w-3.5" /> {busy ? "Updating…" : "Update profile"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <button
+          onClick={() => setStage("confirm")}
+          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/20"
+        >
+          Delete
+        </button>
+      </div>
+
+      <Dialog open={stage === "confirm"} onOpenChange={(v) => { if (!v) { setStage("idle"); setOtp(""); } }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-destructive">Are you sure?</DialogTitle>
+            <DialogDescription>
+              This will permanently delete your account and cannot be undone. Your partner will be unpaired and all shared data (tasks, messages, expenses, etc.) will be wiped.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-muted-foreground">
+            <p>• Your profile and account will be deleted</p>
+            <p>• You will be unpaired from your partner</p>
+            <p>• All shared data will be permanently removed</p>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setStage("idle")} disabled={busy}>Cancel</Button>
+            <Button variant="destructive" onClick={sendOtp} disabled={busy} className="gap-2">
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Send verification code
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={stage === "otp"} onOpenChange={(v) => { if (!v) { setStage("idle"); setOtp(""); } }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-destructive">Enter verification code</DialogTitle>
+            <DialogDescription>
+              Enter the 6-digit code sent to {email} to confirm account deletion.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={otp}
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            inputMode="numeric"
+            placeholder="123456"
+            className="text-center text-lg tracking-[0.5em] tabular-nums"
+          />
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => { setStage("idle"); setOtp(""); }} disabled={busy}>Cancel</Button>
+            <Button variant="destructive" onClick={confirmDelete} disabled={busy || otp.length !== 6} className="gap-2">
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Delete my account forever
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function UpdateEmailSection() {
+  const qc = useQueryClient();
+  const app = useApp();
+  const currentEmail = app.auth.user?.email ?? "";
+  const [stage, setStage] = useState<"hidden" | "idle" | "otp">("hidden");
+  const [newEmail, setNewEmail] = useState("");
+  const [otp, setOtp] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const sendOtp = async () => {
+    if (!newEmail.trim()) return toast.error("Enter a new email address");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return toast.error("Enter a valid email address");
+    if (newEmail === currentEmail) return toast.error("New email is the same as current email");
+    setBusy(true);
+    try {
+      await updateEmail(newEmail);
+      setStage("otp");
+      toast.success("Code sent", { description: `Check ${newEmail} for a 6-digit code.` });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not send code");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmUpdate = async () => {
+    if (otp.length !== 6) return toast.error("Enter the 6-digit code");
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: newEmail,
+        token: otp,
+        type: "email",
+      });
+      if (error) throw error;
+      toast.success("Email updated!", { description: "Your email has been changed to " + newEmail });
+      setStage("hidden");
+      setNewEmail("");
+      setOtp("");
+      // Refresh user data to reflect the new email
+      await supabase.auth.getUser();
+      qc.invalidateQueries({ queryKey: ["me"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Invalid or expired code");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <label className="space-y-1">
-      <span className="block text-[0.65rem] uppercase tracking-widest text-muted-foreground">{label}</span>
-      {children}
-    </label>
+    <div className="space-y-3">
+      <div className="rounded-xl border border-border bg-background/40 p-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Current email</p>
+            <p className="mt-1 text-sm font-medium">{currentEmail || "—"}</p>
+          </div>
+          {currentEmail && (
+            <span className="inline-flex items-center rounded-full bg-emerald-400/15 px-2 py-0.5 text-[0.55rem] font-semibold uppercase tracking-widest text-emerald-400 border border-emerald-400/30">
+              ✓ Verified
+            </span>
+          )}
+        </div>
+      </div>
+
+      <button
+        onClick={() => setStage("idle")}
+        className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+      >
+        <Mail className="h-3.5 w-3.5" /> Change email
+      </button>
+
+      <Dialog open={stage === "idle"} onOpenChange={(v) => { if (!v) { setNewEmail(""); setOtp(""); } }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Mail className="h-4 w-4" /> Change email</DialogTitle>
+            <DialogDescription>
+              Enter your new email address. We'll send a verification code to confirm the change.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <p className="mb-1.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">New email</p>
+              <Input
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                placeholder="new@example.com"
+                className="text-sm"
+              />
+            </div>
+            <div className="rounded-lg border border-ambient/30 bg-ambient/5 p-2.5 text-[0.7rem] text-muted-foreground">
+              <p>A verification code will be sent to the new email address.</p>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => { setNewEmail(""); setOtp(""); }} disabled={busy}>Cancel</Button>
+            <Button onClick={sendOtp} disabled={busy || !newEmail.trim()} className="gap-2">
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Send verification code
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={stage === "otp"} onOpenChange={(v) => { if (!v) { setStage("idle"); setOtp(""); } }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Mail className="h-4 w-4" /> Verify new email</DialogTitle>
+            <DialogDescription>
+              Enter the 6-digit code sent to {newEmail} to confirm the email change.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={otp}
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            inputMode="numeric"
+            placeholder="123456"
+            className="text-center text-lg tracking-[0.5em] tabular-nums"
+          />
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => { setStage("idle"); setOtp(""); }} disabled={busy}>Cancel</Button>
+            <Button onClick={confirmUpdate} disabled={busy || otp.length !== 6} className="gap-2">
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Verify & update email
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
 

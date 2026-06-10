@@ -279,6 +279,7 @@ export type Database = {
           couple_id: string
           created_at: string
           created_by: string
+          frequency: string
           id: string
           monthly: number
           next_due: string | null
@@ -293,6 +294,7 @@ export type Database = {
           couple_id: string
           created_at?: string
           created_by: string
+          frequency?: string
           id?: string
           monthly: number
           next_due?: string | null
@@ -307,6 +309,7 @@ export type Database = {
           couple_id?: string
           created_at?: string
           created_by?: string
+          frequency?: string
           id?: string
           monthly?: number
           next_due?: string | null
@@ -407,6 +410,7 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
+          is_income: boolean
           item_name: string | null
           notes: string | null
           paid_by: string | null
@@ -423,6 +427,7 @@ export type Database = {
           created_at?: string
           created_by: string
           id?: string
+          is_income?: boolean
           item_name?: string | null
           notes?: string | null
           paid_by?: string | null
@@ -439,6 +444,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
+          is_income?: boolean
           item_name?: string | null
           notes?: string | null
           paid_by?: string | null
@@ -457,6 +463,51 @@ export type Database = {
           },
         ]
       }
+      habits: {
+        Row: {
+          assigned_to: string | null
+          completions: Json
+          couple_id: string
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          completions?: Json
+          couple_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          completions?: Json
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habits_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      
       messages: {
         Row: {
           body: string
@@ -682,6 +733,7 @@ export type Database = {
           details: string | null
           done: boolean
           due_date: string | null
+          eta: string | null
           id: string
           owner_label: string | null
           priority: string
@@ -697,6 +749,7 @@ export type Database = {
           details?: string | null
           done?: boolean
           due_date?: string | null
+          eta?: string | null
           id?: string
           owner_label?: string | null
           priority?: string
@@ -712,6 +765,7 @@ export type Database = {
           details?: string | null
           done?: boolean
           due_date?: string | null
+          eta?: string | null
           id?: string
           owner_label?: string | null
           priority?: string

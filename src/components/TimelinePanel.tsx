@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { format, formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
 import { CheckCircle2, Heart, ListChecks, BellRing, Trash2, RotateCcw, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { listNotifications } from "@/lib/notifications.functions";
@@ -42,10 +41,9 @@ export function TimelinePanel({
   partnerName: string;
 }) {
   const qc = useQueryClient();
-  const listFn = useServerFn(listNotifications);
   const { data, isLoading } = useQuery({
     queryKey: ["notifications", coupleId],
-    queryFn: () => listFn(),
+    queryFn: () => listNotifications(),
     enabled: !!coupleId,
   });
 
@@ -66,57 +64,39 @@ export function TimelinePanel({
 
   const notifs = (data?.notifications ?? []) as Notif[];
 
+  // Only show completed/fulfilled milestones in the timeline (issue #12)
+  const completedNotifs = notifs.filter((n) => n.action === "completed" || n.action === "fulfilled");
+
   // Group by date
-  const groups = notifs.reduce<Record<string, Notif[]>>((acc, n) => {
+  const groups = completedNotifs.reduce<Record<string, Notif[]>>((acc, n) => {
     const key = format(new Date(n.created_at), "yyyy-MM-dd");
     (acc[key] ||= []).push(n);
     return acc;
   }, {});
   const dayKeys = Object.keys(groups).sort((a, b) => (a < b ? 1 : -1));
 
-  const milestones = notifs.filter((n) => isMilestone(n.action)).slice(0, 4);
-
   return (
-    <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "60ms" }}>
-      <div className="relative overflow-hidden rounded-xl border border-border bg-console/80 p-6 backdrop-blur md:p-8">
-        <div className="absolute right-0 top-0 h-72 w-72 translate-x-1/3 -translate-y-1/3 rounded-full bg-ambient-dim blur-3xl" />
-        <header className="relative mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">Our timeline</p>
-            <h2 className="mt-1 text-2xl font-light text-foreground sm:text-3xl">Everything you & {partnerName} have done together</h2>
+    <section className="rise-in rounded-2xl bg-console p-1 shadow-console flex flex-col flex-1 min-h-0" style={{ animationDelay: "60ms" }}>
+      <div className="relative flex flex-col flex-1 min-h-0 rounded-xl border border-border bg-console/80 backdrop-blur">
+        <header className="sticky top-0 z-10 backdrop-blur-xl bg-console/90 rounded-t-xl px-6 pt-6 pb-4 md:px-8 md:pt-8 md:pb-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">Our timeline</p>
+              <h2 className="mt-1 text-2xl font-light text-foreground sm:text-3xl">Everything you & {partnerName} have done together</h2>
+            </div>
+            <span className="rounded-full border border-ambient/35 bg-ambient-dim px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-ambient shrink-0">
+              {completedNotifs.length} milestones
+            </span>
           </div>
-          <span className="rounded-full border border-ambient/35 bg-ambient-dim px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-ambient">
-            {notifs.length} entries
-          </span>
         </header>
 
-        {milestones.length > 0 && (
-          <div className="relative mb-6 rounded-xl border border-ambient/30 bg-ambient-dim/40 p-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-ambient">Recent milestones</p>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {milestones.map((m) => {
-                const Icon = iconFor(m.entity, m.action);
-                const actor = m.actor_id === myId ? myName : partnerName;
-                return (
-                  <li key={m.id} className="flex items-start gap-2 rounded-lg border border-border bg-background/40 p-2.5">
-                    <Icon className="mt-0.5 h-4 w-4 text-ambient" />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm text-foreground">{actor} {m.message}</p>
-                      <p className="text-[0.65rem] uppercase tracking-widest text-muted-foreground">{formatDistanceToNow(new Date(m.created_at), { addSuffix: true })}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-
+        <div className="px-6 pb-6 md:px-8 md:pb-8">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading your shared story…</p>
-        ) : notifs.length === 0 ? (
+        ) : completedNotifs.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-8 text-center">
             <Sparkles className="mx-auto mb-3 h-6 w-6 text-ambient" />
-            <p className="text-sm text-muted-foreground">Your timeline starts here. Add a task, a wish or a reminder — every step you take together shows up on this page.</p>
+            <p className="text-sm text-muted-foreground">{`No completed milestones yet. When you or ${partnerName} finish a task or fulfill a wish, it will show up here.`}</p>
           </div>
         ) : (
           <ol className="relative space-y-6">
@@ -137,7 +117,7 @@ export function TimelinePanel({
                         </span>
                         <div className="rounded-lg border border-border bg-background/40 p-3">
                           <p className="text-sm text-foreground">
-                            <span className={`font-semibold ${mine ? "text-foreground" : "text-ambient"}`}>{actor}</span> {n.message}
+                            <span className={`font-semibold ${mine ? "text-ambient" : "text-emerald-400"}`}>{actor}</span> {n.message}
                           </p>
                           <p className="mt-1 text-[0.65rem] uppercase tracking-widest text-muted-foreground">
                             {format(new Date(n.created_at), "HH:mm")} · {n.entity}
@@ -151,6 +131,7 @@ export function TimelinePanel({
             ))}
           </ol>
         )}
+        </div>
       </div>
     </section>
   );

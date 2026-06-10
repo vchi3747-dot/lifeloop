@@ -111,7 +111,7 @@ function authStateFromSession(session: Session | null): AuthState {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [isReady, setReady] = useState(false);
   const [currency, setCurrencyState] = useState<CurrencyCode>("INR");
-  const [theme, setThemeState] = useState<ThemeId>("glass-dark");
+  const [theme, setThemeState] = useState<ThemeId>("glass-light");
   const [auth, setAuth] = useState<AuthState>({ user: null, session: null, phone: null });
   const [lock, setLock] = useState<LockState>({
     pin: null,
@@ -123,7 +123,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const p = loadPersisted();
     if (p) {
       setCurrencyState(p.currency ?? "INR");
-      setThemeState(p.theme ?? "glass-dark");
+      setThemeState(p.theme ?? "glass-light");
       setLock({
         pin: p.lock?.pin ?? null,
         biometricEnabled: !!p.lock?.biometricEnabled,

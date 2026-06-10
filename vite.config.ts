@@ -6,4 +6,15 @@
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-export default defineConfig({ nitro: true });
+// SPA mode: generates a static _shell.html for Capacitor.
+// After build, _shell.html is renamed to index.html in the capacitor:sync script.
+const tanstackStart = {
+  spa: {
+    enabled: true,
+    prerender: {
+      outputPath: "/index.html",
+    },
+  },
+};
+
+export default defineConfig({ nitro: false, tanstackStart });

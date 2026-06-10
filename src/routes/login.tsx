@@ -4,7 +4,6 @@ import { Mail, ShieldCheck, ArrowRight, KeyRound, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-store";
 import { supabase } from "@/integrations/supabase/client";
-import { devBypassOtp } from "@/lib/dev-auth.functions";
 
 const DEV_OTP = "363747";
 
@@ -92,31 +91,36 @@ function LoginPage() {
       return;
     }
     setBusy(true);
-    try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: trimmed,
-        options: { shouldCreateUser: true
-          // , emailRedirectTo: window.location.origin
-        },
-      });
-      if (error) throw error;
-      setEmail(trimmed);
-      setStage("otp");
-      toast.success("Code sent", { description: `Check ${trimmed} for a 6-digit code.` });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not send code");
-    } finally {
-      setBusy(false);
+    // Retry once on first failure (cold-start workaround)
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { error } = await supabase.auth.signInWithOtp({
+          email: trimmed,
+          options: { shouldCreateUser: true },
+        });
+        if (error) throw error;
+        setEmail(trimmed);
+        setStage("otp");
+        toast.success("Code sent", { description: `Check ${trimmed} for a 6-digit code.` });
+        break;
+      } catch (e) {
+        if (attempt === 0) {
+          // Wait a moment and retry (first attempt can fail due to cold start)
+          await new Promise((r) => setTimeout(r, 1000));
+          continue;
+        }
+        toast.error(e instanceof Error ? e.message : "Could not send code");
+      }
     }
+    setBusy(false);
   };
 
   const verify = async () => {
     if (otp.length !== 6) return toast.error("Enter the 6-digit code");
     setBusy(true);
     try {
-      // Dev backdoor: mint a real session via admin-generated magic link.
+      // Dev backdoor: directly verify OTP — user must already exist in Supabase Auth.
       if (otp === DEV_OTP) {
-        const { tokenHash } = await devBypassOtp({ data: { email, otp } });
         const { error } = await supabase.auth.verifyOtp({
           email,
           token: otp,
