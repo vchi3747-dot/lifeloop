@@ -48,15 +48,15 @@ function main() {
   // Step 3: Gradle build
   if (target === "debug") {
     console.log("\n── Step 3: Assemble Debug APK ──");
-    run("./gradlew assembleDebug", path.join(ROOT, "android"));
+    run("gradlew.bat assembleDebug", path.join(ROOT, "android"));
     console.log("\n✅ Debug APK: android/app/build/outputs/apk/debug/app-debug.apk");
   } else if (target === "release") {
     console.log("\n── Step 3: Assemble Release APK ──");
-    run("./gradlew assembleRelease", path.join(ROOT, "android"));
+    run("gradlew.bat assembleRelease", path.join(ROOT, "android"));
     console.log("\n✅ Signed Release APK: android/app/build/outputs/apk/release/app-release.apk");
   } else if (target === "aab") {
     console.log("\n── Step 3: Bundle Release AAB ──");
-    run("./gradlew bundleRelease", path.join(ROOT, "android"));
+    run("gradlew.bat bundleRelease", path.join(ROOT, "android"));
     console.log("\n✅ Android App Bundle: android/app/build/outputs/bundle/release/app-release.aab");
   } else if (target === "run") {
     console.log("\n── Step 3: Run on device ──");
