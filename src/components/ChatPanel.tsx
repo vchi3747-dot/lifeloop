@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Lock, Send, BookmarkPlus, Check, CheckCheck, Pencil, X as XIcon, Sparkles, UserPlus, ArrowRight, Copy, Share2, Reply } from "lucide-react";
+import { Loader2, Lock, Send, BookmarkPlus, Check, CheckCheck, X as XIcon, Sparkles, UserPlus, ArrowRight, Copy, Share2, Reply } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listMessages, sendMessage, markChatSeen, getCoupleSeen } from "@/lib/chat.functions";
-import { setChatStatus, createCouple, joinCouple } from "@/lib/couple.functions";
+import { createCouple, joinCouple } from "@/lib/couple.functions";
 import { createVaultItem } from "@/lib/vault.functions";
 
 type Msg = {
@@ -35,25 +35,18 @@ export function ChatPanel({
   partnerName,
   coupleId,
   active,
-  myStatus,
-  partnerStatus,
 }: {
   myId: string | undefined;
   myName: string;
   partnerName: string;
   coupleId: string | undefined;
   active: boolean;
-  myStatus: string | null;
-  partnerStatus: string | null;
 }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [, forceTick] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
-  const [editingStatus, setEditingStatus] = useState(false);
-  const [statusDraft, setStatusDraft] = useState(myStatus ?? "");
-  useEffect(() => { setStatusDraft(myStatus ?? ""); }, [myStatus]);
   const [replyingTo, setReplyingTo] = useState<{ id: string; body: string; senderName: string } | null>(null);
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
@@ -65,16 +58,6 @@ export function ChatPanel({
   const [inviteCodeInput, setInviteCodeInput] = useState("");
   const [createdCode, setCreatedCode] = useState<string | null>(null);
   const [linkBusy, setLinkBusy] = useState(false);
-
-  const saveStatus = async (value: string | null) => {
-    try {
-      await setChatStatus({ status: value });
-      setEditingStatus(false);
-      qc.invalidateQueries({ queryKey: ["me"] });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to update status");
-    }
-  };
 
   const saveToVault = async (m: Msg) => {
     const who = m.sender_id === myId ? myName : partnerName;
@@ -224,37 +207,6 @@ export function ChatPanel({
 
   return (
     <section className="rise-in flex h-full min-h-0 flex-1 flex-col bg-transparent">
-      {/* My status editing — partner status moved to global header */}
-      <header className="mb-1 flex shrink-0 justify-end">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="uppercase tracking-widest opacity-70">My status:</span>
-          {editingStatus ? (
-            <>
-              <input
-                autoFocus
-                value={statusDraft}
-                maxLength={60}
-                onChange={(e) => setStatusDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") { e.preventDefault(); saveStatus(statusDraft.trim() || null); }
-                  if (e.key === "Escape") { setEditingStatus(false); setStatusDraft(myStatus ?? ""); }
-                }}
-                placeholder="e.g. In a meeting…"
-                className="w-28 rounded-md border border-border bg-background/60 px-2 py-1 text-xs outline-none focus:border-ambient"
-              />
-              <button type="button" onClick={() => saveStatus(statusDraft.trim() || null)} className="rounded-md border border-border px-2 py-1 text-[0.65rem] font-semibold hover:bg-panel-hover">Save</button>
-            </>
-          ) : (
-            <>
-              <span className="truncate italic text-foreground/80">{myStatus || "No status"}</span>
-              <button type="button" onClick={() => setEditingStatus(true)} aria-label="Edit status" className="rounded-md border border-border p-1 hover:bg-panel-hover">
-                <Pencil className="h-3 w-3" />
-              </button>
-            </>
-          )}
-        </div>
-      </header>
-
       {!coupleId ? (
         /* ---- Couple linking UI ---- */
         <div className="flex flex-1 flex-col items-center justify-center gap-5 py-8">

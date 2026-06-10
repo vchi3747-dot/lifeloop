@@ -7,6 +7,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
@@ -16,6 +17,7 @@ export type NewBill = {
   shareA: number; // %
   shareB: number; // %
   paidBy: string;
+  notes?: string;
 };
 
 type SplitMode = "5050" | "percent" | "amount";
@@ -45,6 +47,7 @@ export function AddBillDialog({
   const [pctB, setPctB] = useState("50");
   const [amtA, setAmtA] = useState("");
   const [amtB, setAmtB] = useState("");
+  const [notes, setNotes] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -57,6 +60,7 @@ export function AddBillDialog({
         setPctB(String(editData.shareB));
         setAmtA("");
         setAmtB("");
+        setNotes(editData.notes ?? "");
       } else {
         setTitle("");
         setAmount("");
@@ -66,6 +70,7 @@ export function AddBillDialog({
         setPctB("50");
         setAmtA("");
         setAmtB("");
+        setNotes("");
       }
     }
   }, [open, myName, editData]);
@@ -123,11 +128,12 @@ export function AddBillDialog({
       shareA: shares.a,
       shareB: shares.b,
       paidBy,
+      notes: notes.trim() || undefined,
     });
     onOpenChange(false);
   };
 
-  const paidOptions = [myName, partnerName, "Both"];
+  const paidOptions = [myName, partnerName];
   const shares = computedShares();
   const valid = !!title.trim() && total > 0 && !!shares;
 
@@ -178,6 +184,17 @@ export function AddBillDialog({
                 );
               })}
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Notes (optional)</Label>
+            <Textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. Shared evenly as discussed"
+              rows={2}
+              maxLength={500}
+            />
           </div>
 
           <div className="space-y-1.5">

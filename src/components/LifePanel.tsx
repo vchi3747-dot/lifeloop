@@ -1,9 +1,9 @@
-import { useState, useMemo, useCallback, type ReactNode } from "react";
+import { useState, useMemo, useCallback, useEffect, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
-  LayoutDashboard, ListChecks, AlarmClock, Heart, CalendarDays, Flame,
+  LayoutDashboard, ListChecks, AlarmClock, Heart, CalendarDays, Flame, Star,
   Trash2, ChevronDown, Plus, Pencil,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,21 +17,24 @@ import { TaskDetailDialog } from "@/components/TaskDetailDialog";
 import { ReminderDetailDialog } from "@/components/ReminderDetailDialog";
 import { updateTask } from "@/lib/tasks.functions";
 import { updateReminder } from "@/lib/reminders.functions";
+import { ImportantDatesSection, type ImportantDate } from "@/components/ImportantDatesSection";
+import { createImportantDate, updateImportantDate, deleteImportantDate } from "@/lib/dates.functions";
 
 type Priority = "Low" | "Medium" | "High";
-export type Task = { id: string; title: string; owner: string; details: string; priority: Priority; dueDate: string | null; done: boolean; addedBy: string };
+export type Task = { id: string; title: string; owner: string; details: string; priority: Priority; dueDate: string | null; done: boolean; addedBy: string; updatedAt: string | null };
 export type Wish = { id: string; title: string; details: string; priority: Priority; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number; done: boolean; addedBy: string };
 export type Reminder = { id: string; title: string; dueDate: string; leadDays: number; done: boolean; addedBy: string };
 export type Emi = { id: string; title: string; monthly: number; remaining: number; nextDue: string; owner: string };
 export type Bill = { id: string; title: string; amount: number; sarahShare: number; adamShare: number; dueDay: string; paidBy: string };
 
-type LifeSubTab = "timeline" | "tasks" | "habits" | "reminders" | "wishlist" | "calendar";
+type LifeSubTab = "timeline" | "tasks" | "habits" | "reminders" | "importantdates" | "wishlist" | "calendar";
 
 const SUB_TABS: { id: LifeSubTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "timeline", label: "Timeline", icon: LayoutDashboard },
   { id: "tasks", label: "Tasks", icon: ListChecks },
   { id: "habits", label: "Habits", icon: Flame },
   { id: "reminders", label: "Reminders", icon: AlarmClock },
+  { id: "importantdates", label: "Dates", icon: Star },
   { id: "wishlist", label: "Wishlist", icon: Heart },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
 ];
@@ -55,6 +58,7 @@ type LifePanelProps = {
   reminders: Reminder[];
   emis: Emi[];
   bills: Bill[];
+  importantDates: ImportantDate[];
   onToggleTask: (id: string) => void;
   onDeleteTask: (id: string) => void;
   onToggleReminder: (id: string) => void;
@@ -73,18 +77,25 @@ type LifePanelProps = {
 export function LifePanel(props: LifePanelProps) {
   const {
     myName, partnerName, coupleId, myId, partnerId, cur,
-    tasks, wishes, reminders, emis, bills,
-    onToggleTask, onDeleteTask,
-    onToggleReminder, onDeleteReminder,
-    onToggleWish, onDeleteWish, onToggleWishFinances, onUpdateWishSaved,
-    onOpenAddTask, onOpenAddReminder, onOpenAddWish,
-    onOpenAddTaskWithDate, onOpenAddReminderWithDate,
+  tasks, wishes, reminders, emis, bills,
+  onToggleTask, onDeleteTask,
+  onToggleReminder, onDeleteReminder,
+  onToggleWish, onDeleteWish, onToggleWishFinances, onUpdateWishSaved,
+  onOpenAddTask, onOpenAddReminder, onOpenAddWish,
+  onOpenAddTaskWithDate, onOpenAddReminderWithDate,
+  importantDates,
   } = props;
 
   const [activeSubTab, setActiveSubTab] = useState<LifeSubTab>("timeline");
   const qc = useQueryClient();
   const [editTask, setEditTask] = useState<any | null>(null);
   const [editReminder, setEditReminder] = useState<any | null>(null);
+  const [dates, setDates] = useState<ImportantDate[]>(importantDates ?? []);
+
+  // Sync dates when prop changes
+  useEffect(() => {
+    if (importantDates) setDates(importantDates);
+  }, [importantDates]);
 
   const handleUpdateTask = useCallback(async (id: string, updates: any) => {
     try {
@@ -118,9 +129,9 @@ export function LifePanel(props: LifePanelProps) {
   }, [tasks]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex h-full flex-col">
       {/* Sub-tab navigation */}
-      <nav className="rise-in rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur" style={{ animationDelay: "40ms" }}>
+      <nav className="shrink-0 rise-in rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur" style={{ animationDelay: "40ms" }}>
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SUB_TABS.map((item) => {
             const active = activeSubTab === item.id;
@@ -143,73 +154,110 @@ export function LifePanel(props: LifePanelProps) {
         </div>
       </nav>
 
-      {/* Sub-tab content */}
-      {activeSubTab === "timeline" && (
-        <TimelinePanel coupleId={coupleId} myId={myId} myName={myName} partnerName={partnerName} />
-      )}
+      {/* Sub-tab content (scrollable) */}
+      <div className="mt-4 flex-1 min-h-0 overflow-y-auto">
+        {activeSubTab === "timeline" && (
+          <TimelinePanel coupleId={coupleId} myId={myId} myName={myName} partnerName={partnerName} />
+        )}
 
-      {activeSubTab === "tasks" && (
-        <TasksSection
-          tasks={tasks}
-          sortedTasks={sortedTasks}
-          onToggle={onToggleTask}
-          onDelete={onDeleteTask}
-          onAdd={onOpenAddTask}
-          onEdit={setEditTask}
-          myName={myName}
-          partnerName={partnerName}
-        />
-      )}
-
-      {activeSubTab === "habits" && (
-        <div className="rise-in" style={{ animationDelay: "80ms" }}>
-          <HabitTracker
-            coupleId={coupleId}
-            myId={myId ?? ""}
-            partnerId={partnerId}
+        {activeSubTab === "tasks" && (
+          <TasksSection
+            tasks={tasks}
+            sortedTasks={sortedTasks}
+            onToggle={onToggleTask}
+            onDelete={onDeleteTask}
+            onAdd={onOpenAddTask}
+            onEdit={setEditTask}
             myName={myName}
             partnerName={partnerName}
           />
-        </div>
-      )}
+        )}
 
-      {activeSubTab === "reminders" && (
-        <RemindersSection
-          reminders={reminders}
-          onToggle={onToggleReminder}
-          onDelete={onDeleteReminder}
-          onAdd={onOpenAddReminder}
-          onEdit={setEditReminder}
-          myName={myName}
-          partnerName={partnerName}
-        />
-      )}
+        {activeSubTab === "habits" && (
+          <div className="rise-in" style={{ animationDelay: "80ms" }}>
+            <HabitTracker
+              coupleId={coupleId}
+              myId={myId ?? ""}
+              partnerId={partnerId}
+              myName={myName}
+              partnerName={partnerName}
+            />
+          </div>
+        )}
 
-      {activeSubTab === "wishlist" && (
-        <WishlistSection
-          wishes={wishes}
-          cur={cur}
-          onToggle={onToggleWish}
-          onDelete={onDeleteWish}
-          onToggleFinances={onToggleWishFinances}
-          onUpdateSaved={onUpdateWishSaved}
-          onAdd={onOpenAddWish}
-          myName={myName}
-          partnerName={partnerName}
-        />
-      )}
+        {activeSubTab === "reminders" && (
+          <RemindersSection
+            reminders={reminders}
+            onToggle={onToggleReminder}
+            onDelete={onDeleteReminder}
+            onAdd={onOpenAddReminder}
+            onEdit={setEditReminder}
+            myName={myName}
+            partnerName={partnerName}
+          />
+        )}
 
-      {activeSubTab === "calendar" && (
-        <CalendarSection
-          tasks={tasks}
-          reminders={reminders}
-          emis={emis}
-          bills={bills}
-          cur={cur}
-          onOpenAddTask={onOpenAddTaskWithDate}
-          onOpenAddReminder={onOpenAddReminderWithDate}
-        />
-      )}
+        {activeSubTab === "importantdates" && (
+          <ImportantDatesSection
+            dates={dates}
+            myId={myId}
+            myName={myName}
+            partnerName={partnerName}
+            onDelete={async (id) => {
+              try {
+                await deleteImportantDate({ id });
+                setDates((prev) => prev.filter((d) => d.id !== id));
+                qc.invalidateQueries({ queryKey: ["important-dates", coupleId] });
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Failed to delete date");
+              }
+            }}
+            onUpdate={async (id, updates) => {
+              try {
+                await updateImportantDate({ id, ...updates });
+                qc.invalidateQueries({ queryKey: ["important-dates", coupleId] });
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Failed to update date");
+              }
+            }}
+            onAdd={async (d) => {
+              try {
+                const row = await createImportantDate(d);
+                setDates((prev) => [...prev, row as unknown as ImportantDate]);
+                qc.invalidateQueries({ queryKey: ["important-dates", coupleId] });
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Failed to add date");
+              }
+            }}
+          />
+        )}
+
+        {activeSubTab === "wishlist" && (
+          <WishlistSection
+            wishes={wishes}
+            cur={cur}
+            onToggle={onToggleWish}
+            onDelete={onDeleteWish}
+            onToggleFinances={onToggleWishFinances}
+            onUpdateSaved={onUpdateWishSaved}
+            onAdd={onOpenAddWish}
+            myName={myName}
+            partnerName={partnerName}
+          />
+        )}
+
+        {activeSubTab === "calendar" && (
+          <CalendarSection
+            tasks={tasks}
+            reminders={reminders}
+            emis={emis}
+            bills={bills}
+            cur={cur}
+            onOpenAddTask={onOpenAddTaskWithDate}
+            onOpenAddReminder={onOpenAddReminderWithDate}
+          />
+        )}
+      </div>
 
       {/* Edit dialogs */}
       <TaskDetailDialog
@@ -290,7 +338,11 @@ function TasksSection({
           <div className="mt-6 border-t border-border pt-4">
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed tasks</h3>
             <div className="flex flex-col gap-2">
-              {tasks.filter((t) => t.done).map((task) => (
+              {tasks.filter((t) => t.done).sort((a, b) => {
+                const aTime = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+                const bTime = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+                return bTime - aTime;
+              }).map((task) => (
                 <CompletedRow
                   key={task.id} title={task.title} addedBy={task.addedBy}
                   onToggle={() => onToggle(task.id)} onDelete={() => onDelete(task.id)} deleteLabel="Delete task"

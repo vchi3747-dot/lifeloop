@@ -5,28 +5,6 @@ export const Route = createFileRoute("/privacy-policy")({
 });
 
 function PrivacyPolicy() {
-  // return (
-  //   <main className="mx-auto max-w-4xl p-6">
-  //     <h1>Privacy Policy</h1>
-  //
-  //     <p>Last updated: June 2026</p>
-  //
-  //     <h2>Information We Collect</h2>
-  //     <p>
-  //       Lyfelon Couples may collect account information, profile information, tasks, reminders,
-  //       wishes, messages, and other content provided by users.
-  //     </p>
-  //
-  //     <h2>How We Use Information</h2>
-  //     <p>
-  //       We use information to provide app functionality, synchronize data between partners, send
-  //       notifications, and improve our services.
-  //     </p>
-  //
-  //     <h2>Contact</h2>
-  //     <p>support@lyfelon.com</p>
-  //   </main>
-  // );
   return (
     <main className="mx-auto max-w-4xl px-6 py-10">
       <h1 className="mb-2 text-4xl font-bold">Privacy Policy</h1>
@@ -150,7 +128,26 @@ function PrivacyPolicy() {
           <li>Supabase (authentication and database services)</li>
           <li>Google Play Services</li>
           <li>Push notification providers used for message delivery</li>
+          <li>Cloudflare (hosting and content delivery)</li>
+          <li>Capacitor (mobile app framework)</li>
         </ul>
+      </section>
+
+      <section className="mb-8">
+        <h2 className="mb-3 text-2xl font-semibold">Data Sharing and Disclosure</h2>
+        <p className="leading-7 text-muted-foreground">
+          We do not sell your personal information to third parties.
+        </p>
+        <p className="mt-3 leading-7 text-muted-foreground">
+          We may share information with third-party service providers solely for the purpose of
+          operating the application (as listed in the Third-Party Services section). These providers
+          are contractually obligated to protect your data and use it only for the services we
+          request.
+        </p>
+        <p className="mt-3 leading-7 text-muted-foreground">
+          We may disclose information if required to do so by law, or in response to valid legal
+          requests by public authorities (e.g., a court or government agency).
+        </p>
       </section>
 
       <section className="mb-8">
@@ -166,9 +163,24 @@ function PrivacyPolicy() {
       </section>
 
       <section className="mb-8">
+        <h2 className="mb-3 text-2xl font-semibold">International Data Transfers</h2>
+        <p className="leading-7 text-muted-foreground">
+          Your information may be transferred to and processed in countries other than your country
+          of residence. These countries may have data protection laws that differ from those in your
+          jurisdiction.
+        </p>
+        <p className="mt-3 leading-7 text-muted-foreground">
+          When we transfer data internationally, we take appropriate safeguards to ensure your
+          information remains protected in accordance with this Privacy Policy.
+        </p>
+      </section>
+
+      <section className="mb-8">
         <h2 className="mb-3 text-2xl font-semibold">Account Deletion</h2>
         <p className="leading-7 text-muted-foreground">
-          Users may request deletion of their account and associated data.
+          Users may delete their account directly within the app under Settings &gt; Account &gt; Delete account.
+          Account deletion requires email verification and will permanently remove the account and
+          all associated shared data.
         </p>
         <p className="mt-3 leading-7 text-muted-foreground">
           To request account deletion, contact:

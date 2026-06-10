@@ -14,7 +14,7 @@ const idSchema = z.object({ id: z.string().uuid() });
 export async function listExpenses() {
   const { data, error } = await supabase
     .from("expenses")
-    .select("id, item_name, category, amount, paid_by_label, notes, spent_on, created_by, created_at, is_income")
+    .select("id, item_name, category, subcategory, amount, paid_by_label, notes, spent_on, created_by, created_at, is_income")
     .order("spent_on", { ascending: false });
   if (error) throw new Error(error.message);
   return { expenses: data ?? [] };
@@ -23,6 +23,7 @@ export async function listExpenses() {
 export async function createExpense(input: {
   itemName: string;
   category?: string;
+  subcategory?: string;
   amount?: number;
   paidByLabel?: string;
   notes?: string;
@@ -32,6 +33,7 @@ export async function createExpense(input: {
   const data = z.object({
     itemName: z.string().trim().min(1).max(80),
     category: z.string().trim().min(1).max(120).default("Other"),
+    subcategory: z.string().trim().max(120).optional(),
     amount: z.number().min(0).max(1e9).default(0),
     paidByLabel: z.string().trim().max(60).optional(),
     notes: z.string().trim().max(500).optional(),
@@ -51,15 +53,18 @@ export async function createExpense(input: {
     is_income: data.isIncome,
   };
   if (data.spentOn) insert.spent_on = data.spentOn;
+  if (data.subcategory) insert.subcategory = data.subcategory;
   const { data: row, error } = await supabase.from("expenses").insert(insert).select("id").single();
   if (error) throw new Error(error.message);
-  return { id: row.id };
-}
+  syncBudgetAfterExpense(coupleId, data.category, data.subcategory ?? null, new Date().toISOString().slice(0, 10)).catch(() => {});
+    return { id: row.id };
+  }
 
 export async function updateExpense(input: {
   id: string;
   itemName?: string;
   category?: string;
+  subcategory?: string;
   amount?: number;
   paidByLabel?: string;
   notes?: string;
@@ -69,6 +74,7 @@ export async function updateExpense(input: {
     id: z.string().uuid(),
     itemName: z.string().trim().min(1).max(80).optional(),
     category: z.string().trim().min(1).max(120).optional(),
+    subcategory: z.string().trim().max(120).optional(),
     amount: z.number().min(0).max(1e9).optional(),
     paidByLabel: z.string().trim().max(60).optional(),
     notes: z.string().trim().max(500).optional(),
@@ -78,27 +84,89 @@ export async function updateExpense(input: {
   const patch: any = { updated_by: userId };
   if (data.itemName !== undefined) patch.item_name = data.itemName;
   if (data.category !== undefined) patch.category = data.category;
+  if (data.subcategory !== undefined) patch.subcategory = data.subcategory;
   if (data.amount !== undefined) patch.amount = data.amount;
   if (data.paidByLabel !== undefined) patch.paid_by_label = data.paidByLabel;
   if (data.notes !== undefined) patch.notes = data.notes;
   if (data.isIncome !== undefined) patch.is_income = data.isIncome;
   const { error } = await supabase.from("expenses").update(patch).eq("id", data.id);
   if (error) throw new Error(error.message);
+  // Sync budget after update
+  const { data: updatedExp } = await supabase.from("expenses").select("spent_on, category, subcategory").eq("id", data.id).maybeSingle();
+  if (updatedExp) {
+    const coupleId = await getCoupleId(userId);
+    await syncBudgetAfterExpense(coupleId, updatedExp.category, updatedExp.subcategory, updatedExp.spent_on).catch(() => {});
+  }
   return { ok: true };
 }
 
 export async function deleteExpense(input: { id: string }) {
   const data = idSchema.parse(input);
+  const { data: exp } = await supabase.from("expenses").select("category, subcategory, spent_on").eq("id", data.id).maybeSingle();
   const { error } = await supabase.from("expenses").delete().eq("id", data.id);
   if (error) throw new Error(error.message);
+  if (exp) {
+    const userId = await getCurrentUserId();
+    const coupleId = await getCoupleId(userId);
+    syncBudgetAfterExpense(coupleId, exp.category, exp.subcategory, exp.spent_on).catch(() => {});
+  }
   return { ok: true };
+}
+
+
+// ---------- BUDGET SYNC ----------
+// Auto-sync budget spent values after expense changes
+async function syncBudgetAfterExpense(coupleId: string, category: string, subcategory: string | null, spentOn: string) {
+  const date = new Date(spentOn);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const yearMonth = year + "-" + month;
+
+  // Find matching budgets (by category, optional subcategory)
+  const { data: budgets } = await supabase
+    .from("budgets")
+    .select("id, category, subcategory, period")
+    .eq("couple_id", coupleId)
+    .eq("category", category);
+
+  if (!budgets || budgets.length === 0) return;
+
+  for (const budget of budgets) {
+    // Build query to compute spent
+    let query = supabase
+      .from("expenses")
+      .select("amount")
+      .eq("couple_id", coupleId)
+      .eq("category", category)
+      .eq("is_income", false);
+
+    // If budget has a subcategory, filter by it; otherwise sum ALL subcategories for this category
+    if (budget.subcategory) {
+      query = query.eq("subcategory", budget.subcategory);
+    }
+
+    // Filter by period
+    if (budget.period === "monthly") {
+      query = query.like("spent_on", yearMonth + "-%");
+    } else {
+      query = query.like("spent_on", year + "-%");
+    }
+
+    const { data: expenses } = await query;
+    const spent = (expenses ?? []).reduce((s: number, e: any) => s + (e.amount || 0), 0);
+
+    await supabase
+      .from("budgets")
+      .update({ spent, updated_by: (await getCurrentUserId().catch(() => null)) ?? undefined })
+      .eq("id", budget.id);
+  }
 }
 
 // ---------- BILLS ----------
 export async function listBills() {
   const { data, error } = await supabase
     .from("bills")
-    .select("id, title, amount, due_day, share_a, share_b, paid_by_label, created_at")
+    .select("id, title, amount, due_day, share_a, share_b, paid_by_label, notes, created_at")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return { bills: data ?? [] };
@@ -111,6 +179,7 @@ export async function createBill(input: {
   shareA?: number;
   shareB?: number;
   paidByLabel?: string;
+  notes?: string;
 }) {
   const data = z.object({
     title: z.string().trim().min(1).max(120).default("New bill"),
@@ -119,6 +188,7 @@ export async function createBill(input: {
     shareA: z.number().min(0).max(100).default(50),
     shareB: z.number().min(0).max(100).default(50),
     paidByLabel: z.string().trim().min(1).max(60).default("Both"),
+    notes: z.string().trim().max(500).optional(),
   }).parse(input ?? {});
   const userId = await getCurrentUserId();
   const coupleId = await getCoupleId(userId);
@@ -131,7 +201,8 @@ export async function createBill(input: {
     share_a: data.shareA / 100,
     share_b: data.shareB / 100,
     paid_by_label: data.paidByLabel,
-  }).select("id").single();
+    notes: data.notes ?? null,
+  } as any).select("id").single();
   if (error) throw new Error(error.message);
   return { id: row.id };
 }
@@ -144,6 +215,7 @@ export async function updateBill(input: {
   shareA?: number;
   shareB?: number;
   paidByLabel?: string;
+  notes?: string;
 }) {
   const data = z.object({
     id: z.string().uuid(),
@@ -153,6 +225,7 @@ export async function updateBill(input: {
     shareA: z.number().min(0).max(100).optional(),
     shareB: z.number().min(0).max(100).optional(),
     paidByLabel: z.string().trim().min(1).max(60).optional(),
+    notes: z.string().trim().max(500).optional(),
   }).parse(input);
   const userId = await getCurrentUserId();
   const patch: any = { updated_by: userId };
@@ -162,6 +235,7 @@ export async function updateBill(input: {
   if (data.shareA !== undefined) patch.share_a = data.shareA / 100;
   if (data.shareB !== undefined) patch.share_b = data.shareB / 100;
   if (data.paidByLabel !== undefined) patch.paid_by_label = data.paidByLabel;
+  if (data.notes !== undefined) patch.notes = data.notes;
   const { error } = await supabase.from("bills").update(patch).eq("id", data.id);
   if (error) throw new Error(error.message);
   return { ok: true };
@@ -253,7 +327,7 @@ export async function deleteSettlement(input: { id: string }) {
 export async function listBudgets() {
   const { data, error } = await supabase
     .from("budgets")
-    .select("id, category, planned, spent, period, created_at")
+    .select("id, category, subcategory, planned, spent, period, created_at")
     .order("category", { ascending: true });
   if (error) throw new Error(error.message);
   return { budgets: data ?? [] };
@@ -266,6 +340,7 @@ export async function upsertBudget(input: {
 }) {
   const data = z.object({
     category: z.string().trim().min(1).max(120),
+    subcategory: z.string().trim().max(120).optional(),
     planned: z.number().min(0).max(1e9),
     period: z.enum(["monthly", "yearly"]).default("monthly"),
   }).parse(input);
@@ -273,17 +348,18 @@ export async function upsertBudget(input: {
   const coupleId = await getCoupleId(userId);
   const { data: existing, error: selErr } = await supabase
     .from("budgets").select("id")
-    .eq("couple_id", coupleId).eq("category", data.category).eq("period", data.period)
+    .eq("couple_id", coupleId).eq("category", data.category).eq("subcategory", data.subcategory ?? null as unknown as string).eq("period", data.period)
     .maybeSingle();
   if (selErr) throw new Error(selErr.message);
   if (existing) {
     const { error } = await supabase.from("budgets")
       .update({ planned: data.planned, updated_by: userId }).eq("id", existing.id);
     if (error) throw new Error(error.message);
+    syncBudgetAfterExpense(coupleId, data.category, data.subcategory ?? null, new Date().toISOString().slice(0, 10)).catch(() => {});
     return { id: existing.id };
   }
   const { data: row, error } = await supabase.from("budgets")
-    .insert({ couple_id: coupleId, created_by: userId, category: data.category, planned: data.planned, period: data.period })
+    .insert({ couple_id: coupleId, created_by: userId, category: data.category, subcategory: data.subcategory ?? null, planned: data.planned, period: data.period })
     .select("id").single();
   if (error) throw new Error(error.message);
   return { id: row.id };
@@ -296,6 +372,7 @@ export async function createBudget(input?: {
 }) {
   const data = z.object({
     category: z.string().trim().min(1).max(120).default("New category"),
+    subcategory: z.string().trim().max(120).optional(),
     planned: z.number().min(0).max(1e9).default(0),
     spent: z.number().min(0).max(1e9).default(0),
   }).parse(input ?? {});
@@ -303,7 +380,7 @@ export async function createBudget(input?: {
   const coupleId = await getCoupleId(userId);
   const { data: row, error } = await supabase.from("budgets").insert({
     couple_id: coupleId, created_by: userId,
-    category: data.category, planned: data.planned, spent: data.spent,
+    category: data.category, subcategory: data.subcategory ?? null, planned: data.planned, spent: data.spent,
   }).select("id").single();
   if (error) throw new Error(error.message);
   return { id: row.id };
@@ -312,18 +389,21 @@ export async function createBudget(input?: {
 export async function updateBudget(input: {
   id: string;
   category?: string;
+  subcategory?: string;
   planned?: number;
   spent?: number;
 }) {
   const data = z.object({
     id: z.string().uuid(),
     category: z.string().trim().min(1).max(120).optional(),
+    subcategory: z.string().trim().max(120).optional(),
     planned: z.number().min(0).max(1e9).optional(),
     spent: z.number().min(0).max(1e9).optional(),
   }).parse(input);
   const userId = await getCurrentUserId();
   const patch: any = { updated_by: userId };
   if (data.category !== undefined) patch.category = data.category;
+  if (data.subcategory !== undefined) patch.subcategory = data.subcategory;
   if (data.planned !== undefined) patch.planned = data.planned;
   if (data.spent !== undefined) patch.spent = data.spent;
   const { error } = await supabase.from("budgets").update(patch).eq("id", data.id);

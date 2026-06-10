@@ -113,6 +113,7 @@ export type Database = {
           period: string
           planned: number
           spent: number
+          subcategory: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -125,6 +126,7 @@ export type Database = {
           period?: string
           planned: number
           spent?: number
+          subcategory?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -137,6 +139,7 @@ export type Database = {
           period?: string
           planned?: number
           spent?: number
+          subcategory?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -407,6 +410,7 @@ export type Database = {
           category: string
           category_id: string | null
           couple_id: string
+          subcategory: string | null
           created_at: string
           created_by: string
           id: string
@@ -424,6 +428,7 @@ export type Database = {
           category: string
           category_id?: string | null
           couple_id: string
+          subcategory?: string | null
           created_at?: string
           created_by: string
           id?: string

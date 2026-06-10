@@ -231,6 +231,19 @@ function LoginPage() {
             </div>
           )}
         </div>
+        <footer className="mt-6 text-center">
+          <p className="text-[0.65rem] text-muted-foreground">
+            By signing in, you agree to our{' '}
+            <a
+              href="/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-ambient"
+            >
+              Privacy Policy
+            </a>
+          </p>
+        </footer>
       </main>
     </div>
   );

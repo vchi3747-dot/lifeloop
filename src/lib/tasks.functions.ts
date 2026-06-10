@@ -79,9 +79,10 @@ export async function toggleTask(input: { id: string; done: boolean }) {
   const data = z.object({ id: z.string().uuid(), done: z.boolean() }).parse(input);
   const userId = await getCurrentUserId();
   const coupleId = await getCoupleId(userId);
+  const now = new Date().toISOString();
   const { data: row, error } = await supabase
     .from("tasks")
-    .update({ done: data.done, updated_by: userId })
+    .update({ done: data.done, updated_by: userId, updated_at: now })
     .eq("id", data.id)
     .select("title")
     .single();

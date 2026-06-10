@@ -37,6 +37,7 @@ export function BudgetPlanDialog({
   const categories = (catsData?.categories ?? []) as { id: string; name: string }[];
   const budgets = (budgetsData?.budgets ?? []) as {
     category: string;
+    subcategory: string | null;
     planned: number;
     period: string;
   }[];

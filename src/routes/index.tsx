@@ -34,6 +34,7 @@ import { AddExpenseDialog, type NewExpense } from "@/components/AddExpenseDialog
 import { AddBillDialog, type NewBill } from "@/components/AddBillDialog";
 import { SettleBillDialog, type NewSettlement } from "@/components/SettleBillDialog";
 import { AddSavingsDialog, type NewSavings } from "@/components/AddSavingsDialog";
+import { BudgetEditDialog, type BudgetEditData } from "@/components/BudgetEditDialog";
 import { AddEmiDialog, type NewEmi } from "@/components/AddEmiDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
@@ -239,6 +240,7 @@ function Index() {
   const [notes, setNotes] = useState(initialNotes);
   const [partnerMessages, setPartnerMessages] = useState(initialPartnerMessages);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [hamburgerOpen, setHamburgerOpen] = useState(false);
   const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
 
   const sortedTasks = useMemo(() => {
@@ -488,6 +490,8 @@ function Index() {
   const [settleDialogOpen, setSettleDialogOpen] = useState(false);
   const [savingsDialogOpen, setSavingsDialogOpen] = useState(false);
   const [emiDialogOpen, setEmiDialogOpen] = useState(false);
+  const [budgetEditDialogOpen, setBudgetEditDialogOpen] = useState(false);
+  const [budgetEditItem, setBudgetEditItem] = useState<BudgetEditData | null>(null);
   const [expensesView, setExpensesView] = useState<"month" | "year">("month");
   const bills = useMemo(() => (billsData?.bills ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", amount: Number(r.amount) || 0,
@@ -497,7 +501,7 @@ function Index() {
     paidBy: r.paid_by_label ?? "Both",
   })), [billsData]);
   const budgets = useMemo(() => (budgetsData?.budgets ?? []).map((r: any) => ({
-    id: r.id, category: r.category ?? "", planned: Number(r.planned) || 0, spent: Number(r.spent) || 0,
+    id: r.id, category: r.category ?? "", planned: Number(r.planned) || 0, spent: Number(r.spent) || 0, period: r.period ?? "monthly", subcategory: r.subcategory ?? null,
   })), [budgetsData]);
   const emergency = useMemo(() => (emergencyData?.emergency ?? []).map((r: any) => ({
     id: r.id,
@@ -600,13 +604,6 @@ function Index() {
     catch (e) { onErr(e, "Failed to delete bill"); }
   };
 
-  const updateBudget = async (id: string, field: "category" | "planned" | "spent", value: string) => {
-    const patch: any = { id };
-    if (field === "category") patch.category = value;
-    else patch[field] = Number(value) || 0;
-    try { await updateBudgetSrv(patch); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
-    catch (e) { onErr(e, "Failed to update budget"); }
-  };
   const addBudget = async () => {
     try { await createBudgetFn({}); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
     catch (e) { onErr(e, "Failed to add budget"); }
@@ -614,6 +611,11 @@ function Index() {
   const deleteBudget = async (id: string) => {
     try { await deleteBudgetSrv({ id }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
     catch (e) { onErr(e, "Failed to delete budget"); }
+  };
+  
+  const saveBudgetItem = async (data: { id: string; category?: string; subcategory?: string; planned?: number; spent?: number }) => {
+    try { await updateBudgetSrv(data); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); toast.success("Budget updated"); }
+    catch (e) { onErr(e, "Failed to update budget"); }
   };
 
   const updateEmergency = async (id: string, field: "holder" | "amount" | "target" | "note", value: string) => {
@@ -728,7 +730,7 @@ function Index() {
                   ) : null;
                 })()}
               </button>
-              <HamburgerMenu coupleId={coupleId} />
+              <HamburgerMenu open={hamburgerOpen} onOpenChange={setHamburgerOpen} coupleId={coupleId} />
             </div>
           </div>
         </header>
@@ -1000,30 +1002,115 @@ function Index() {
               })()}
 
               {moneySection === "budget" && (
-                <div className="rounded-xl border border-border bg-background/30 p-4">
+                <div className="rounded-xl border border-border bg-background/30 px-3 py-2">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Budget planner</h3>
-                    <button type="button" onClick={addBudget} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
+                    <button type="button" onClick={addBudget} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add category</button>
                   </div>
                   <div className="space-y-2">
-                    {budgets.map((b) => {
-                      const pct = b.planned > 0 ? Math.min(100, Math.round((b.spent / b.planned) * 100)) : 0;
-                      const over = b.spent > b.planned;
-                      return (
-                        <div key={b.id} className="rounded-lg border border-border bg-background/35 p-2">
-                          <div className="grid grid-cols-[1.2fr_0.7fr_0.7fr_auto] gap-2">
-                            <EditableText value={b.category} onChange={(v) => updateBudget(b.id, "category", v)} className="text-sm text-panel-foreground" ariaLabel="Edit budget category" />
-                            <EditableText value={String(b.planned)} onChange={(v) => updateBudget(b.id, "planned", v)} className="text-sm tabular-nums" ariaLabel="Planned" />
-                            <EditableText value={String(b.spent)} onChange={(v) => updateBudget(b.id, "spent", v)} className={`text-sm tabular-nums ${over ? "text-destructive" : "text-ambient"}`} ariaLabel="Spent" />
-                            <DeleteButton onConfirm={() => deleteBudget(b.id)} label="Delete budget" />
-                          </div>
-                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
-                            <div className={`h-full ${over ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${pct}%` }} />
-                          </div>
-                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{pct}% used · {cur}{Math.max(0, b.planned - b.spent)} left</p>
-                        </div>
-                      );
-                    })}
+                    {(() => {
+                      if (budgets.length === 0) return null;
+                      const grouped = new Map();
+                      for (const b of budgets) {
+                        if (!grouped.has(b.category)) grouped.set(b.category, []);
+                        grouped.get(b.category).push(b);
+                      }
+                      return Array.from(grouped.entries()).map(([cat, rows]: [string, any[]]) => {
+                        const catPlanned = rows.reduce((s: number, r: any) => s + r.planned, 0);
+                        const catSpent = rows.reduce((s: number, r: any) => s + r.spent, 0);
+                        const catPct = catPlanned > 0 ? Math.min(100, Math.round((catSpent / catPlanned) * 100)) : 0;
+                        const catOver = catSpent > catPlanned;
+                        const subRows = rows.filter((r: any) => r.subcategory);
+                        const catRow = rows.find((r: any) => !r.subcategory);
+                        return (
+                          <Collapsible key={cat} className="rounded-lg border border-border bg-background/35">
+                            <CollapsibleTrigger
+                              type="button"
+                              className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-ambient-dim/20 focus:outline-none [&[data-state=open]>svg]:rotate-180"
+                            >
+                              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200" />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-sm font-semibold text-panel-foreground">{cat}</span>
+                                  <div className="flex items-center gap-2 text-xs tabular-nums text-muted-foreground shrink-0">
+                                    <span>Plan: {cur}{catPlanned.toFixed(0)}</span>
+                                    <span className={catOver ? "text-destructive" : "text-ambient"}>Spent: {cur}{catSpent.toFixed(0)}</span>
+                                  </div>
+                                </div>
+                                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-background">
+                                  <div className={`h-full ${catOver ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${catPct}%` }} />
+                                </div>
+                                <p className="mt-0.5 text-[0.65rem] text-muted-foreground tabular-nums">{catPct}% used · {cur}{Math.max(0, catPlanned - catSpent)} left</p>
+                              </div>
+                            </CollapsibleTrigger>
+                            <CollapsibleContent>
+                              <div className="space-y-1 border-t border-border/50 px-2 pb-2 pt-1.5">
+                                {subRows.length > 0 && (
+                                  <div className="space-y-1">
+                                    <p className="px-1 text-[0.55rem] font-semibold uppercase tracking-widest text-muted-foreground">Subcategories</p>
+                                    {subRows.map((b: any) => {
+                                      const pct = b.planned > 0 ? Math.min(100, Math.round((b.spent / b.planned) * 100)) : 0;
+                                      const over = b.spent > b.planned;
+                                      return (
+                                        <div key={b.id} className="flex items-start gap-1 rounded-md border border-border/50 bg-background/20 p-1.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setBudgetEditItem({ id: b.id, category: b.category, subcategory: b.subcategory, planned: b.planned, spent: b.spent, period: b.period, isSubcategory: true });
+                                              setBudgetEditDialogOpen(true);
+                                            }}
+                                            className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
+                                          >
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-xs font-medium text-panel-foreground truncate">{b.subcategory}</span>
+                                              <span className="text-xs tabular-nums text-muted-foreground ml-auto">Plan: {cur}{b.planned.toFixed(0)}</span>
+                                              <span className={`text-xs tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>{cur}{b.spent.toFixed(0)}</span>
+                                            </div>
+                                            {b.planned > 0 && (
+                                              <div className="mt-1 h-1 overflow-hidden rounded-full bg-background">
+                                                <div className={`h-full ${over ? "bg-destructive" : "bg-ambient"}`} style={{ width: `${pct}%` }} />
+                                              </div>
+                                            )}
+                                          </button>
+                                          <DeleteButton onConfirm={() => deleteBudget(b.id)} label="Delete subcategory" />
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                                {catRow && (
+                                  <div className="flex items-start gap-1 rounded-md border border-border/40 bg-background/15 p-1.5 mt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setBudgetEditItem({ id: catRow.id, category: catRow.category, subcategory: null, planned: catRow.planned, spent: catRow.spent, period: catRow.period, isSubcategory: false });
+                                        setBudgetEditDialogOpen(true);
+                                      }}
+                                      className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground">Category total</span>
+                                        <span className="text-xs tabular-nums text-muted-foreground ml-auto">Plan: {cur}{catRow.planned.toFixed(0)}</span>
+                                        <span className="text-xs tabular-nums text-muted-foreground">Spent: {cur}{catRow.spent.toFixed(0)}</span>
+                                      </div>
+                                    </button>
+                                    <DeleteButton onConfirm={() => deleteBudget(catRow.id)} label="Delete category budget" />
+                                  </div>
+                                )}
+                                {subRows.length === 0 && !catRow && (
+                                  <p className="px-1 py-2 text-[0.65rem] text-muted-foreground text-center">No budgets in this category</p>
+                                )}
+                              </div>
+                            </CollapsibleContent>
+                          </Collapsible>
+                        );
+                      });
+                    })()}
+                    {budgets.length === 0 && (
+                      <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                        No budgets yet. Tap "Add category" to create one.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -1182,11 +1269,19 @@ function Index() {
       <AddTaskDialog open={taskDialogOpen} onOpenChange={(v) => { setTaskDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addTask} myName={myName} partnerName={partnerName} initialDate={prefillDate} />
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
       <AddReminderDialog open={reminderDialogOpen} onOpenChange={(v) => { setReminderDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addReminder} initialDate={prefillDate} />
-      <AddExpenseDialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} />
+      <AddExpenseDialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} subcategories={[]} />
       <AddBillDialog open={billDialogOpen} onOpenChange={setBillDialogOpen} onAdd={addBill} myName={myName} partnerName={partnerName} />
       <SettleBillDialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen} onAdd={addSettlement} myName={myName} partnerName={partnerName} />
       <AddSavingsDialog open={savingsDialogOpen} onOpenChange={setSavingsDialogOpen} onAdd={addEmergency} myName={myName} partnerName={partnerName} />
       <AddEmiDialog open={emiDialogOpen} onOpenChange={setEmiDialogOpen} onAdd={addEmi} myName={myName} partnerName={partnerName} />
+          
+          <BudgetEditDialog
+        open={budgetEditDialogOpen}
+        onOpenChange={setBudgetEditDialogOpen}
+        editData={budgetEditItem}
+        onSave={saveBudgetItem}
+        onDelete={deleteBudget}
+      />
     </main>
   );
 }
@@ -1493,7 +1588,7 @@ function NotificationsPanel({
 
 
 type ExpenseRow = { id: string; category: string; amount: number; paidBy: string; note: string; spentOn: string };
-type BudgetRow = { id: string; category: string; planned: number; spent: number; period?: string };
+type BudgetRow = { id: string; category: string; planned: number; spent: number; period: string; subcategory: string | null };
 
 function ExpensesView({
   expenses, budgets, view, setView, cur, onAdd, onDelete,

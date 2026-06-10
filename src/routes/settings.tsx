@@ -4,7 +4,7 @@ import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyR
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CURRENCIES, THEMES, biometricSupported, registerBiometric, useApp } from "@/lib/app-store";
-import { getMe, createCouple, joinCouple, leaveCouple, regenerateInviteCode, deleteAccount, updateEmail } from "@/lib/couple.functions";
+import { getMe, createCouple, joinCouple, leaveCouple, regenerateInviteCode, deleteAccount, updateEmail, setChatStatus } from "@/lib/couple.functions";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,6 +30,12 @@ function SettingsPage() {
   const toggleSection = (id: string) => {
     setOpenSection((prev) => (prev === id ? null : id));
   };
+
+  // Scroll to top on mount
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scrollRef.current?.scrollTo(0, 0);
+  }, []);
 
   // Android hardware back button → go home
   const navigated = useRef(false);
@@ -75,7 +81,7 @@ function SettingsPage() {
       <div className="pointer-events-none absolute inset-0 console-grid opacity-30" />
       <div className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-ambient/20 blur-3xl" />
 
-      <main className="relative mx-auto flex h-screen max-w-2xl flex-col px-4 pt-6 safe-top overflow-hidden">
+      <main className="relative mx-auto flex h-screen max-w-2xl flex-col px-4 safe-top overflow-hidden">
         <div className="shrink-0">
           <div className="mt-2 flex items-center justify-between">
             <Link to="/" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-console/60 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur hover:text-foreground">
@@ -88,7 +94,7 @@ function SettingsPage() {
           <p className="text-sm text-muted-foreground">Signed in as {app.auth.user?.email ?? app.auth.phone ?? "—"}</p>
         </div>
 
-        <div className="flex-1 overflow-y-auto pb-28 pt-5 space-y-0">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto pb-28 space-y-0">
 
         {/* Currency */}
         <CollapsibleSection icon={<Coins className="h-4 w-4" />} title="Currency" subtitle="Used across money manager" isOpen={openSection === "currency"} onToggle={() => toggleSection("currency")}>
@@ -233,6 +239,16 @@ function SettingsPage() {
             </button>
             <UpdateEmailSection />
             <DeleteAccountSection />
+            <div className="pt-2">
+              <a
+                href="/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-background/40 px-4 py-2 text-xs text-muted-foreground hover:text-ambient hover:border-ambient/40"
+              >
+                <Lock className="h-3.5 w-3.5" /> Privacy Policy
+              </a>
+            </div>
           </div>
         </CollapsibleSection>
       </div>
@@ -397,8 +413,24 @@ const LABEL_LABELS: Record<string, string> = {
 
 function ProfileSection({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
   const app = useApp();
+  const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["me-couple"], queryFn: () => getMe() });
   const profile = data?.profile as any;
+  const chatStatus = profile?.chat_status as string | null | undefined;
+
+  const [editingStatus, setEditingStatus] = useState(false);
+  const [statusDraft, setStatusDraft] = useState(chatStatus ?? "");
+  useEffect(() => { setStatusDraft(chatStatus ?? ""); }, [chatStatus]);
+
+  const saveStatus = async (value: string | null) => {
+    try {
+      await setChatStatus({ status: value });
+      setEditingStatus(false);
+      qc.invalidateQueries({ queryKey: ["me-couple"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to update status");
+    }
+  };
 
   return (
     <CollapsibleSection
@@ -420,15 +452,61 @@ function ProfileSection({ isOpen, onToggle }: { isOpen: boolean; onToggle: () =>
       ) : !profile ? (
         <p className="text-xs text-muted-foreground">No profile yet.</p>
       ) : (
-        <dl className="grid gap-3 text-xs sm:grid-cols-2">
-          <ProfileRow label="Your name" value={profile.name} />
-          <ProfileRow label="Date of birth" value={profile.dob} />
-          <ProfileRow label="Gender" value={GENDER_LABELS[profile.gender] ?? "—"} />
-          <ProfileRow label="Relationship" value={profile.relationship_status === "married" ? "Married" : profile.relationship_status === "unmarried" ? "Unmarried" : "—"} />
-          <ProfileRow label="Partner label" value={LABEL_LABELS[profile.partner_label] ?? "—"} />
-          <ProfileRow label="Partner name" value={profile.partner_name} />
-          <ProfileRow label="Email" value={app.auth.user?.email ? <span className="flex items-center gap-1.5">{app.auth.user.email} <span className="inline-flex items-center rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[0.55rem] font-semibold uppercase tracking-widest text-emerald-400 border border-emerald-400/30">✓ Verified</span></span> : null} />
-        </dl>
+        <>
+          {/* Status editing */}
+          <div className="mb-4 rounded-xl border border-border bg-background/40 p-3 backdrop-blur">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-[0.65rem] uppercase tracking-widest text-muted-foreground">Status</span>
+                {editingStatus ? (
+                  <>
+                    <input
+                      autoFocus
+                      value={statusDraft}
+                      maxLength={60}
+                      onChange={(e) => setStatusDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") { e.preventDefault(); saveStatus(statusDraft.trim() || null); }
+                        if (e.key === "Escape") { setEditingStatus(false); setStatusDraft(chatStatus ?? ""); }
+                      }}
+                      placeholder="e.g. In a meeting…"
+                      className="w-36 rounded-md border border-border bg-background/60 px-2 py-1 text-xs outline-none focus:border-ambient"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => saveStatus(statusDraft.trim() || null)}
+                      className="rounded-md border border-border px-2 py-1 text-[0.65rem] font-semibold hover:bg-panel-hover"
+                    >
+                      Save
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="italic text-foreground/80">{chatStatus || "No status"}</span>
+                    <button
+                      type="button"
+                      onClick={() => setEditingStatus(true)}
+                      aria-label="Edit status"
+                      className="rounded-md border border-border p-1 hover:bg-panel-hover"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <dl className="grid gap-3 text-xs sm:grid-cols-2">
+            <ProfileRow label="Your name" value={profile.name} />
+            <ProfileRow label="Date of birth" value={profile.dob} />
+            <ProfileRow label="Gender" value={GENDER_LABELS[profile.gender] ?? "—"} />
+            <ProfileRow label="Relationship" value={profile.relationship_status === "married" ? "Married" : profile.relationship_status === "unmarried" ? "Unmarried" : "—"} />
+            <ProfileRow label="Partner label" value={LABEL_LABELS[profile.partner_label] ?? "—"} />
+            <ProfileRow label="Partner name" value={profile.partner_name} />
+            <ProfileRow label="Email" value={app.auth.user?.email ? <span className="flex items-center gap-1.5">{app.auth.user.email} <span className="inline-flex items-center rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[0.55rem] font-semibold uppercase tracking-widest text-emerald-400 border border-emerald-400/30">✓ Verified</span></span> : null} />
+          </dl>
+        </>
       )}
     </CollapsibleSection>
   );

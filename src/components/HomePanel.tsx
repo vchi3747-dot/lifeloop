@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import {
   Plus, ListChecks, BellRing, Heart, Wallet, MessageCircle,
   Sparkles, CheckCircle2, TrendingUp, Clock, CalendarDays, Flame,
-  ArrowRight, LayoutDashboard,
+  ArrowRight, LayoutDashboard, Star, Cake,
 } from "lucide-react";
 import { useCurrencySymbol } from "@/lib/app-store";
 import { listTasks } from "@/lib/tasks.functions";
@@ -13,8 +13,91 @@ import { listReminders } from "@/lib/reminders.functions";
 import { listWishes } from "@/lib/wishes.functions";
 import { listExpenses, listBills, listBudgets } from "@/lib/money.functions";
 import { listHabits } from "@/lib/habits.functions";
+import { listImportantDates } from "@/lib/dates.functions";
 import { listNotifications } from "@/lib/notifications.functions";
 import { supabase } from "@/integrations/supabase/client";
+
+
+function countdownLabel(dateStr: string): string {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const date = new Date(dateStr + "T00:00:00");
+  const diff = Math.round((date.getTime() - today.getTime()) / 86400000);
+  if (diff === 0) return "Today 🎉";
+  if (diff === 1) return "Tomorrow";
+  if (diff < 0) {
+    const next = new Date(today.getFullYear(), date.getMonth(), date.getDate());
+    if (next <= today) next.setFullYear(next.getFullYear() + 1);
+    const nextDiff = Math.round((next.getTime() - today.getTime()) / 86400000);
+    return `${nextDiff} Days`;
+  }
+  return `${diff} Days`;
+}
+
+function ImportantDatesCard({ coupleId, onNavigate }: { coupleId: string | undefined; onNavigate: (tab: string) => void }) {
+  const { data } = useQuery({
+    queryKey: ["important-dates", coupleId],
+    queryFn: () => listImportantDates(),
+    enabled: !!coupleId,
+  });
+  const sorted = useMemo(() => {
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    return ((data?.dates ?? []) as any[])
+      .filter((d: any) => d.active !== false)
+      .map((d: any) => {
+        const date = new Date(d.date + "T00:00:00");
+        const next = date <= now
+          ? new Date(now.getFullYear() + 1, date.getMonth(), date.getDate())
+          : date;
+        return { ...d, nextDate: next };
+      })
+      .sort((a: any, b: any) => a.nextDate.getTime() - b.nextDate.getTime())
+      .slice(0, 3);
+  }, [data]);
+
+  if (sorted.length === 0) return null;
+
+  const iconFor = (cat: string) => {
+    const c = cat.toLowerCase();
+    if (c.includes("birthday")) return Cake;
+    if (c.includes("relationship") || c.includes("anniversary") || c.includes("engagement") || c.includes("wedding") || c.includes("proposal")) return Heart;
+    return Star;
+  };
+
+  return (
+    <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "185ms" }}>
+      <div className="rounded-xl border border-border bg-panel p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            <Heart className="h-3.5 w-3.5 text-ambient" /> Upcoming important dates
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate("life")}
+            className="flex items-center gap-1 rounded-md border border-border bg-background/40 px-2 py-1 text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground hover:text-ambient"
+          >
+            View all <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+        <div className="space-y-2">
+          {sorted.map((d: any) => {
+            const Icon = iconFor(d.category);
+            return (
+              <div key={d.id} className="flex items-center justify-between rounded-lg border border-border bg-background/35 px-3 py-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-ambient" />
+                  <span className="text-sm text-foreground truncate">{d.title}</span>
+                </div>
+                <span className="shrink-0 ml-2 text-xs font-semibold tabular-nums text-ambient">
+                  {countdownLabel(d.date)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
@@ -408,6 +491,9 @@ export function HomePanel({
           </div>
         </section>
       )}
+
+      {/* Upcoming Important Dates */}
+      <ImportantDatesCard coupleId={coupleId} onNavigate={onNavigate} />
 
       {/* Relationship Streak Card */}
       <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "190ms" }}>
