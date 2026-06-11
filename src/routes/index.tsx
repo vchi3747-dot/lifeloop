@@ -489,10 +489,10 @@ function Index() {
   const addExpense = async (e: NewExpense) => {
     try {
       if (e.id) {
-        await updateExpenseSrv({ id: e.id, itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined });
+        await updateExpenseSrv({ id: e.id, itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, isIncome: e.isIncome });
         toast.success("Expense updated");
       } else {
-        await createExpenseFn({ itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn });
+        await createExpenseFn({ itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn, isIncome: e.isIncome });
         toast.success("Expense added");
       }
       qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
