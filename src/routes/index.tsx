@@ -879,65 +879,95 @@ function Index() {
                         <button type="button" onClick={() => setBillDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add bill</button>
                       </div>
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-0">
                       {combinedActivity.length === 0 ? (
                         <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
                           {settled ? "All square. No bills pending — go grab a coffee together ☕" : "No bills yet."}
                         </p>
-                      ) : combinedActivity.map((item) =>
-                        item.kind === "bill" ? (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                              setBillEditData({ id: item.id, title: item.title, amount: item.amount, shareA: item.sarahShare, shareB: item.adamShare, paidBy: item.paidBy, notes: item.notes });
-                              setBillDialogOpen(true);
-                            }}
-                            className="w-full text-left rounded-lg border border-border bg-background/35 p-2.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="text-sm text-panel-foreground truncate">{item.title}</p>
-                                <p className="text-[0.7rem] text-muted-foreground">Paid by {item.paidBy}</p>
-                                <p className="text-[0.6rem] text-muted-foreground tabular-nums mt-0.5">{new Date(item.createdAt).toLocaleDateString(undefined, { day: "2-digit", month: "short" })} · {cur}{item.amount.toFixed(2)}</p>
-                              </div>
-                              {(() => {
-                                const myShare = (item.amount * item.sarahShare) / 100;
-                                const partnerShare = (item.amount * item.adamShare) / 100;
-                                if (item.paidBy === myName) {
-                                  return <div className="flex flex-col items-end shrink-0"><span className="text-sm font-semibold tabular-nums text-emerald-500">+{cur}{partnerShare.toFixed(2)}</span><span className="text-[0.6rem] uppercase tracking-widest text-emerald-500/70">You lent</span></div>;
-                                } else if (item.paidBy === partnerName) {
-                                  return <div className="flex flex-col items-end shrink-0"><span className="text-sm font-semibold tabular-nums text-destructive">-{cur}{myShare.toFixed(2)}</span><span className="text-[0.6rem] uppercase tracking-widest text-destructive/70">You borrowed</span></div>;
-                                }
-                                return <span className="text-sm tabular-nums text-muted-foreground shrink-0">{cur}{item.amount.toFixed(2)}</span>;
-                              })()}
-                            </div>
-                          </button>
-                        ) : (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                              setSettlementEditData({ id: item.id, fromLabel: item.fromLabel, toLabel: item.toLabel, amount: item.amount, settledOn: item.settledOn, note: item.note });
-                              setSettleDialogOpen(true);
-                            }}
-                            className="w-full text-left flex items-center gap-3 rounded-lg border border-border/60 bg-background/35 py-1.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors overflow-hidden"
-                          >
-                            <div className={`w-1 self-stretch shrink-0 ${item.fromLabel === myName ? 'bg-emerald-500/60' : 'bg-destructive/60'}`} />
-                            <div className="flex items-center gap-1.5 min-w-0 flex-1 py-0.5">
-                              <span className="text-[0.6rem] text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
-                              <span className="flex-1 truncate text-panel-foreground text-xs">{item.fromLabel} → {item.toLabel}</span>
-                            </div>
-                            {(() => {
-                                if (item.fromLabel === myName) {
-                                  return <div className="flex flex-col items-end shrink-0 pr-2"><span className="font-semibold tabular-nums text-emerald-500">+{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-emerald-500/70">You paid</span></div>;
-                                } else if (item.fromLabel === partnerName) {
-                                  return <div className="flex flex-col items-end shrink-0 pr-2"><span className="font-semibold tabular-nums text-destructive">-{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-destructive/70">You received</span></div>;
-                                }
-                                return <span className="font-semibold tabular-nums text-muted-foreground pr-2">{cur}{item.amount.toFixed(2)}</span>;
-                              })()}
-                          </button>
-                        )
+                      ) : (
+                        <div className="space-y-0">
+                          {(() => {
+                            // Group by month
+                            const groups = new Map<string, typeof combinedActivity>();
+                            for (const item of combinedActivity) {
+                              const d = new Date(item.sortDate);
+                              const key = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, "0")}`;
+                              if (!groups.has(key)) groups.set(key, []);
+                              groups.get(key)!.push(item);
+                            }
+                            const sortedGroups = Array.from(groups.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+                            return sortedGroups.map(([key, items]) => {
+                              const [y, m] = key.split("-").map(Number);
+                              const label = new Date(y, m, 1).toLocaleString(undefined, { month: "short", year: "numeric" });
+                              const monthTotal = items.reduce((s, i) => s + i.amount, 0);
+                              return (
+                                <div key={key} className="pt-2 first:pt-0">
+                                  <div className="mb-2 flex items-center justify-between px-0.5">
+                                    <p className="text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
+                                    <p className="text-[0.6rem] text-muted-foreground tabular-nums">{cur}{monthTotal.toFixed(2)}</p>
+                                  </div>
+                                  <div className="space-y-2">
+                                    {items.map((item) =>
+                                      item.kind === "bill" ? (
+                                        <button
+                                          key={item.id}
+                                          type="button"
+                                          onClick={() => {
+                                            setBillEditData({ id: item.id, title: item.title, amount: item.amount, shareA: item.sarahShare, shareB: item.adamShare, paidBy: item.paidBy, notes: item.notes });
+                                            setBillDialogOpen(true);
+                                          }}
+                                          className="w-full text-left rounded-lg border border-border bg-background/35 p-2.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
+                                        >
+                                          <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                              <p className="text-sm text-panel-foreground truncate">{item.title}</p>
+                                              <p className="text-[0.7rem] text-muted-foreground">Paid by {item.paidBy}</p>
+                                              <p className="text-[0.6rem] text-muted-foreground tabular-nums mt-0.5">{new Date(item.createdAt).toLocaleDateString(undefined, { day: "2-digit", month: "short" })} · {cur}{item.amount.toFixed(2)}</p>
+                                            </div>
+                                            {(() => {
+                                              const myShare = (item.amount * item.sarahShare) / 100;
+                                              const partnerShare = (item.amount * item.adamShare) / 100;
+                                              if (item.paidBy === myName) {
+                                                return <div className="flex flex-col items-end shrink-0"><span className="text-sm font-semibold tabular-nums text-emerald-500">+{cur}{partnerShare.toFixed(2)}</span><span className="text-[0.6rem] uppercase tracking-widest text-emerald-500/70">You lent</span></div>;
+                                              } else if (item.paidBy === partnerName) {
+                                                return <div className="flex flex-col items-end shrink-0"><span className="text-sm font-semibold tabular-nums text-destructive">-{cur}{myShare.toFixed(2)}</span><span className="text-[0.6rem] uppercase tracking-widest text-destructive/70">You borrowed</span></div>;
+                                              }
+                                              return <span className="text-sm tabular-nums text-muted-foreground shrink-0">{cur}{item.amount.toFixed(2)}</span>;
+                                            })()}
+                                          </div>
+                                        </button>
+                                      ) : (
+                                        <button
+                                          key={item.id}
+                                          type="button"
+                                          onClick={() => {
+                                            setSettlementEditData({ id: item.id, fromLabel: item.fromLabel, toLabel: item.toLabel, amount: item.amount, settledOn: item.settledOn, note: item.note });
+                                            setSettleDialogOpen(true);
+                                          }}
+                                          className="w-full text-left flex items-center gap-3 rounded-lg border border-border/60 bg-background/35 py-1.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors overflow-hidden"
+                                        >
+                                          <div className={`w-1 self-stretch shrink-0 ${item.fromLabel === myName ? 'bg-emerald-500/60' : 'bg-destructive/60'}`} />
+                                          <div className="flex items-center gap-1.5 min-w-0 flex-1 py-0.5">
+                                            <span className="text-[0.6rem] text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
+                                            <span className="flex-1 truncate text-panel-foreground text-xs">{item.fromLabel} → {item.toLabel}</span>
+                                          </div>
+                                          {(() => {
+                                            if (item.fromLabel === myName) {
+                                              return <div className="flex flex-col items-end shrink-0 pr-2"><span className="font-semibold tabular-nums text-emerald-500">+{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-emerald-500/70">You paid</span></div>;
+                                            } else if (item.fromLabel === partnerName) {
+                                              return <div className="flex flex-col items-end shrink-0 pr-2"><span className="font-semibold tabular-nums text-destructive">-{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-destructive/70">You received</span></div>;
+                                            }
+                                            return <span className="font-semibold tabular-nums text-muted-foreground pr-2">{cur}{item.amount.toFixed(2)}</span>;
+                                          })()}
+                                        </button>
+                                      )
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            });
+                          })()}
+                        </div>
                       )}
                     </div>
                   </div>
