@@ -23,7 +23,6 @@ import {
   listExpenses, createExpense, updateExpense as updateExpenseFn, deleteExpense as deleteExpenseFn,
   listBills, createBill, updateBill as updateBillFn, deleteBill as deleteBillFn,
   listBudgets, createBudget, updateBudget as updateBudgetFn, deleteBudget as deleteBudgetFn,
-  listEmergency, createEmergency, updateEmergency as updateEmergencyFn, deleteEmergency as deleteEmergencyFn,
   listEmis, createEmi, updateEmi as updateEmiFn, deleteEmi as deleteEmiFn,
   listSettlements, createSettlement, updateSettlement as updateSettlementFn, deleteSettlement as deleteSettlementFn,
 } from "@/lib/money.functions";
@@ -31,7 +30,7 @@ import { listCategories } from "@/lib/categories.functions";
 import { AddExpenseDialog, type NewExpense } from "@/components/AddExpenseDialog";
 import { AddBillDialog, type NewBill, type BillEditData } from "@/components/AddBillDialog";
 import { SettleBillDialog, type NewSettlement, type SettlementEditData } from "@/components/SettleBillDialog";
-import { AddSavingsDialog, type NewSavings } from "@/components/AddSavingsDialog";
+
 import { BudgetEditDialog, type BudgetEditData } from "@/components/BudgetEditDialog";
 import { AddEmiDialog, type NewEmi, type EmiEditData } from "@/components/AddEmiDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -155,7 +154,7 @@ function Index() {
   const hasPartnerName = !!(me?.partner?.name?.trim() || me?.profile?.partner_name?.trim());
   const partnerName = toTitleCase(me?.partner?.name || me?.profile?.partner_name) || "Partner";
   const [activeTab, setActiveTab] = useState<TabId>("home");
-  type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emergency" | "emi";
+  type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emi";
   const [moneySection, setMoneySection] = useState<MoneySection>("overview");
   const qc = useQueryClient();
   const listTasksFn = useServerFn(listTasks);
@@ -392,10 +391,7 @@ function Index() {
   const createBudgetFn = useServerFn(createBudget);
   const updateBudgetSrv = useServerFn(updateBudgetFn);
   const deleteBudgetSrv = useServerFn(deleteBudgetFn);
-  const listEmergencyFn = useServerFn(listEmergency);
-  const createEmergencyFn = useServerFn(createEmergency);
-  const updateEmergencySrv = useServerFn(updateEmergencyFn);
-  const deleteEmergencySrv = useServerFn(deleteEmergencyFn);
+
   const listEmisFn = useServerFn(listEmis);
   const createEmiFn = useServerFn(createEmi);
   const updateEmiSrv = useServerFn(updateEmiFn);
@@ -408,7 +404,7 @@ function Index() {
   const { data: expensesData } = useQuery({ queryKey: ["expenses", coupleId], queryFn: () => listExpensesFn(), enabled: !!coupleId });
   const { data: billsData } = useQuery({ queryKey: ["bills", coupleId], queryFn: () => listBillsFn(), enabled: !!coupleId });
   const { data: budgetsData } = useQuery({ queryKey: ["budgets", coupleId], queryFn: () => listBudgetsFn(), enabled: !!coupleId });
-  const { data: emergencyData } = useQuery({ queryKey: ["emergency", coupleId], queryFn: () => listEmergencyFn(), enabled: !!coupleId });
+
   const { data: emisData } = useQuery({ queryKey: ["emis", coupleId], queryFn: () => listEmisFn(), enabled: !!coupleId });
   const { data: settlementsData } = useQuery({ queryKey: ["settlements", coupleId], queryFn: () => listSettlementsFn(), enabled: !!coupleId });
 
@@ -422,7 +418,6 @@ function Index() {
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
   const [billDialogOpen, setBillDialogOpen] = useState(false);
   const [settleDialogOpen, setSettleDialogOpen] = useState(false);
-  const [savingsDialogOpen, setSavingsDialogOpen] = useState(false);
   const [emiDialogOpen, setEmiDialogOpen] = useState(false);
   const [budgetEditDialogOpen, setBudgetEditDialogOpen] = useState(false);
   const [budgetEditItem, setBudgetEditItem] = useState<BudgetEditData | null>(null);
@@ -442,18 +437,7 @@ function Index() {
   const budgets = useMemo(() => (budgetsData?.budgets ?? []).map((r: any) => ({
     id: r.id, category: r.category ?? "", planned: Number(r.planned) || 0, spent: Number(r.spent) || 0, period: r.period ?? "monthly", subcategory: r.subcategory ?? null,
   })), [budgetsData]);
-  const emergency = useMemo(() => (emergencyData?.emergency ?? []).map((r: any) => ({
-    id: r.id,
-    kind: (r.kind ?? "savings") as "savings" | "insurance",
-    holder: r.holder_label ?? "",
-    amount: Number(r.amount) || 0,
-    target: Number(r.target) || 0,
-    note: r.note ?? "",
-    whereHeld: r.where_held ?? "",
-    withdrawDays: r.withdraw_days != null ? Number(r.withdraw_days) : null,
-    claimDate: r.claim_date ?? null,
-    policyNumber: r.policy_number ?? "",
-  })), [emergencyData]);
+
   const settlements = useMemo(() => (settlementsData?.settlements ?? []).map((r: any) => ({
     id: r.id, fromLabel: r.from_label, toLabel: r.to_label,
     amount: Number(r.amount) || 0, settledOn: r.settled_on as string, note: r.note ?? "",
@@ -473,7 +457,7 @@ function Index() {
       { table: "expenses", key: "expenses" },
       { table: "bills", key: "bills" },
       { table: "budgets", key: "budgets" },
-      { table: "emergency_funds", key: "emergency" },
+
       { table: "emis", key: "emis" },
     ];
     const channels = tables.map((t) =>
@@ -571,32 +555,7 @@ function Index() {
     catch (e) { onErr(e, "Failed to update budget"); }
   };
 
-  const updateEmergency = async (id: string, field: "holder" | "amount" | "target" | "note", value: string) => {
-    const patch: any = { id };
-    if (field === "holder") patch.holderLabel = value;
-    else if (field === "note") patch.note = value;
-    else patch[field] = Number(value) || 0;
-    try { await updateEmergencySrv(patch); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
-    catch (e) { onErr(e, "Failed to update emergency fund"); }
-  };
-  const addEmergency = async (s: NewSavings) => {
-    try {
-      await createEmergencyFn({
-        kind: s.kind, holderLabel: s.holderLabel, amount: s.amount, target: s.target,
-        whereHeld: s.whereHeld || undefined,
-        withdrawDays: s.withdrawDays,
-        claimDate: s.claimDate ?? null,
-        policyNumber: s.policyNumber || undefined,
-        note: s.note || undefined,
-      });
-      qc.invalidateQueries({ queryKey: ["emergency", coupleId] });
-      toast.success(`${s.kind === "insurance" ? "Insurance" : "Savings"} added`);
-    } catch (e) { onErr(e, "Failed to add"); }
-  };
-  const deleteEmergency = async (id: string) => {
-    try { await deleteEmergencySrv({ id }); qc.invalidateQueries({ queryKey: ["emergency", coupleId] }); }
-    catch (e) { onErr(e, "Failed to delete emergency fund"); }
-  };
+
 
   const addEmi = async (e: NewEmi & { id?: string }) => {
     try {
@@ -646,7 +605,7 @@ function Index() {
   const importantDates: ImportantDate[] = useMemo(() => (importantDatesData?.dates ?? []), [importantDatesData]);
 
   const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
-  const emergencyTotal = emergency.reduce((s, e) => s + e.amount, 0);
+
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-background text-foreground console-grid pb-0">
@@ -773,7 +732,7 @@ function Index() {
               <div className="mb-4 flex flex-col gap-1">
                 <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Money manager</h2>
                 <p className="text-xs text-muted-foreground">
-                  Monthly outflow <span className="text-ambient tabular-nums">{cur}{monthlyTotal}</span> · Emergency reserve <span className="text-ambient tabular-nums">{cur}{emergencyTotal}</span>
+                  Monthly outflow <span className="text-ambient tabular-nums">{cur}{monthlyTotal}</span>
                 </p>
               </div>
 
@@ -784,7 +743,7 @@ function Index() {
                   { id: "expenses", label: "Expenses" },
                   { id: "bills", label: "Split" },
                   { id: "budget", label: "Budget" },
-                  { id: "emergency", label: "Emergency" },
+
                   { id: "emi", label: "EMIs" },
                 ] as { id: MoneySection; label: string }[]).map((s) => {
                   const active = moneySection === s.id;
@@ -819,12 +778,7 @@ function Index() {
                     hint={`${budgets.length} categories`}
                     onClick={() => setMoneySection("budget")}
                   />
-                  <MoneyStat
-                    label="Emergency"
-                    value={`${cur}${emergencyTotal}`}
-                    hint={`of ${cur}${emergency.reduce((s, e) => s + e.target, 0)} goal`}
-                    onClick={() => setMoneySection("emergency")}
-                  />
+
                   <MoneyStat
                     label="EMI tracker"
                     value={emis.length > 0
@@ -1135,34 +1089,7 @@ function Index() {
                 </div>
               )}
 
-              {moneySection === "emergency" && (
-                <div className="rounded-xl border border-border bg-background/30 p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Emergency funds</h3>
-                    <button type="button" onClick={() => setSavingsDialogOpen(true)} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add</button>
-                  </div>
-                  <div className="space-y-2">
-                    {emergency.map((e) => {
-                      const pct = e.target > 0 ? Math.min(100, Math.round((e.amount / e.target) * 100)) : 0;
-                      return (
-                        <div key={e.id} className="rounded-lg border border-border bg-background/35 p-2">
-                          <div className="grid grid-cols-[1fr_0.8fr_0.8fr_auto] gap-2">
-                            <EditableText value={e.holder} onChange={(v) => updateEmergency(e.id, "holder", v)} className="text-sm text-panel-foreground" ariaLabel="Holder" />
-                            <EditableText value={String(e.amount)} onChange={(v) => updateEmergency(e.id, "amount", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Amount" />
-                            <EditableText value={String(e.target)} onChange={(v) => updateEmergency(e.id, "target", v)} className="text-sm tabular-nums text-muted-foreground" ariaLabel="Target" />
-                            <DeleteButton onConfirm={() => deleteEmergency(e.id)} label="Delete emergency fund" />
-                          </div>
-                          <EditableText value={e.note} onChange={(v) => updateEmergency(e.id, "note", v)} className="mt-1 text-xs text-muted-foreground" ariaLabel="Note" />
-                          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
-                            <div className="h-full bg-ambient shadow-glow" style={{ width: `${pct}%` }} />
-                          </div>
-                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{pct}% of target</p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+
 
               {moneySection === "emi" && (() => {
                 const activeEmis = emis.filter((e) => e.remaining > 0);
@@ -1302,7 +1229,7 @@ function Index() {
       <AddExpenseDialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} subcategories={[]} />
       <AddBillDialog open={billDialogOpen} onOpenChange={(v) => { setBillDialogOpen(v); if (!v) setBillEditData(null); }} onAdd={addBill} myName={myName} partnerName={partnerName} editData={billEditData} onDelete={deleteBill} cur={cur} />
       <SettleBillDialog open={settleDialogOpen} onOpenChange={(v) => { setSettleDialogOpen(v); if (!v) setSettlementEditData(null); }} onAdd={addSettlement} myName={myName} partnerName={partnerName} editData={settlementEditData} onDelete={deleteSettlement} cur={cur} />
-      <AddSavingsDialog open={savingsDialogOpen} onOpenChange={setSavingsDialogOpen} onAdd={addEmergency} myName={myName} partnerName={partnerName} />
+
       <AddEmiDialog open={emiDialogOpen} onOpenChange={(v) => { setEmiDialogOpen(v); if (!v) setEmiEditData(null); }} onAdd={addEmi} editData={emiEditData} onDelete={deleteEmi} myName={myName} partnerName={partnerName} cur={cur} />
           
           <BudgetEditDialog
