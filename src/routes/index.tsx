@@ -552,6 +552,7 @@ function Index() {
     catch (e) { onErr(e, "Failed to delete bill"); }
   };
 
+  const [budgetView, setBudgetView] = useState<"month" | "year">("month");
   const [newBudgetCategory, setNewBudgetCategory] = useState("");
   const [categoriesDialogOpen, setCategoriesDialogOpen] = useState(false);
   const addBudget = async (category?: string) => {
@@ -1050,6 +1051,14 @@ function Index() {
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Budget planner</h3>
                     <div className="flex items-center gap-2">
+                      <div className="flex rounded-full border border-border bg-background/40 p-0.5 text-xs">
+                        {(["month", "year"] as const).map((v) => (
+                          <button key={v} type="button" onClick={() => setBudgetView(v)}
+                            className={`rounded-full px-3 py-1 font-semibold uppercase tracking-widest ${budgetView === v ? "bg-ambient-dim text-ambient" : "text-muted-foreground"}`}>
+                            {v}
+                          </button>
+                        ))}
+                      </div>
                       <Select value={newBudgetCategory} onValueChange={setNewBudgetCategory}>
                         <SelectTrigger className="h-8 w-36 text-xs border-border">
                           <SelectValue placeholder="Pick category" />
@@ -1081,108 +1090,148 @@ function Index() {
                   </div>
                   <div className="space-y-2">
                     {(() => {
-                      if (budgets.length === 0) return null;
+                      if (budgets.length === 0) {
+                        return (
+                          <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                            No budgets yet. Tap "Add category" to create one.
+                          </p>
+                        );
+                      }
+                      const isYear = budgetView === "year";
+                      const processed = budgets.map((b: any) => {
+                        const multiplier = isYear && b.period !== "yearly" ? 12 : 1;
+                        return {
+                          ...b,
+                          plannedAdj: b.planned * multiplier,
+                          spentAdj: b.spent,
+                        };
+                      });
+                      const totalPlanned = processed.reduce((s: number, b: any) => s + b.plannedAdj, 0);
+                      const totalSpent = processed.reduce((s: number, b: any) => s + b.spentAdj, 0);
+                      const totalPct = totalPlanned > 0 ? Math.min(100, Math.round((totalSpent / totalPlanned) * 100)) : 0;
+                      const totalOver = totalSpent > totalPlanned;
                       const grouped = new Map();
-                      for (const b of budgets) {
+                      for (const b of processed) {
                         if (!grouped.has(b.category)) grouped.set(b.category, []);
                         grouped.get(b.category).push(b);
                       }
-                      return Array.from(grouped.entries()).map(([cat, rows]: [string, any[]]) => {
-                        const catPlanned = rows.reduce((s: number, r: any) => s + r.planned, 0);
-                        const catSpent = rows.reduce((s: number, r: any) => s + r.spent, 0);
-                        const catPct = catPlanned > 0 ? Math.min(100, Math.round((catSpent / catPlanned) * 100)) : 0;
-                        const catOver = catSpent > catPlanned;
-                        const subRows = rows.filter((r: any) => r.subcategory);
-                        const catRow = rows.find((r: any) => !r.subcategory);
-                        return (
-                          <Collapsible key={cat} className="rounded-lg border border-border bg-background/35">
-                            <CollapsibleTrigger
-                              type="button"
-                              className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-ambient-dim/20 focus:outline-none [&[data-state=open]>svg]:rotate-180"
-                            >
-                              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200" />
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-sm font-semibold text-panel-foreground">{cat}</span>
-                                  <div className="flex items-center gap-2 text-xs tabular-nums text-muted-foreground shrink-0">
-                                    <span>Plan: {cur}{catPlanned.toFixed(0)}</span>
-                                    <span className={catOver ? "text-destructive" : "text-ambient"}>Spent: {cur}{catSpent.toFixed(0)}</span>
-                                  </div>
-                                </div>
-                                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-background">
-                                  <div className={`h-full ${catOver ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${catPct}%` }} />
-                                </div>
-                                <p className="mt-0.5 text-[0.65rem] text-muted-foreground tabular-nums">{catPct}% used · {cur}{Math.max(0, catPlanned - catSpent)} left</p>
+                      return (
+                        <>
+                          {/* Top-level summary */}
+                          <div className="mb-3 rounded-lg border border-border bg-background/35 p-3">
+                            <div className="flex items-center justify-between mb-1">
+                              <div>
+                                <p className="text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground">
+                                  {isYear ? "Annual budget" : "Monthly budget"}
+                                </p>
+                                <p className="text-xl font-light tabular-nums text-ambient">{cur}{totalPlanned.toFixed(0)}</p>
                               </div>
-                            </CollapsibleTrigger>
-                            <CollapsibleContent>
-                              <div className="space-y-1 border-t border-border/50 px-2 pb-2 pt-1.5">
-                                {subRows.length > 0 && (
-                                  <div className="space-y-1">
-                                    <p className="px-1 text-[0.55rem] font-semibold uppercase tracking-widest text-muted-foreground">Subcategories</p>
-                                    {subRows.map((b: any) => {
-                                      const pct = b.planned > 0 ? Math.min(100, Math.round((b.spent / b.planned) * 100)) : 0;
-                                      const over = b.spent > b.planned;
-                                      return (
-                                        <div key={b.id} className="flex items-start gap-1 rounded-md border border-border/50 bg-background/20 p-1.5">
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setBudgetEditItem({ id: b.id, category: b.category, subcategory: b.subcategory, planned: b.planned, spent: b.spent, period: b.period, isSubcategory: true });
-                                              setBudgetEditDialogOpen(true);
-                                            }}
-                                            className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
-                                          >
-                                            <div className="flex items-center gap-2">
-                                              <span className="text-xs font-medium text-panel-foreground truncate">{b.subcategory}</span>
-                                              <span className="text-xs tabular-nums text-muted-foreground ml-auto">Plan: {cur}{b.planned.toFixed(0)}</span>
-                                              <span className={`text-xs tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>{cur}{b.spent.toFixed(0)}</span>
-                                            </div>
-                                            {b.planned > 0 && (
-                                              <div className="mt-1 h-1 overflow-hidden rounded-full bg-background">
-                                                <div className={`h-full ${over ? "bg-destructive" : "bg-ambient"}`} style={{ width: `${pct}%` }} />
-                                              </div>
-                                            )}
-                                          </button>
-                                          <DeleteButton onConfirm={() => deleteBudget(b.id)} label="Delete subcategory" />
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                                {catRow && (
-                                  <div className="flex items-start gap-1 rounded-md border border-border/40 bg-background/15 p-1.5 mt-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setBudgetEditItem({ id: catRow.id, category: catRow.category, subcategory: null, planned: catRow.planned, spent: catRow.spent, period: catRow.period, isSubcategory: false });
-                                        setBudgetEditDialogOpen(true);
-                                      }}
-                                      className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
-                                    >
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground">Category total</span>
-                                        <span className="text-xs tabular-nums text-muted-foreground ml-auto">Plan: {cur}{catRow.planned.toFixed(0)}</span>
-                                        <span className="text-xs tabular-nums text-muted-foreground">Spent: {cur}{catRow.spent.toFixed(0)}</span>
+                              <div className="text-right">
+                                <p className="text-[0.6rem] uppercase tracking-widest text-muted-foreground">Spent</p>
+                                <p className={`text-base font-semibold tabular-nums ${totalOver ? "text-destructive" : "text-ambient"}`}>{cur}{totalSpent.toFixed(0)}</p>
+                              </div>
+                            </div>
+                            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-background">
+                              <div className={`h-full rounded-full ${totalOver ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${Math.min(100, totalPct)}%` }} />
+                            </div>
+                            <p className="mt-1 text-[0.65rem] text-muted-foreground tabular-nums">
+                              {totalPct}% used · {cur}{Math.max(0, totalPlanned - totalSpent)} left
+                            </p>
+                          </div>
+                          {/* Category cards */}
+                          {Array.from(grouped.entries()).map(([cat, rows]: [string, any[]]) => {
+                            const catPlanned = rows.reduce((s: number, r: any) => s + r.plannedAdj, 0);
+                            const catSpent = rows.reduce((s: number, r: any) => s + r.spentAdj, 0);
+                            const catPct = catPlanned > 0 ? Math.min(100, Math.round((catSpent / catPlanned) * 100)) : 0;
+                            const catOver = catSpent > catPlanned;
+                            const subRows = rows.filter((r: any) => r.subcategory);
+                            const catRow = rows.find((r: any) => !r.subcategory);
+                            return (
+                              <Collapsible key={cat} className="rounded-lg border border-border bg-background/35">
+                                <CollapsibleTrigger
+                                  type="button"
+                                  className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-ambient-dim/20 focus:outline-none [&[data-state=open]>svg]:rotate-180"
+                                >
+                                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200" />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-sm font-semibold text-panel-foreground">{cat}</span>
+                                      <div className="flex items-center gap-2 text-xs tabular-nums text-muted-foreground shrink-0">
+                                        <span>Plan: {cur}{catPlanned.toFixed(0)}</span>
+                                        <span className={catOver ? "text-destructive" : "text-ambient"}>Spent: {cur}{catSpent.toFixed(0)}</span>
                                       </div>
-                                    </button>
-                                    <DeleteButton onConfirm={() => deleteBudget(catRow.id)} label="Delete category budget" />
+                                    </div>
+                                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-background">
+                                      <div className={`h-full rounded-full ${catOver ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${catPct}%` }} />
+                                    </div>
+                                    <p className="mt-0.5 text-[0.65rem] text-muted-foreground tabular-nums">{catPct}% used · {cur}{Math.max(0, catPlanned - catSpent)} left</p>
                                   </div>
-                                )}
-                                {subRows.length === 0 && !catRow && (
-                                  <p className="px-1 py-2 text-[0.65rem] text-muted-foreground text-center">No budgets in this category</p>
-                                )}
-                              </div>
-                            </CollapsibleContent>
-                          </Collapsible>
-                        );
-                      });
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                  <div className="space-y-1 border-t border-border/50 px-2 pb-2 pt-1.5">
+                                    {subRows.length > 0 && (
+                                      <div className="space-y-1">
+                                        <p className="px-1 text-[0.55rem] font-semibold uppercase tracking-widest text-muted-foreground">Subcategories</p>
+                                        {subRows.map((b: any) => {
+                                          const pct = b.plannedAdj > 0 ? Math.min(100, Math.round((b.spentAdj / b.plannedAdj) * 100)) : 0;
+                                          const over = b.spentAdj > b.plannedAdj;
+                                          return (
+                                            <div key={b.id} className="flex items-start gap-1 rounded-md border border-border/50 bg-background/20 p-1.5">
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setBudgetEditItem({ id: b.id, category: b.category, subcategory: b.subcategory, planned: b.planned, spent: b.spent, period: b.period, isSubcategory: true });
+                                                  setBudgetEditDialogOpen(true);
+                                                }}
+                                                className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
+                                              >
+                                                <div className="flex items-center gap-2">
+                                                  <span className="text-xs font-medium text-panel-foreground truncate">{b.subcategory}</span>
+                                                  <span className="text-xs tabular-nums text-muted-foreground ml-auto">Plan: {cur}{b.plannedAdj.toFixed(0)}</span>
+                                                  <span className={`text-xs tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>{cur}{b.spentAdj.toFixed(0)}</span>
+                                                </div>
+                                                {b.plannedAdj > 0 && (
+                                                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-background">
+                                                    <div className={`h-full rounded-full ${over ? "bg-destructive" : "bg-ambient"}`} style={{ width: `${pct}%` }} />
+                                                  </div>
+                                                )}
+                                              </button>
+                                              <DeleteButton onConfirm={() => deleteBudget(b.id)} label="Delete subcategory" />
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                    {catRow && (
+                                      <div className="flex items-start gap-1 rounded-md border border-border/40 bg-background/15 p-1.5 mt-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setBudgetEditItem({ id: catRow.id, category: catRow.category, subcategory: null, planned: catRow.planned, spent: catRow.spent, period: catRow.period, isSubcategory: false });
+                                            setBudgetEditDialogOpen(true);
+                                          }}
+                                          className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
+                                        >
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground">Category total</span>
+                                            <span className="text-xs tabular-nums text-muted-foreground ml-auto">Plan: {cur}{catRow.plannedAdj.toFixed(0)}</span>
+                                            <span className="text-xs tabular-nums text-muted-foreground">Spent: {cur}{catRow.spentAdj.toFixed(0)}</span>
+                                          </div>
+                                        </button>
+                                        <DeleteButton onConfirm={() => deleteBudget(catRow.id)} label="Delete category budget" />
+                                      </div>
+                                    )}
+                                    {subRows.length === 0 && !catRow && (
+                                      <p className="px-1 py-2 text-[0.65rem] text-muted-foreground text-center">No budgets in this category</p>
+                                    )}
+                                  </div>
+                                </CollapsibleContent>
+                              </Collapsible>
+                            );
+                          })}
+                        </>
+                      );
                     })()}
-                    {budgets.length === 0 && (
-                      <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                        No budgets yet. Tap "Add category" to create one.
-                      </p>
-                    )}
                   </div>
                 </div>
               )}
