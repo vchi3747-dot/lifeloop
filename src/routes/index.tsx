@@ -1575,10 +1575,13 @@ function ExpensesView({
   const periodLabel = view === "year" ? `${curYear}` : new Date(curYear, curMonth, 1).toLocaleString(undefined, { month: "long", year: "numeric" });
   const currentExpenses = expenses.filter((e) => inPeriod(e.spentOn));
   const total = currentExpenses.reduce((s, e) => s + e.amount, 0);
+  const totalIncome = currentExpenses.filter((e) => e.isIncome).reduce((s, e) => s + e.amount, 0);
+  const totalExpenses = currentExpenses.filter((e) => !e.isIncome).reduce((s, e) => s + e.amount, 0);
+  const balance = totalIncome - totalExpenses;
+  const pct = totalIncome > 0 ? Math.min(100, Math.round((totalExpenses / totalIncome) * 100)) : 0;
+  const barColor = pct < 60 ? "bg-emerald-500" : pct <= 100 ? "bg-amber-500" : "bg-destructive";
   const periodKey = view === "year" ? "yearly" : "monthly";
   const planned = (budgets as any[]).filter((b) => (b.period ?? "monthly") === periodKey).reduce((s, b) => s + (b.planned || 0), 0);
-  const pct = planned > 0 ? Math.min(150, Math.round((total / planned) * 100)) : 0;
-  const barColor = pct < 70 ? "bg-emerald-500" : pct <= 100 ? "bg-amber-500" : "bg-destructive";
 
   // Past archive (skip current period). For both modes, group by month label.
   const pastByMonth = new Map<string, ExpenseRow[]>();
