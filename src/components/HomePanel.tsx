@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import {
-  Plus, ListChecks, BellRing, Heart, Wallet, MessageCircle,
+  Plus, ListChecks, BellRing, Heart, Wallet,
   Sparkles, CheckCircle2, TrendingUp, Clock, CalendarDays, Flame,
   ArrowRight, LayoutDashboard, Star, Cake,
 } from "lucide-react";
@@ -438,26 +438,6 @@ export function HomePanel({
               <p className="text-[0.55rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Wishes</p>
               <p className="mt-1 text-lg font-light tabular-nums text-ambient">{openWishes} open</p>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Chat Preview */}
-      <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "160ms" }}>
-        <div className="rounded-xl border border-border bg-panel p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Chat with {partnerName}</p>
-            <button
-              type="button"
-              onClick={() => onNavigate("chat")}
-              className="flex items-center gap-1 rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-[0.6rem] font-semibold uppercase tracking-widest text-ambient hover:bg-ambient/15"
-            >
-              <MessageCircle className="h-3 w-3" /> Open chat
-            </button>
-          </div>
-          <div className="mt-3 rounded-xl border border-border bg-background/35 p-4 text-center">
-            <MessageCircle className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Tap to open chat and see your latest messages with {partnerName}.</p>
           </div>
         </div>
       </section>
