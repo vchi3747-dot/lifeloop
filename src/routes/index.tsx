@@ -897,7 +897,7 @@ function Index() {
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <p className="text-sm text-panel-foreground truncate">{item.title}</p>
-                                <p className="text-[0.7rem] text-muted-foreground">Paid by {item.paidBy} · Due {item.dueDay}</p>
+                                <p className="text-[0.7rem] text-muted-foreground">Paid by {item.paidBy}</p>
                               </div>
                               <span className="text-sm font-semibold tabular-nums text-ambient shrink-0">{cur}{item.amount.toFixed(2)}</span>
                             </div>
