@@ -436,6 +436,7 @@ function Index() {
     dueDay: r.due_day != null ? String(r.due_day) : "1",
     paidBy: r.paid_by_label ?? "Both",
     createdAt: r.created_at as string,
+    notes: r.notes ?? "",
   })), [billsData]);
   const budgets = useMemo(() => (budgetsData?.budgets ?? []).map((r: any) => ({
     id: r.id, category: r.category ?? "", planned: Number(r.planned) || 0, spent: Number(r.spent) || 0, period: r.period ?? "monthly", subcategory: r.subcategory ?? null,
@@ -889,7 +890,7 @@ function Index() {
                             key={item.id}
                             type="button"
                             onClick={() => {
-                              setBillEditData({ id: item.id, title: item.title, amount: item.amount, shareA: item.sarahShare, shareB: item.adamShare, paidBy: item.paidBy });
+                              setBillEditData({ id: item.id, title: item.title, amount: item.amount, shareA: item.sarahShare, shareB: item.adamShare, paidBy: item.paidBy, notes: item.notes });
                               setBillDialogOpen(true);
                             }}
                             className="w-full text-left rounded-lg border border-border bg-background/35 p-2.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
