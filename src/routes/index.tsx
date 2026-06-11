@@ -921,17 +921,21 @@ function Index() {
                               setSettlementEditData({ id: item.id, fromLabel: item.fromLabel, toLabel: item.toLabel, amount: item.amount, settledOn: item.settledOn, note: item.note });
                               setSettleDialogOpen(true);
                             }}
-                            className="w-full text-left flex items-center justify-between gap-2 rounded-md border-l-4 border border-border/30 border-l-ambient/40 bg-ambient-dim/[0.04] px-2.5 py-1.5 text-xs cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
+                            className="w-full text-left flex items-center gap-3 rounded-lg border border-border/60 bg-background/35 py-1.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors overflow-hidden"
                           >
-                            <span className="text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
-                            <span className="flex-1 truncate text-panel-foreground">{item.fromLabel} → {item.toLabel}</span>
+                            <div className={`w-1 self-stretch shrink-0 ${item.fromLabel === myName ? 'bg-emerald-500/60' : 'bg-destructive/60'}`} />
+                            <div className="flex items-center gap-2 min-w-0 flex-1 py-0.5">
+                              <span className="rounded-sm bg-ambient-dim/40 px-1.5 py-0.5 text-[0.5rem] font-semibold uppercase tracking-widest text-muted-foreground">Settlement</span>
+                              <span className="text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
+                              <span className="flex-1 truncate text-panel-foreground">{item.fromLabel} → {item.toLabel}</span>
+                            </div>
                             {(() => {
                                 if (item.fromLabel === myName) {
-                                  return <div className="flex flex-col items-end shrink-0"><span className="font-semibold tabular-nums text-emerald-500">+{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-emerald-500/70">You paid</span></div>;
+                                  return <div className="flex flex-col items-end shrink-0 pr-2"><span className="font-semibold tabular-nums text-emerald-500">+{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-emerald-500/70">You paid</span></div>;
                                 } else if (item.fromLabel === partnerName) {
-                                  return <div className="flex flex-col items-end shrink-0"><span className="font-semibold tabular-nums text-destructive">-{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-destructive/70">You received</span></div>;
+                                  return <div className="flex flex-col items-end shrink-0 pr-2"><span className="font-semibold tabular-nums text-destructive">-{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-destructive/70">You received</span></div>;
                                 }
-                                return <span className="font-semibold tabular-nums text-muted-foreground">{cur}{item.amount.toFixed(2)}</span>;
+                                return <span className="font-semibold tabular-nums text-muted-foreground pr-2">{cur}{item.amount.toFixed(2)}</span>;
                               })()}
                           </button>
                         )
