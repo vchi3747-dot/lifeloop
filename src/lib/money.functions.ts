@@ -510,7 +510,7 @@ export async function deleteEmergency(input: { id: string }) {
 export async function listEmis() {
   const { data, error } = await supabase
     .from("emis")
-    .select("id, title, monthly, remaining_months, total_months, next_due, frequency, owner_label, created_at")
+    .select("id, title, monthly, remaining_months, next_due, frequency, owner_label, created_at")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return { emis: data ?? [] };
@@ -538,7 +538,6 @@ export async function createEmi(input?: {
     couple_id: coupleId, created_by: userId,
     title: data.title, monthly: data.monthly,
     remaining_months: data.remainingMonths,
-    total_months: data.remainingMonths,
     next_due: data.nextDue && data.nextDue.length >= 8 ? data.nextDue.slice(0, 10) : null,
     owner_label: data.ownerLabel ?? "Both",
     frequency: data.frequency,

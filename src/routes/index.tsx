@@ -460,7 +460,7 @@ function Index() {
   const emis = useMemo(() => (emisData?.emis ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", monthly: Number(r.monthly) || 0,
     remaining: Number(r.remaining_months) || 0,
-    totalMonths: Number(r.total_months) || 0,
+    totalMonths: Math.max(Number(r.total_months) || 0, Number(r.remaining_months) || 0),
     nextDue: r.next_due ?? "",
     owner: r.owner_label ?? "Both",
   })), [emisData]);
