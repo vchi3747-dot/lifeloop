@@ -22,7 +22,7 @@ export type NewSettlement = {
 export type SettlementEditData = NewSettlement & { id: string };
 
 export function SettleBillDialog({
-  open, onOpenChange, onAdd, myName, partnerName, suggestedFrom, suggestedTo, suggestedAmount, editData,
+  open, onOpenChange, onAdd, myName, partnerName, suggestedFrom, suggestedTo, suggestedAmount, editData, onDelete,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -33,6 +33,7 @@ export function SettleBillDialog({
   suggestedTo?: string;
   suggestedAmount?: number;
   editData?: SettlementEditData | null;
+  onDelete?: (id: string) => void;
 }) {
   const [fromLabel, setFromLabel] = useState(myName);
   const [toLabel, setToLabel] = useState(partnerName);
@@ -133,9 +134,25 @@ export function SettleBillDialog({
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" rows={2} />
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={submit} disabled={!amount || Number(amount) <= 0 || fromLabel === toLabel}>{editData ? "Save changes" : "Record settlement"}</Button>
+        <DialogFooter className="flex items-center justify-between sm:justify-between">
+          <div>
+            {editData && onDelete && (
+              <Button
+                variant="ghost"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={() => {
+                  onDelete(editData.id);
+                  onOpenChange(false);
+                }}
+              >
+                Delete
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button onClick={submit} disabled={!amount || Number(amount) <= 0 || fromLabel === toLabel}>{editData ? "Save changes" : "Record settlement"}</Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

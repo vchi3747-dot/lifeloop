@@ -25,12 +25,12 @@ import {
   listBudgets, createBudget, updateBudget as updateBudgetFn, deleteBudget as deleteBudgetFn,
   listEmergency, createEmergency, updateEmergency as updateEmergencyFn, deleteEmergency as deleteEmergencyFn,
   listEmis, createEmi, updateEmi as updateEmiFn, deleteEmi as deleteEmiFn,
-  listSettlements, createSettlement, deleteSettlement as deleteSettlementFn,
+  listSettlements, createSettlement, updateSettlement as updateSettlementFn, deleteSettlement as deleteSettlementFn,
 } from "@/lib/money.functions";
 import { listCategories } from "@/lib/categories.functions";
 import { AddExpenseDialog, type NewExpense } from "@/components/AddExpenseDialog";
-import { AddBillDialog, type NewBill } from "@/components/AddBillDialog";
-import { SettleBillDialog, type NewSettlement } from "@/components/SettleBillDialog";
+import { AddBillDialog, type NewBill, type BillEditData } from "@/components/AddBillDialog";
+import { SettleBillDialog, type NewSettlement, type SettlementEditData } from "@/components/SettleBillDialog";
 import { AddSavingsDialog, type NewSavings } from "@/components/AddSavingsDialog";
 import { BudgetEditDialog, type BudgetEditData } from "@/components/BudgetEditDialog";
 import { AddEmiDialog, type NewEmi } from "@/components/AddEmiDialog";
@@ -402,6 +402,7 @@ function Index() {
   const deleteEmiSrv = useServerFn(deleteEmiFn);
   const listSettlementsFn = useServerFn(listSettlements);
   const createSettlementFn = useServerFn(createSettlement);
+  const updateSettlementSrv = useServerFn(updateSettlementFn);
   const deleteSettlementSrv = useServerFn(deleteSettlementFn);
 
   const { data: expensesData } = useQuery({ queryKey: ["expenses", coupleId], queryFn: () => listExpensesFn(), enabled: !!coupleId });
@@ -425,6 +426,8 @@ function Index() {
   const [emiDialogOpen, setEmiDialogOpen] = useState(false);
   const [budgetEditDialogOpen, setBudgetEditDialogOpen] = useState(false);
   const [budgetEditItem, setBudgetEditItem] = useState<BudgetEditData | null>(null);
+  const [billEditData, setBillEditData] = useState<BillEditData | null>(null);
+  const [settlementEditData, setSettlementEditData] = useState<SettlementEditData | null>(null);
   const [expensesView, setExpensesView] = useState<"month" | "year">("month");
   const bills = useMemo(() => (billsData?.bills ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", amount: Number(r.amount) || 0,
@@ -515,19 +518,31 @@ function Index() {
     try { await updateBillSrv(patch); qc.invalidateQueries({ queryKey: ["bills", coupleId] }); }
     catch (e) { onErr(e, "Failed to update bill"); }
   };
-  const addBill = async (b: NewBill) => {
+  const addBill = async (b: NewBill & { id?: string }) => {
     try {
-      await createBillFn({ title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy });
+      if (b.id) {
+        await updateBillSrv({ id: b.id, title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy });
+        toast.success("Bill updated");
+      } else {
+        await createBillFn({ title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy });
+        toast.success("Bill added");
+      }
       qc.invalidateQueries({ queryKey: ["bills", coupleId] });
-      toast.success("Bill added");
-    } catch (e) { onErr(e, "Failed to add bill"); }
+      setBillEditData(null);
+    } catch (e) { onErr(e, "Failed to save bill"); }
   };
-  const addSettlement = async (s: NewSettlement) => {
+  const addSettlement = async (s: NewSettlement & { id?: string }) => {
     try {
-      await createSettlementFn({ fromLabel: s.fromLabel, toLabel: s.toLabel, amount: s.amount, settledOn: s.settledOn, note: s.note || undefined });
+      if (s.id) {
+        await updateSettlementSrv({ id: s.id, fromLabel: s.fromLabel, toLabel: s.toLabel, amount: s.amount, settledOn: s.settledOn, note: s.note || undefined });
+        toast.success("Settlement updated");
+      } else {
+        await createSettlementFn({ fromLabel: s.fromLabel, toLabel: s.toLabel, amount: s.amount, settledOn: s.settledOn, note: s.note || undefined });
+        toast.success("Settlement recorded");
+      }
       qc.invalidateQueries({ queryKey: ["settlements", coupleId] });
-      toast.success("Settlement recorded");
-    } catch (e) { onErr(e, "Failed to record settlement"); }
+      setSettlementEditData(null);
+    } catch (e) { onErr(e, "Failed to save settlement"); }
   };
   const deleteSettlement = async (id: string) => {
     try { await deleteSettlementSrv({ id }); qc.invalidateQueries({ queryKey: ["settlements", coupleId] }); }
@@ -870,26 +885,38 @@ function Index() {
                         </p>
                       ) : combinedActivity.map((item) =>
                         item.kind === "bill" ? (
-                          <div key={item.id} className="rounded-lg border border-border bg-background/35 p-2.5">
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setBillEditData({ id: item.id, title: item.title, amount: item.amount, shareA: item.sarahShare, shareB: item.adamShare, paidBy: item.paidBy });
+                              setBillDialogOpen(true);
+                            }}
+                            className="w-full text-left rounded-lg border border-border bg-background/35 p-2.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
+                          >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <p className="text-sm text-panel-foreground truncate">{item.title}</p>
                                 <p className="text-[0.7rem] text-muted-foreground">Paid by {item.paidBy} · Due {item.dueDay}</p>
                               </div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{item.amount.toFixed(2)}</span>
-                                <DeleteButton onConfirm={() => deleteBill(item.id)} label="Delete bill" />
-                              </div>
+                              <span className="text-sm font-semibold tabular-nums text-ambient shrink-0">{cur}{item.amount.toFixed(2)}</span>
                             </div>
                             <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((item.amount * item.sarahShare) / 100).toFixed(2)} ({item.sarahShare}%) · {partnerName} {cur}{((item.amount * item.adamShare) / 100).toFixed(2)} ({item.adamShare}%)</p>
-                          </div>
+                          </button>
                         ) : (
-                          <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-dashed border-border/50 bg-background/20 px-2.5 py-1.5 text-xs">
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setSettlementEditData({ id: item.id, fromLabel: item.fromLabel, toLabel: item.toLabel, amount: item.amount, settledOn: item.settledOn, note: item.note });
+                              setSettleDialogOpen(true);
+                            }}
+                            className="w-full text-left flex items-center justify-between gap-2 rounded-md border border-dashed border-border/50 bg-background/20 px-2.5 py-1.5 text-xs cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
+                          >
                             <span className="text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
                             <span className="flex-1 truncate text-panel-foreground">{item.fromLabel} → {item.toLabel}{item.note ? ` · ${item.note}` : ""}</span>
                             <span className="font-semibold tabular-nums text-ambient">{cur}{item.amount.toFixed(2)}</span>
-                            <DeleteButton onConfirm={() => deleteSettlement(item.id)} label="Delete settlement" />
-                          </div>
+                          </button>
                         )
                       )}
                     </div>
@@ -1159,8 +1186,8 @@ function Index() {
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
       <AddReminderDialog open={reminderDialogOpen} onOpenChange={(v) => { setReminderDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addReminder} initialDate={prefillDate} />
       <AddExpenseDialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} subcategories={[]} />
-      <AddBillDialog open={billDialogOpen} onOpenChange={setBillDialogOpen} onAdd={addBill} myName={myName} partnerName={partnerName} />
-      <SettleBillDialog open={settleDialogOpen} onOpenChange={setSettleDialogOpen} onAdd={addSettlement} myName={myName} partnerName={partnerName} />
+      <AddBillDialog open={billDialogOpen} onOpenChange={(v) => { setBillDialogOpen(v); if (!v) setBillEditData(null); }} onAdd={addBill} myName={myName} partnerName={partnerName} editData={billEditData} onDelete={deleteBill} />
+      <SettleBillDialog open={settleDialogOpen} onOpenChange={(v) => { setSettleDialogOpen(v); if (!v) setSettlementEditData(null); }} onAdd={addSettlement} myName={myName} partnerName={partnerName} editData={settlementEditData} onDelete={deleteSettlement} />
       <AddSavingsDialog open={savingsDialogOpen} onOpenChange={setSavingsDialogOpen} onAdd={addEmergency} myName={myName} partnerName={partnerName} />
       <AddEmiDialog open={emiDialogOpen} onOpenChange={setEmiDialogOpen} onAdd={addEmi} myName={myName} partnerName={partnerName} />
           

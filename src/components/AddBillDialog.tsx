@@ -31,6 +31,7 @@ export function AddBillDialog({
   myName,
   partnerName,
   editData,
+  onDelete,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -38,6 +39,7 @@ export function AddBillDialog({
   myName: string;
   partnerName: string;
   editData?: BillEditData | null;
+  onDelete?: (id: string) => void;
 }) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
@@ -266,13 +268,29 @@ export function AddBillDialog({
             </p>
           )}
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={submit} disabled={!valid}>
-            {editData ? "Save changes" : "Add bill"}
-          </Button>
+        <DialogFooter className="flex items-center justify-between sm:justify-between">
+          <div>
+            {editData && onDelete && (
+              <Button
+                variant="ghost"
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={() => {
+                  onDelete(editData.id);
+                  onOpenChange(false);
+                }}
+              >
+                Delete
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button onClick={submit} disabled={!valid}>
+              {editData ? "Save changes" : "Add bill"}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
