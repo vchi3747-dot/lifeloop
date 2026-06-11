@@ -33,7 +33,7 @@ import { AddBillDialog, type NewBill, type BillEditData } from "@/components/Add
 import { SettleBillDialog, type NewSettlement, type SettlementEditData } from "@/components/SettleBillDialog";
 import { AddSavingsDialog, type NewSavings } from "@/components/AddSavingsDialog";
 import { BudgetEditDialog, type BudgetEditData } from "@/components/BudgetEditDialog";
-import { AddEmiDialog, type NewEmi } from "@/components/AddEmiDialog";
+import { AddEmiDialog, type NewEmi, type EmiEditData } from "@/components/AddEmiDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
 import { CalendarPanel, type CalEvent } from "@/components/CalendarPanel";
@@ -428,6 +428,7 @@ function Index() {
   const [budgetEditItem, setBudgetEditItem] = useState<BudgetEditData | null>(null);
   const [billEditData, setBillEditData] = useState<BillEditData | null>(null);
   const [settlementEditData, setSettlementEditData] = useState<SettlementEditData | null>(null);
+  const [emiEditData, setEmiEditData] = useState<EmiEditData | null>(null);
   const [expensesView, setExpensesView] = useState<"month" | "year">("month");
   const bills = useMemo(() => (billsData?.bills ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", amount: Number(r.amount) || 0,
@@ -463,6 +464,7 @@ function Index() {
     totalMonths: Math.max(Number(r.total_months) || 0, Number(r.remaining_months) || 0),
     nextDue: r.next_due ?? "",
     owner: r.owner_label ?? "Both",
+    frequency: r.frequency ?? "monthly",
   })), [emisData]);
 
   useEffect(() => {
@@ -596,22 +598,18 @@ function Index() {
     catch (e) { onErr(e, "Failed to delete emergency fund"); }
   };
 
-  const updateEmi = async (id: string, field: "title" | "monthly" | "remaining" | "nextDue" | "owner", value: string) => {
-    const patch: any = { id };
-    if (field === "title") patch.title = value;
-    else if (field === "monthly") patch.monthly = Number(value) || 0;
-    else if (field === "remaining") patch.remainingMonths = Math.max(0, Math.floor(Number(value) || 0));
-    else if (field === "nextDue") patch.nextDue = value || null;
-    else patch.ownerLabel = value;
-    try { await updateEmiSrv(patch); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
-    catch (e) { onErr(e, "Failed to update EMI"); }
-  };
-  const addEmi = async (e: NewEmi) => {
+  const addEmi = async (e: NewEmi & { id?: string }) => {
     try {
-      await createEmiFn({ title: e.title, monthly: e.monthly, remainingMonths: e.remainingMonths, nextDue: e.nextDue, ownerLabel: e.ownerLabel });
+      if (e.id) {
+        await updateEmiSrv({ id: e.id, title: e.title, monthly: e.monthly, remainingMonths: e.remainingMonths, nextDue: e.nextDue, ownerLabel: e.ownerLabel, frequency: e.frequency });
+        toast.success("EMI updated");
+      } else {
+        await createEmiFn({ title: e.title, monthly: e.monthly, remainingMonths: e.remainingMonths, nextDue: e.nextDue, ownerLabel: e.ownerLabel, frequency: e.frequency });
+        toast.success("EMI added");
+      }
       qc.invalidateQueries({ queryKey: ["emis", coupleId] });
-      toast.success("EMI added");
-    } catch (err) { onErr(err, "Failed to add EMI"); }
+      setEmiEditData(null);
+    } catch (err) { onErr(err, "Failed to save EMI"); }
   };
   const payEmiThisTerm = async (id: string) => {
     const emi = emis.find((x) => x.id === id); if (!emi) return;
@@ -1163,40 +1161,48 @@ function Index() {
                   const dueSoon = dueDays !== null && dueDays >= 0 && dueDays <= 5;
                   const overdue = dueDays !== null && dueDays < 0;
                   return (
-                    <div key={e.id} className="rounded-lg border border-border bg-background/35 p-2">
-                      <div className="grid grid-cols-[1.2fr_0.7fr_auto] gap-2">
-                        <EditableText value={e.title} onChange={(v) => updateEmi(e.id, "title", v)} className="text-sm text-panel-foreground" ariaLabel="EMI title" />
-                        <EditableText value={String(e.monthly)} onChange={(v) => updateEmi(e.id, "monthly", v)} className="text-sm tabular-nums text-ambient" ariaLabel="Monthly amount" />
-                        <DeleteButton onConfirm={() => deleteEmi(e.id)} label="Delete EMI" />
-                      </div>
-                      <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-muted-foreground">
-                        <label className="flex flex-col">Owner
-                          <EditableText value={e.owner} onChange={(v) => updateEmi(e.id, "owner", v)} className="text-xs" ariaLabel="EMI owner" />
-                        </label>
-                        <label className="flex flex-col">Months left
-                          <EditableText value={String(e.remaining)} onChange={(v) => updateEmi(e.id, "remaining", v)} className="text-xs tabular-nums" ariaLabel="Months remaining" />
-                        </label>
-                        <label className="flex flex-col">Next due
-                          <EditableText value={e.nextDue} onChange={(v) => updateEmi(e.id, "nextDue", v)} className={`text-xs ${overdue ? "text-destructive" : dueSoon ? "text-ambient" : ""}`} ariaLabel="Next due" />
-                        </label>
+                    <button
+                      key={e.id}
+                      type="button"
+                      onClick={() => {
+                        setEmiEditData({ id: e.id, title: e.title, monthly: e.monthly, remainingMonths: e.remaining, nextDue: e.nextDue || null, ownerLabel: e.owner, frequency: e.frequency });
+                        setEmiDialogOpen(true);
+                      }}
+                      className="w-full text-left rounded-lg border border-border bg-background/35 p-2.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm text-panel-foreground truncate">{e.title}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">{e.frequency === "monthly" ? "Monthly" : e.frequency} · {e.owner}</p>
+                        </div>
+                        <div className="flex flex-col items-end shrink-0">
+                          <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{e.monthly.toFixed(2)}</span>
+                          <span className="text-[0.6rem] uppercase tracking-widest text-muted-foreground/70">{e.remaining} mo left</span>
+                        </div>
                       </div>
                       {e.remaining > 0 && (
                         <div className="mt-2 flex items-center justify-between gap-2">
-                          {dueDays !== null && (
-                            <span className={`text-[0.65rem] uppercase tracking-widest ${overdue ? "text-destructive" : dueSoon ? "text-ambient" : "text-muted-foreground"}`}>
-                              {overdue ? `${Math.abs(dueDays)}d overdue` : dueDays === 0 ? "Due today" : `${dueDays}d to go`}
-                            </span>
-                          )}
+                          <div className="flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
+                            <span>Next: {e.nextDue || "Not set"}</span>
+                            {dueDays !== null && (
+                              <span className={`${overdue ? "text-destructive" : dueSoon ? "text-ambient" : ""}`}>
+                                · {overdue ? `${Math.abs(dueDays)}d overdue` : dueDays === 0 ? "Due today" : `${dueDays}d to go`}
+                              </span>
+                            )}
+                          </div>
                           <button
                             type="button"
-                            onClick={() => payEmiThisTerm(e.id)}
-                            className="ml-auto rounded-md border border-ambient/35 bg-ambient-dim px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-widest text-ambient hover:bg-ambient/15"
+                            onClick={(ev) => { ev.stopPropagation(); payEmiThisTerm(e.id); }}
+                            className="rounded-md border border-ambient/35 bg-ambient-dim px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-widest text-ambient hover:bg-ambient/15"
                           >
                             Paid this term
                           </button>
                         </div>
                       )}
-                    </div>
+                      {e.remaining <= 0 && (
+                        <p className="mt-2 text-[0.65rem] text-muted-foreground tabular-nums">Completed — {e.totalMonths} payments</p>
+                      )}
+                    </button>
                   );
                 };
                 return (
@@ -1277,7 +1283,7 @@ function Index() {
       <AddBillDialog open={billDialogOpen} onOpenChange={(v) => { setBillDialogOpen(v); if (!v) setBillEditData(null); }} onAdd={addBill} myName={myName} partnerName={partnerName} editData={billEditData} onDelete={deleteBill} cur={cur} />
       <SettleBillDialog open={settleDialogOpen} onOpenChange={(v) => { setSettleDialogOpen(v); if (!v) setSettlementEditData(null); }} onAdd={addSettlement} myName={myName} partnerName={partnerName} editData={settlementEditData} onDelete={deleteSettlement} cur={cur} />
       <AddSavingsDialog open={savingsDialogOpen} onOpenChange={setSavingsDialogOpen} onAdd={addEmergency} myName={myName} partnerName={partnerName} />
-      <AddEmiDialog open={emiDialogOpen} onOpenChange={setEmiDialogOpen} onAdd={addEmi} myName={myName} partnerName={partnerName} />
+      <AddEmiDialog open={emiDialogOpen} onOpenChange={(v) => { setEmiDialogOpen(v); if (!v) setEmiEditData(null); }} onAdd={addEmi} editData={emiEditData} onDelete={deleteEmi} myName={myName} partnerName={partnerName} cur={cur} />
           
           <BudgetEditDialog
         open={budgetEditDialogOpen}
