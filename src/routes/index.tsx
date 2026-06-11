@@ -4,9 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
-import { format } from "date-fns";
-import { LayoutDashboard, Heart, Bell, X, Wallet, MessageCircle, Trash2, ChevronDown, User } from "lucide-react";
-import { HamburgerMenu } from "@/components/HamburgerMenu";
+import { LayoutDashboard, Heart, Wallet, MessageCircle, Trash2, ChevronDown, User } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { toTitleCase } from "@/lib/utils";
 import { getMe } from "@/lib/couple.functions";
@@ -58,9 +56,6 @@ type Priority = "Low" | "Medium" | "High";
 type Task = { id: string; title: string; owner: string; details: string; priority: Priority; dueDate: string | null; done: boolean; addedBy: string };
 type Wish = { id: string; title: string; details: string; priority: Priority; dueDate: string | null; isProduct: boolean; financesArranged: boolean; price: number; saved: number; done: boolean; addedBy: string };
 type Reminder = { id: string; title: string; dueDate: string; leadDays: number; done: boolean; addedBy: string };
-type NotifEntity = "task" | "wish" | "reminder" | "message" | "other";
-type Notif = { id: string; actor: string; text: string; at: string; entity?: NotifEntity };
-
 const initialTasks: Task[] = [
   { id: "anniversary-dinner", title: "Confirm anniversary dinner", owner: "Partner", priority: "High", details: "Call the restaurant, confirm the terrace table, and arrange the taxi.", dueDate: isoInDays(0), done: false, addedBy: "Sarah" },
   { id: "home-insurance", title: "Renew home insurance", owner: "Both", priority: "Medium", details: "Compare renewal quote with last year and approve the annual payment.", dueDate: isoInDays(4), done: false, addedBy: "Adam" },
@@ -80,9 +75,6 @@ const initialOverview = {
   specialDay: "5th anniversary",
   specialDayNote: "Five years since the first dinner at the lake.",
 };
-
-const initialPartnerMessages: { id: string; from: string; preview: string; time: string }[] = [];
-
 
 const initialWishes: Wish[] = [
   { id: "oak-chairs", title: "Oak dining chairs", details: "Six matching chairs with warm timber finish.", priority: "High", dueDate: null, isProduct: true, financesArranged: false, price: 1200, saved: 816, done: false, addedBy: "Sarah" },
@@ -238,10 +230,6 @@ function Index() {
     return () => { supabase.removeChannel(ch); };
   }, [coupleId, qc]);
   const [notes, setNotes] = useState(initialNotes);
-  const [partnerMessages, setPartnerMessages] = useState(initialPartnerMessages);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [hamburgerOpen, setHamburgerOpen] = useState(false);
-  const markMessageRead = (id: string) => setPartnerMessages((current) => current.filter((m) => m.id !== id));
 
   const sortedTasks = useMemo(() => {
     return [...tasks].sort((a, b) => {
@@ -302,64 +290,7 @@ function Index() {
     ).subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [coupleId, qc]);
-  const [notifications, setNotifications] = useState<Notif[]>([]);
 
-  const pushNotif = (text: string) => {
-    setNotifications((cur) => [
-      { id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, actor: myName, text, at: new Date().toISOString() },
-      ...cur,
-    ].slice(0, 50));
-  };
-
-  // Realtime: stream couple notifications (e.g. partner's task changes) into the bell
-  useEffect(() => {
-    if (!coupleId) return;
-    const channel = supabase
-      .channel(`notifs:${coupleId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `couple_id=eq.${coupleId}` },
-        (payload) => {
-          const row = payload.new as { id: string; actor_id: string; message: string | null; created_at: string; entity?: string };
-          const actor = row.actor_id === auth.user?.id ? myName : partnerName;
-          const entity = (row.entity as NotifEntity | undefined) ?? "other";
-          setNotifications((cur) => {
-            if (cur.some((n) => n.id === row.id)) return cur;
-            return [{ id: row.id, actor, text: row.message ?? "updated something", at: row.created_at, entity }, ...cur].slice(0, 50);
-          });
-        },
-      )
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [coupleId, auth.user?.id, myName, partnerName]);
-
-  // Chat unread indicator: count partner messages received while not viewing chat
-  const [chatUnread, setChatUnread] = useState(0);
-  useEffect(() => {
-    if (!coupleId || !auth.user?.id) return;
-    const ch = supabase
-      .channel(`chat-unread:${coupleId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `couple_id=eq.${coupleId}` },
-        (payload) => {
-          const row = payload.new as { sender_id: string };
-          if (row.sender_id === auth.user?.id) return;
-          setChatUnread((c) => c + 1);
-        },
-      )
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [coupleId, auth.user?.id]);
-
-  // Reset chat unread when user opens chat tab
-  useEffect(() => {
-    if (activeTab === "chat") setChatUnread(0);
-  }, [activeTab]);
-
-
-  const dismissNotif = (id: string) => setNotifications((cur) => cur.filter((n) => n.id !== id));
-  const clearAllNotifs = () => setNotifications([]);
 
 
   const addTask = async (t: NewTask) => {
@@ -394,7 +325,7 @@ function Index() {
       toast.error(e instanceof Error ? e.message : "Failed to delete task");
     }
   };
-  const addDate = () => { setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]); pushNotif("added a calendar entry"); };
+  const addDate = () => { setDates((current) => [...current, { id: `date-${Date.now()}`, day: "01", month: "Jan", title: "New date", location: "Set location", note: "Add details", dueInDays: 7 }]); };
   const deleteDate = (id: string) => setDates((current) => current.filter((date) => date.id !== id));
   const addWish = async (w: NewWish) => {
     try {
@@ -443,7 +374,7 @@ function Index() {
     try { await deleteReminderFn2({ id }); qc.invalidateQueries({ queryKey: ["reminders", coupleId] }); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed to delete reminder"); }
   };
-  const addNote = () => { setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]); pushNotif("added a vault note"); };
+  const addNote = () => { setNotes((current) => [...current, { id: `note-${Date.now()}`, title: "New note", detail: "Add conversation detail" }]); };
   const deleteNote = (id: string) => setNotes((current) => current.filter((note) => note.id !== id));
 
   // ---------- MONEY: backend-backed ----------
@@ -681,15 +612,6 @@ function Index() {
   const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
   const emergencyTotal = emergency.reduce((s, e) => s + e.amount, 0);
 
-  const upcomingReminders = useMemo(() => {
-    return reminders
-      .filter((r) => !r.done)
-      .map((r) => ({ id: r.id, type: "Reminder" as const, title: r.title, dueInDays: daysUntil(r.dueDate) ?? 0, leadTime: r.leadDays }))
-      .filter((r) => r.dueInDays <= (r.leadTime ?? 0));
-  }, [reminders]);
-
-
-
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-background text-foreground console-grid pb-24 md:pb-0">
       <section className="mx-auto flex w-full max-w-7xl min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
@@ -712,42 +634,10 @@ function Index() {
                 )}
               </h1>
 
-              <button
-                type="button"
-                onClick={() => setNotifOpen((v) => !v)}
-                aria-expanded={notifOpen}
-                aria-label="Toggle notifications"
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-console/70 text-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
-              >
-                <Bell className="h-5 w-5" />
-                {(() => {
-                  const partnerNotifs = notifications.filter((n) => n.actor !== myName).length;
-                  const total = partnerMessages.length + upcomingReminders.length + partnerNotifs;
-                  return total > 0 ? (
-                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ambient px-1 text-[0.65rem] font-semibold text-background shadow-glow animate-pulse">
-                      {total}
-                    </span>
-                  ) : null;
-                })()}
-              </button>
-              <HamburgerMenu open={hamburgerOpen} onOpenChange={setHamburgerOpen} coupleId={coupleId} />
+
             </div>
           </div>
         </header>
-
-        {notifOpen && (
-          <NotificationsPanel
-            onClose={() => setNotifOpen(false)}
-            messages={partnerMessages}
-            reminders={upcomingReminders}
-            onMarkRead={markMessageRead}
-            notifications={notifications}
-            myName={myName}
-            onNavigate={(tab) => { setActiveTab(tab); setNotifOpen(false); }}
-            onDismiss={dismissNotif}
-            onClearAll={clearAllNotifs}
-          />
-        )}
 
 
         <nav className="rise-in sticky top-16 z-20 hidden rounded-2xl border border-border bg-console/85 p-2 shadow-console backdrop-blur md:block" aria-label="Dashboard navigation" style={{ animationDelay: "40ms" }}>
@@ -767,9 +657,6 @@ function Index() {
                   }`}
                 >
                   {item.label}
-                  {item.id === "chat" && chatUnread > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-ambient shadow-glow" />
-                  )}
                 </button>
               );
 
@@ -1252,9 +1139,6 @@ function Index() {
                 >
                   <span className="relative">
                     <Icon className="h-5 w-5" aria-hidden />
-                    {item.id === "chat" && chatUnread > 0 && (
-                      <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-ambient shadow-glow" />
-                    )}
                   </span>
                   <span className="block w-full truncate text-center">{item.label}</span>
                 </button>
@@ -1406,183 +1290,6 @@ function CompletedRow({
         </div>
       </CollapsibleContent>
     </Collapsible>
-  );
-}
-
-
-type ReminderItem = { id: string; type: string; title: string; dueInDays: number; leadTime: number | null };
-type PartnerMessage = { id: string; from: string; preview: string; time: string };
-
-function NotificationsPanel({
-  onClose,
-  messages,
-  reminders,
-  onMarkRead,
-  notifications,
-  myName,
-  onNavigate,
-  onDismiss,
-  onClearAll,
-}: {
-  onClose: () => void;
-  messages: PartnerMessage[];
-  reminders: ReminderItem[];
-  onMarkRead: (id: string) => void;
-  notifications: Notif[];
-  myName: string;
-  onNavigate: (tab: TabId) => void;
-  onDismiss: (id: string) => void;
-  onClearAll: () => void;
-}) {
-  const partnerUpdates = notifications.filter((n) => n.actor !== myName);
-  const yourActivity = notifications.filter((n) => n.actor === myName).slice(0, 5);
-  const hasAny = messages.length > 0 || reminders.length > 0 || partnerUpdates.length > 0 || yourActivity.length > 0;
-  const entityToTab = (e?: NotifEntity): TabId => {
-    if (e === "task") return "life";
-    if (e === "wish") return "life";
-    if (e === "reminder") return "life";
-    if (e === "message") return "chat";
-    return "home";
-  };
-  return (
-    <div
-      className="fixed inset-0 z-50 flex flex-col bg-background/95 backdrop-blur-md"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Notifications"
-      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
-    >
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-console/95 px-4 py-3 sm:px-6">
-        <h2 className="text-base font-semibold uppercase tracking-[0.2em] text-foreground">Notifications</h2>
-        <div className="flex items-center gap-2">
-          {hasAny && (
-            <button
-              type="button"
-              onClick={onClearAll}
-              className="rounded-md border border-border bg-background/35 px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground transition-colors hover:border-ambient/45 hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              Clear all
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close notifications"
-            className="rounded-md border border-border p-1.5 text-muted-foreground transition-colors hover:bg-panel-hover hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
-
-      <div className="space-y-4">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Unseen from partner</p>
-          {messages.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No new messages.</p>
-          ) : (
-            <ul className="space-y-2">
-              {messages.map((m) => (
-                <li key={m.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
-                  <button
-                    type="button"
-                    onClick={() => { onMarkRead(m.id); onNavigate("chat"); }}
-                    className="min-w-0 flex-1 text-left focus:outline-none"
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{m.from} · {m.time}</p>
-                    <p className="mt-1 text-sm text-foreground">{m.preview}</p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onMarkRead(m.id)}
-                    aria-label="Dismiss"
-                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Reminders due</p>
-          {reminders.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing inside your lead windows.</p>
-          ) : (
-            <ul className="space-y-2">
-              {reminders.map((r) => (
-                <li key={r.id} className="rounded-lg border border-border bg-background/35 p-3">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate("life")}
-                    className="w-full text-left focus:outline-none"
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{r.type}</p>
-                    <p className="mt-1 text-sm text-foreground">{r.title}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{r.dueInDays === 0 ? "Due today" : `Due in ${r.dueInDays} days`}</p>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Partner updates</p>
-          {partnerUpdates.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No partner activity yet.</p>
-          ) : (
-            <ul className="space-y-2">
-              {partnerUpdates.slice(0, 10).map((n) => (
-                <li key={n.id} className="flex items-start gap-2 rounded-lg border border-border bg-background/35 p-3">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(entityToTab(n.entity))}
-                    className="min-w-0 flex-1 text-left focus:outline-none"
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{n.actor} · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
-                    <p className="mt-1 text-sm text-foreground">{n.text}</p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDismiss(n.id)}
-                    aria-label="Dismiss notification"
-                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {yourActivity.length > 0 && (
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Your recent activity</p>
-            <ul className="space-y-2">
-              {yourActivity.map((n) => (
-                <li key={n.id} className="flex items-start gap-2 rounded-lg border border-border bg-background/20 p-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-muted-foreground">You · {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
-                    <p className="mt-1 text-sm text-foreground">{n.text}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onDismiss(n.id)}
-                    aria-label="Dismiss notification"
-                    className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-      </div>
-    </div>
   );
 }
 
