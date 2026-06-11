@@ -1549,7 +1549,8 @@ function ExpensesView({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
-                              {e.note && <span className="truncate text-xs text-muted-foreground">{e.note}</span>}
+                              <span className="truncate text-xs font-medium text-panel-foreground">{e.itemName || "Expense"}</span>
+                              {e.note && <span className="text-[0.6rem] text-muted-foreground hidden sm:inline">· {e.note}</span>}
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
@@ -1620,7 +1621,8 @@ function ArchiveMonthList({ rows, cur, onEditExpense }: { rows: ExpenseRow[]; cu
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-muted-foreground tabular-nums shrink-0">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
-              {e.note && <span className="truncate text-muted-foreground">{e.note}</span>}
+              <span className="truncate font-medium text-panel-foreground">{e.itemName || "Expense"}</span>
+              {e.note && <span className="text-[0.6rem] text-muted-foreground hidden sm:inline">· {e.note}</span>}
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
