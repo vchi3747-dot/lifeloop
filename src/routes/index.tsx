@@ -821,11 +821,44 @@ function Index() {
                     hint={`${emis.length} loans`}
                     onClick={() => setMoneySection("emi")}
                   />
-                  <MoneyStat
-                    label="Per partner"
-                    value={`${cur}${Math.round(monthlyTotal / 2)}`}
-                    hint="50/50 split avg"
-                  />
+                  {(() => {
+                    let b = 0;
+                    for (const item of bills) {
+                      const aS = (item.amount * item.sarahShare) / 100;
+                      const bS = (item.amount * item.adamShare) / 100;
+                      if (item.paidBy === myName) b += bS;
+                      else if (item.paidBy === partnerName) b -= aS;
+                    }
+                    for (const s of settlements) {
+                      if (s.fromLabel === partnerName && s.toLabel === myName) b -= s.amount;
+                      else if (s.fromLabel === myName && s.toLabel === partnerName) b += s.amount;
+                    }
+                    const abs = Math.abs(b);
+                    const settled = abs < 0.01;
+                    const pos = b > 0;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => setMoneySection("bills")}
+                        className="rounded-xl border border-border bg-background/40 p-3 text-left transition-colors hover:border-ambient/45 hover:bg-ambient-dim cursor-pointer"
+                      >
+                        <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Split</p>
+                        {settled ? (
+                          <p className="mt-1 text-xl font-light tabular-nums text-muted-foreground">All settled</p>
+                        ) : pos ? (
+                          <>
+                            <p className="mt-1 text-xl font-light tabular-nums text-emerald-500">{partnerName} owes {cur}{abs.toFixed(0)}</p>
+                            <p className="mt-0.5 text-[0.65rem] text-emerald-500/70">Tap for details</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="mt-1 text-xl font-light tabular-nums text-destructive">{myName} owes {cur}{abs.toFixed(0)}</p>
+                            <p className="mt-0.5 text-[0.65rem] text-destructive/70">Tap for details</p>
+                          </>
+                        )}
+                      </button>
+                    );
+                  })()}
                 </div>
               )}
 
