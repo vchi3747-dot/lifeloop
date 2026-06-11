@@ -417,6 +417,7 @@ function Index() {
   const { data: categoriesData } = useQuery({ queryKey: ["categories", coupleId], queryFn: () => listCategoriesFn(), enabled: !!coupleId });
   const categoryNames = useMemo(() => (categoriesData?.categories ?? []).map((c: any) => c.name as string), [categoriesData]);
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [expenseEditData, setExpenseEditData] = useState<NewExpense | null>(null);
   const [billDialogOpen, setBillDialogOpen] = useState(false);
   const [settleDialogOpen, setSettleDialogOpen] = useState(false);
   const [emiDialogOpen, setEmiDialogOpen] = useState(false);
@@ -484,10 +485,16 @@ function Index() {
   };
   const addExpense = async (e: NewExpense) => {
     try {
-      await createExpenseFn({ itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn });
+      if (e.id) {
+        await updateExpenseSrv({ id: e.id, itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined });
+        toast.success("Expense updated");
+      } else {
+        await createExpenseFn({ itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn });
+        toast.success("Expense added");
+      }
       qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
-      toast.success("Expense added");
-    } catch (err) { onErr(err, "Failed to add expense"); }
+      setExpenseEditData(null);
+    } catch (err) { onErr(err, "Failed to save expense"); }
   };
   const deleteExpense = async (id: string) => {
     try { await deleteExpenseSrv({ id }); qc.invalidateQueries({ queryKey: ["expenses", coupleId] }); }
@@ -897,7 +904,6 @@ function Index() {
                   setView={setExpensesView}
                   cur={cur}
                   onAdd={() => setExpenseDialogOpen(true)}
-                  onDelete={deleteExpense}
                 />
               )}
 
@@ -1287,7 +1293,7 @@ function Index() {
       <AddTaskDialog open={taskDialogOpen} onOpenChange={(v) => { setTaskDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addTask} myName={myName} partnerName={partnerName} initialDate={prefillDate} />
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
       <AddReminderDialog open={reminderDialogOpen} onOpenChange={(v) => { setReminderDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addReminder} initialDate={prefillDate} />
-      <AddExpenseDialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} subcategories={[]} />
+      <AddExpenseDialog open={expenseDialogOpen} onOpenChange={(v) => { setExpenseDialogOpen(v); if (!v) setExpenseEditData(null); }} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} subcategories={[]} editData={expenseEditData} onDelete={deleteExpense} cur={cur} />
       <AddBillDialog open={billDialogOpen} onOpenChange={(v) => { setBillDialogOpen(v); if (!v) setBillEditData(null); }} onAdd={addBill} myName={myName} partnerName={partnerName} editData={billEditData} onDelete={deleteBill} cur={cur} />
       <SettleBillDialog open={settleDialogOpen} onOpenChange={(v) => { setSettleDialogOpen(v); if (!v) setSettlementEditData(null); }} onAdd={addSettlement} myName={myName} partnerName={partnerName} editData={settlementEditData} onDelete={deleteSettlement} cur={cur} />
 
@@ -1428,11 +1434,11 @@ function CompletedRow({
 }
 
 
-type ExpenseRow = { id: string; category: string; amount: number; paidBy: string; note: string; spentOn: string };
+type ExpenseRow = { id: string; itemName: string; category: string; amount: number; paidBy: string; note: string; spentOn: string };
 type BudgetRow = { id: string; category: string; planned: number; spent: number; period: string; subcategory: string | null };
 
 function ExpensesView({
-  expenses, budgets, view, setView, cur, onAdd, onDelete,
+  expenses, budgets, view, setView, cur, onAdd,
 }: {
   expenses: ExpenseRow[];
   budgets: (BudgetRow & { period?: string })[];
@@ -1440,7 +1446,6 @@ function ExpensesView({
   setView: (v: "month" | "year") => void;
   cur: string;
   onAdd: () => void;
-  onDelete: (id: string) => void;
 }) {
   const now = new Date();
   const curYear = now.getFullYear();
@@ -1535,21 +1540,28 @@ function ExpensesView({
                     </div>
                     <div className="space-y-1.5">
                       {items.map((e) => (
-                        <div key={e.id} className="flex flex-col gap-1 rounded-lg border border-border bg-background/35 p-2.5">
+                        <button
+                          key={e.id}
+                          type="button"
+                          onClick={() => {
+                            setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn });
+                            setExpenseDialogOpen(true);
+                          }}
+                          className="w-full text-left flex flex-col gap-1 rounded-lg border border-border bg-background/35 p-2.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
+                        >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
                               {e.note && <span className="truncate text-xs text-muted-foreground">{e.note}</span>}
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
-                              <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="rounded-full border border-border bg-background/60 px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{e.category}</span>
                             <span className="text-xs text-muted-foreground">{e.paidBy}</span>
                           </div>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -1583,7 +1595,7 @@ function ExpensesView({
                     </span>
                   </AccordionTrigger>
                   <AccordionContent>
-                    <ArchiveMonthList rows={rows} cur={cur} onDelete={onDelete} />
+                    <ArchiveMonthList rows={rows} cur={cur} />
                   </AccordionContent>
                 </AccordionItem>
               );
@@ -1595,13 +1607,21 @@ function ExpensesView({
   );
 }
 
-function ArchiveMonthList({ rows, cur, onDelete }: { rows: ExpenseRow[]; cur: string; onDelete: (id: string) => void }) {
+function ArchiveMonthList({ rows, cur }: { rows: ExpenseRow[]; cur: string }) {
   const [open, setOpen] = useState(false);
   const visible = open ? rows : rows.slice(0, 8);
   return (
     <div className="space-y-1.5 pb-2">
       {visible.map((e) => (
-        <div key={e.id} className="flex flex-col gap-0.5 rounded-md border border-border bg-background/40 p-2 text-xs">
+        <button
+          key={e.id}
+          type="button"
+          onClick={() => {
+            setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn });
+            setExpenseDialogOpen(true);
+          }}
+          className="w-full text-left flex flex-col gap-0.5 rounded-md border border-border bg-background/40 p-2 text-xs cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-muted-foreground tabular-nums shrink-0">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
@@ -1609,7 +1629,6 @@ function ArchiveMonthList({ rows, cur, onDelete }: { rows: ExpenseRow[]; cur: st
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
-              <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
             </div>
           </div>
           <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -1617,7 +1636,7 @@ function ArchiveMonthList({ rows, cur, onDelete }: { rows: ExpenseRow[]; cur: st
             <span className="text-muted-foreground/50">·</span>
             <span>{e.paidBy}</span>
           </div>
-        </div>
+        </button>
       ))}
       {rows.length > 8 && (
         <button type="button" onClick={() => setOpen((v) => !v)} className="w-full rounded-md border border-border bg-background/40 py-1 text-[0.7rem] font-semibold text-muted-foreground hover:text-ambient">
