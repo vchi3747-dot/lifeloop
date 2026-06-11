@@ -848,12 +848,12 @@ function Index() {
                         ) : pos ? (
                           <>
                             <p className="mt-1 text-xl font-light tabular-nums text-emerald-500">{partnerName} owes {cur}{abs.toFixed(0)}</p>
-                            <p className="mt-0.5 text-[0.65rem] text-emerald-500/70">Tap for details</p>
+
                           </>
                         ) : (
                           <>
                             <p className="mt-1 text-xl font-light tabular-nums text-destructive">{myName} owes {cur}{abs.toFixed(0)}</p>
-                            <p className="mt-0.5 text-[0.65rem] text-destructive/70">Tap for details</p>
+
                           </>
                         )}
                       </button>
