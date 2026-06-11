@@ -412,6 +412,7 @@ function Index() {
   const expenses = useMemo(() => (expensesData?.expenses ?? []).map((r: any) => ({
     id: r.id, itemName: r.item_name ?? "", category: r.category ?? "", amount: Number(r.amount) || 0,
     paidBy: r.paid_by_label ?? "Both", note: r.notes ?? "", spentOn: r.spent_on as string,
+    isIncome: !!r.is_income,
   })), [expensesData]);
   const listCategoriesFn = useServerFn(listCategories);
   const { data: categoriesData } = useQuery({ queryKey: ["categories", coupleId], queryFn: () => listCategoriesFn(), enabled: !!coupleId });
@@ -903,7 +904,7 @@ function Index() {
                   setView={setExpensesView}
                   cur={cur}
                   onAdd={() => setExpenseDialogOpen(true)}
-                  onEditExpense={(e) => { setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn }); setExpenseDialogOpen(true); }}
+                  onEditExpense={(e) => { setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn, isIncome: e.isIncome }); setExpenseDialogOpen(true); }}
                 />
               )}
 
@@ -1434,7 +1435,7 @@ function CompletedRow({
 }
 
 
-type ExpenseRow = { id: string; itemName: string; category: string; amount: number; paidBy: string; note: string; spentOn: string };
+type ExpenseRow = { id: string; itemName: string; category: string; amount: number; paidBy: string; note: string; spentOn: string; isIncome: boolean };
 type BudgetRow = { id: string; category: string; planned: number; spent: number; period: string; subcategory: string | null };
 
 function ExpensesView({
@@ -1553,7 +1554,7 @@ function ExpensesView({
                               {e.note && <span className="text-[0.6rem] text-muted-foreground hidden sm:inline">· {e.note}</span>}
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
+                              <span className={`text-sm font-semibold tabular-nums ${e.isIncome ? "text-emerald-500" : "text-destructive"}`}>{e.isIncome ? "+" : "−"}{cur}{e.amount.toFixed(2)}</span>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
@@ -1625,7 +1626,7 @@ function ArchiveMonthList({ rows, cur, onEditExpense }: { rows: ExpenseRow[]; cu
               {e.note && <span className="text-[0.6rem] text-muted-foreground hidden sm:inline">· {e.note}</span>}
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
+              <span className={`font-semibold tabular-nums ${e.isIncome ? "text-emerald-500" : "text-destructive"}`}>{e.isIncome ? "+" : "−"}{cur}{e.amount.toFixed(2)}</span>
             </div>
           </div>
           <div className="flex items-center gap-1.5 text-muted-foreground">

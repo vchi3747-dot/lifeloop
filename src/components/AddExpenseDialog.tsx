@@ -144,7 +144,7 @@ export function AddExpenseDialog({
                   <p className="text-sm font-semibold text-panel-foreground">{itemName}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{isIncome ? "Income" : "Expense"} · {paidBy}</p>
                 </div>
-                <span className="text-lg font-semibold tabular-nums text-ambient">{cur}{Number(amount).toFixed(2)}</span>
+                <span className={`text-lg font-semibold tabular-nums ${isIncome ? "text-emerald-500" : "text-destructive"}`}>{isIncome ? "+" : "−"}{cur}{Number(amount).toFixed(2)}</span>
               </div>
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 <span className="rounded-md bg-background/40 px-2 py-1 text-muted-foreground">{category}</span>
