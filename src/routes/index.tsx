@@ -833,7 +833,6 @@ function Index() {
               {moneySection === "overview" && (
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                   <MoneyStat label="Monthly out" value={`${cur}${monthlyTotal}`} hint={`${expenses.length + bills.length + emis.length} items`} onClick={() => setMoneySection("expenses")} />
-                  <MoneyStat label="Bills" value={`${cur}${bills.reduce((s, b) => s + b.amount, 0)}`} hint={`${bills.length} active`} onClick={() => setMoneySection("bills")} />
                   <MoneyStat
                     label="Budget used"
                     value={`${(() => {
