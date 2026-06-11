@@ -927,9 +927,9 @@ function Index() {
                             <span className="flex-1 truncate text-panel-foreground">{item.fromLabel} → {item.toLabel}</span>
                             {(() => {
                                 if (item.fromLabel === myName) {
-                                  return <div className="flex flex-col items-end shrink-0"><span className="font-semibold tabular-nums text-destructive">-{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-destructive/70">You paid</span></div>;
+                                  return <div className="flex flex-col items-end shrink-0"><span className="font-semibold tabular-nums text-emerald-500">-{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-emerald-500/70">You paid</span></div>;
                                 } else if (item.fromLabel === partnerName) {
-                                  return <div className="flex flex-col items-end shrink-0"><span className="font-semibold tabular-nums text-emerald-500">+{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-emerald-500/70">You received</span></div>;
+                                  return <div className="flex flex-col items-end shrink-0"><span className="font-semibold tabular-nums text-destructive">+{cur}{item.amount.toFixed(2)}</span><span className="text-[0.55rem] uppercase tracking-widest text-destructive/70">You received</span></div>;
                                 }
                                 return <span className="font-semibold tabular-nums text-muted-foreground">{cur}{item.amount.toFixed(2)}</span>;
                               })()}
