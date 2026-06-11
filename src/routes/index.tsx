@@ -40,6 +40,7 @@ import { HomePanel } from "@/components/HomePanel";
 import { LifePanel } from "@/components/LifePanel";
 import { ProfilePanel } from "@/components/ProfilePanel";
 import { listImportantDates } from "@/lib/dates.functions";
+import { getCoupleSeen } from "@/lib/chat.functions";
 import type { ImportantDate } from "@/components/ImportantDatesSection";
 
 function daysUntil(iso: string | null): number | null {
@@ -604,6 +605,34 @@ function Index() {
   });
   const importantDates: ImportantDate[] = useMemo(() => (importantDatesData?.dates ?? []), [importantDatesData]);
 
+  // Partner availability (last_seen)
+  const getCoupleSeenFn = useServerFn(getCoupleSeen);
+  const { data: seenData } = useQuery({
+    queryKey: ["chat-seen", coupleId],
+    queryFn: () => getCoupleSeenFn(),
+    enabled: !!coupleId,
+    refetchInterval: 30000,
+  });
+  const partnerSeenAt = useMemo(() => {
+    const row = (seenData?.members ?? []).find((m: any) => m.user_id !== auth.user?.id);
+    return row?.last_seen_at ?? null;
+  }, [seenData, auth.user?.id]);
+  const partnerIsOnline = partnerSeenAt && (Date.now() - new Date(partnerSeenAt).getTime()) < 120000;
+  const partnerStatusLabel = (me?.partner as any)?.chat_status ?? null;
+  const partnerSeenLabel = useMemo(() => {
+    if (partnerIsOnline) return null;
+    if (!partnerSeenAt) return null;
+    const diff = Math.max(0, Date.now() - new Date(partnerSeenAt).getTime());
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return "just now";
+    if (m === 1) return "1 min ago";
+    if (m < 60) return `${m} min ago`;
+    const h = Math.floor(m / 60);
+    if (h === 1) return "1 hr ago";
+    if (h < 24) return `${h} hrs ago`;
+    return new Date(partnerSeenAt).toLocaleDateString();
+  }, [partnerSeenAt, partnerIsOnline]);
+
   const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
 
 
@@ -615,7 +644,32 @@ function Index() {
             <div className="flex items-center gap-3">
               <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl font-['Dancing_Script']">
                 {hasPartnerName ? (
-                  <>{myName} <img src="/logo.png" alt="" className="inline-block h-8 w-8 object-contain -translate-y-1 sm:h-10 sm:w-10 lg:h-12 lg:w-12" /> {partnerName}</>
+                  <>
+                    {myName} <img src="/logo.png" alt="" className="inline-block h-8 w-8 object-contain -translate-y-1 sm:h-10 sm:w-10 lg:h-12 lg:w-12" /> {partnerName}
+                    {coupleId && (
+                      <span className="ml-3 inline-flex items-center gap-1.5 align-middle text-xs font-sans">
+                        {partnerIsOnline ? (
+                          <>
+                            <span className="relative flex h-2 w-2">
+                              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                            </span>
+                            <span className="text-emerald-500 font-semibold uppercase tracking-wider">Online</span>
+                          </>
+                        ) : partnerSeenLabel ? (
+                          <>
+                            <span className="h-2 w-2 rounded-full bg-muted-foreground/50" />
+                            <span className="text-muted-foreground">{partnerSeenLabel}</span>
+                          </>
+                        ) : partnerStatusLabel ? (
+                          <>
+                            <span className="h-2 w-2 rounded-full bg-ambient/60" />
+                            <span className="text-ambient font-semibold uppercase tracking-wider">{partnerStatusLabel}</span>
+                          </>
+                        ) : null}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   <>
                     {myName}{" "}
