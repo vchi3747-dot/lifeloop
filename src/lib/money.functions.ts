@@ -304,8 +304,7 @@ export async function updateSettlement(input: {
     settledOn: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     note: z.string().trim().max(300).optional(),
   }).parse(input);
-  const userId = await getCurrentUserId();
-  const patch: any = { updated_by: userId };
+  const patch: any = {};
   if (data.fromLabel !== undefined) patch.from_label = data.fromLabel;
   if (data.toLabel !== undefined) patch.to_label = data.toLabel;
   if (data.amount !== undefined) patch.amount = data.amount;
