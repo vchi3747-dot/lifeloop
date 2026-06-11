@@ -1509,25 +1509,53 @@ function ExpensesView({
         {currentExpenses.length === 0 ? (
           <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No expenses yet for this {view}.</p>
         ) : (
-          <div className="space-y-2">
-            {visible.map((e) => (
-              <div key={e.id} className="flex flex-col gap-1 rounded-lg border border-border bg-background/35 p-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="text-[0.65rem] uppercase tracking-widest text-muted-foreground tabular-nums shrink-0">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</div>
-                    {e.note && <span className="truncate text-xs text-muted-foreground">{e.note}</span>}
+          <div className="space-y-3">
+            {(() => {
+              // Group visible expenses by date
+              const grouped = new Map<string, ExpenseRow[]>();
+              for (const e of visible) {
+                if (!e.spentOn) continue;
+                const d = new Date(e.spentOn);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+                if (!grouped.has(key)) grouped.set(key, []);
+                grouped.get(key)!.push(e);
+              }
+              const sortedKeys = Array.from(grouped.keys()).sort().reverse();
+              return sortedKeys.map((key) => {
+                const items = grouped.get(key)!;
+                const d = new Date(key + "T00:00:00");
+                const dateLabel = d.toLocaleDateString(undefined, { weekday: "short", day: "2-digit", month: "short" });
+                const dayTotal = items.reduce((s, e) => s + e.amount, 0);
+                const isToday = key === `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+                return (
+                  <div key={key}>
+                    <div className="mb-1.5 flex items-center justify-between px-0.5">
+                      <p className={`text-[0.6rem] font-semibold uppercase tracking-widest ${isToday ? "text-ambient" : "text-muted-foreground"}`}>{isToday ? "Today" : dateLabel}</p>
+                      <p className="text-[0.6rem] text-muted-foreground tabular-nums">{cur}{dayTotal.toFixed(2)}</p>
+                    </div>
+                    <div className="space-y-1.5">
+                      {items.map((e) => (
+                        <div key={e.id} className="flex flex-col gap-1 rounded-lg border border-border bg-background/35 p-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {e.note && <span className="truncate text-xs text-muted-foreground">{e.note}</span>}
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
+                              <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-full border border-border bg-background/60 px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{e.category}</span>
+                            <span className="text-xs text-muted-foreground">{e.paidBy}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
-                    <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full border border-border bg-background/60 px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{e.category}</span>
-                  <span className="text-xs text-muted-foreground">{e.paidBy}</span>
-                </div>
-              </div>
-            ))}
+                );
+              });
+            })()}
             {currentExpenses.length > 8 && (
               <button type="button" onClick={() => setShowAll((v) => !v)} className="w-full rounded-md border border-border bg-background/40 py-1.5 text-xs font-semibold text-muted-foreground hover:text-ambient">
                 {showAll ? "Show less" : `Show ${currentExpenses.length - 8} more`}
