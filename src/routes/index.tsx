@@ -903,6 +903,7 @@ function Index() {
                   setView={setExpensesView}
                   cur={cur}
                   onAdd={() => setExpenseDialogOpen(true)}
+                  onEditExpense={(e) => { setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn }); setExpenseDialogOpen(true); }}
                 />
               )}
 
@@ -1437,7 +1438,7 @@ type ExpenseRow = { id: string; itemName: string; category: string; amount: numb
 type BudgetRow = { id: string; category: string; planned: number; spent: number; period: string; subcategory: string | null };
 
 function ExpensesView({
-  expenses, budgets, view, setView, cur, onAdd,
+  expenses, budgets, view, setView, cur, onAdd, onEditExpense,
 }: {
   expenses: ExpenseRow[];
   budgets: (BudgetRow & { period?: string })[];
@@ -1445,6 +1446,7 @@ function ExpensesView({
   setView: (v: "month" | "year") => void;
   cur: string;
   onAdd: () => void;
+  onEditExpense: (e: ExpenseRow) => void;
 }) {
   const now = new Date();
   const curYear = now.getFullYear();
@@ -1542,10 +1544,7 @@ function ExpensesView({
                         <button
                           key={e.id}
                           type="button"
-                          onClick={() => {
-                            setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn });
-                            setExpenseDialogOpen(true);
-                          }}
+                          onClick={() => onEditExpense(e)}
                           className="w-full text-left flex flex-col gap-1 rounded-lg border border-border bg-background/35 p-2.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -1594,7 +1593,7 @@ function ExpensesView({
                     </span>
                   </AccordionTrigger>
                   <AccordionContent>
-                    <ArchiveMonthList rows={rows} cur={cur} />
+                    <ArchiveMonthList rows={rows} cur={cur} onEditExpense={onEditExpense} />
                   </AccordionContent>
                 </AccordionItem>
               );
@@ -1606,7 +1605,7 @@ function ExpensesView({
   );
 }
 
-function ArchiveMonthList({ rows, cur }: { rows: ExpenseRow[]; cur: string }) {
+function ArchiveMonthList({ rows, cur, onEditExpense }: { rows: ExpenseRow[]; cur: string; onEditExpense: (e: ExpenseRow) => void }) {
   const [open, setOpen] = useState(false);
   const visible = open ? rows : rows.slice(0, 8);
   return (
@@ -1615,10 +1614,7 @@ function ArchiveMonthList({ rows, cur }: { rows: ExpenseRow[]; cur: string }) {
         <button
           key={e.id}
           type="button"
-          onClick={() => {
-            setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn });
-            setExpenseDialogOpen(true);
-          }}
+          onClick={() => onEditExpense(e)}
           className="w-full text-left flex flex-col gap-0.5 rounded-md border border-border bg-background/40 p-2 text-xs cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
         >
           <div className="flex items-center justify-between gap-2">
