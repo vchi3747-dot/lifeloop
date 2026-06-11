@@ -131,7 +131,7 @@ export function LifePanel(props: LifePanelProps) {
   return (
     <div className="flex h-full flex-col">
       {/* Sub-tab navigation */}
-      <nav className="shrink-0 rise-in rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur" style={{ animationDelay: "40ms" }}>
+      <nav className="shrink-0 sticky top-0 z-10 rise-in rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur" style={{ animationDelay: "40ms" }}>
         <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SUB_TABS.map((item) => {
             const active = activeSubTab === item.id;
