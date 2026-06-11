@@ -622,6 +622,17 @@ function Index() {
       toast.success("Marked paid for this term");
     } catch (e) { onErr(e, "Failed to update EMI"); }
   };
+  const revertEmiPayment = async (id: string) => {
+    const emi = emis.find((x) => x.id === id); if (!emi) return;
+    const next = emi.nextDue ? new Date(emi.nextDue) : new Date();
+    next.setMonth(next.getMonth() - 1);
+    const remaining = emi.remaining + 1;
+    try {
+      await updateEmiSrv({ id, remainingMonths: remaining, nextDue: next.toISOString().slice(0,10) });
+      qc.invalidateQueries({ queryKey: ["emis", coupleId] });
+      toast.success("Payment reverted");
+    } catch (e) { onErr(e, "Failed to revert payment"); }
+  };
   const deleteEmi = async (id: string) => {
     try { await deleteEmiSrv({ id }); qc.invalidateQueries({ queryKey: ["emis", coupleId] }); }
     catch (e) { onErr(e, "Failed to delete EMI"); }
@@ -1200,7 +1211,16 @@ function Index() {
                         </div>
                       )}
                       {e.remaining <= 0 && (
-                        <p className="mt-2 text-[0.65rem] text-muted-foreground tabular-nums">Completed — {e.totalMonths} payments</p>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <p className="text-[0.65rem] text-muted-foreground tabular-nums">Completed — {e.totalMonths} payments</p>
+                          <button
+                            type="button"
+                            onClick={(ev) => { ev.stopPropagation(); revertEmiPayment(e.id); }}
+                            className="rounded-md border border-border bg-background/40 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground hover:text-ambient"
+                          >
+                            Revert
+                          </button>
+                        </div>
                       )}
                     </button>
                   );
