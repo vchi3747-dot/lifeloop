@@ -639,7 +639,7 @@ function Index() {
   const emergencyTotal = emergency.reduce((s, e) => s + e.amount, 0);
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden bg-background text-foreground console-grid pb-[max(3.5rem,env(safe-area-inset-bottom))] md:pb-0">
+    <main className="flex h-screen flex-col overflow-hidden bg-background text-foreground console-grid pb-0">
       <section className="mx-auto flex w-full max-w-7xl min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 rise-in flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
@@ -690,7 +690,7 @@ function Index() {
           </div>
         </nav>
 
-        <div className={`flex flex-col gap-4 ${activeTab === "chat" ? "flex-1 min-h-0" : ""}`}>
+        <div className={`flex flex-col gap-4 ${activeTab === "chat" ? "flex-1 min-h-0 pb-[max(3.5rem,env(safe-area-inset-bottom))] md:pb-0" : ""}`}>
 
           {activeTab === "home" && (
             <HomePanel

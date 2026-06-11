@@ -210,8 +210,7 @@ export function ChatPanel({
     return null;
   }, [messages, myId, partnerSeenAt]);
 
-  return (
-    <section className="rise-in flex h-full min-h-0 flex-1 flex-col bg-transparent">
+  return (        <section className="rise-in flex h-full min-h-0 flex-1 flex-col bg-transparent relative">
       {!coupleId ? (
         /* ---- Couple linking UI ---- */
         <div className="flex flex-1 flex-col items-center justify-center gap-5 py-8">
@@ -385,7 +384,7 @@ export function ChatPanel({
         /* ---- Active chat ---- */
         <>
           {/* Messages area - only this scrolls */}
-          <div className="flex-1 space-y-2 overflow-y-auto min-h-0 px-3">
+          <div className="flex-1 space-y-2 overflow-y-auto min-h-0 px-3 pb-24 md:pb-0">
             {isLoading ? (
               <div className="flex h-full items-center justify-center">
                 <Loader2 className="h-5 w-5 animate-spin text-ambient" />
@@ -541,51 +540,54 @@ export function ChatPanel({
             <div ref={endRef} />
           </div>
 
-          {/* Reply preview bar */}
-          {replyingTo && (
-            <div className="flex items-center gap-2 border-t border-border bg-background/40 px-3 py-1.5 shrink-0">
-              <Reply className="h-3.5 w-3.5 shrink-0 text-ambient" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-ambient">
-                  Replying to {replyingTo.senderName}
-                </p>
-                <p className="truncate text-xs text-muted-foreground">{replyingTo.body}</p>
+          {/* Bars container - absolute on mobile (sits above bottom nav), static flow on desktop */}
+          <div className="md:static md:block absolute bottom-0 inset-x-0">
+            {/* Reply preview bar */}
+            {replyingTo && (
+              <div className="flex items-center gap-2 border-t border-border bg-background/40 px-3 py-1.5">
+                <Reply className="h-3.5 w-3.5 shrink-0 text-ambient" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[0.6rem] font-semibold uppercase tracking-wider text-ambient">
+                    Replying to {replyingTo.senderName}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{replyingTo.body}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReplyingTo(null)}
+                  className="shrink-0 rounded-md p-1 text-muted-foreground hover:text-foreground"
+                  aria-label="Cancel reply"
+                >
+                  <XIcon className="h-3.5 w-3.5" />
+                </button>
               </div>
+            )}
+            {/* Typing bar - flush to bottom */}
+            <div className="flex items-end gap-2 border-t border-border pt-2 px-3 pb-3 md:pb-1">
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                rows={1}
+                disabled={busy}
+                placeholder={`Message ${partnerName}…`}
+                className="flex-1 resize-none rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm outline-none focus:border-ambient focus:ring-2 focus:ring-ring disabled:opacity-60"
+              />
               <button
                 type="button"
-                onClick={() => setReplyingTo(null)}
-                className="shrink-0 rounded-md p-1 text-muted-foreground hover:text-foreground"
-                aria-label="Cancel reply"
+                onClick={send}
+                disabled={busy || !draft.trim()}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-ambient text-ambient-foreground shadow-glow transition hover:brightness-110 disabled:opacity-50"
+                aria-label="Send"
               >
-                <XIcon className="h-3.5 w-3.5" />
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </button>
             </div>
-          )}
-          {/* Typing bar - flush to bottom */}
-          <div className="flex items-end gap-2 border-t border-border pt-2 shrink-0 px-3 pb-3 md:pb-1">
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              rows={1}
-              disabled={busy}
-              placeholder={`Message ${partnerName}…`}
-              className="flex-1 resize-none rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm outline-none focus:border-ambient focus:ring-2 focus:ring-ring disabled:opacity-60"
-            />
-            <button
-              type="button"
-              onClick={send}
-              disabled={busy || !draft.trim()}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-ambient text-ambient-foreground shadow-glow transition hover:brightness-110 disabled:opacity-50"
-              aria-label="Send"
-            >
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </button>
           </div>
         </>
       )}
