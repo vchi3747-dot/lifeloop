@@ -850,13 +850,13 @@ function Index() {
                           <p className="mt-1 text-xl font-light tabular-nums text-muted-foreground">All settled</p>
                         ) : pos ? (
                           <>
-                            <p className="mt-1 text-xl font-light tabular-nums text-emerald-500">{partnerName} owes {cur}{abs.toFixed(0)}</p>
-
+                            <p className="mt-1 text-xl font-light tabular-nums text-emerald-500">{cur}{abs.toFixed(0)}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{partnerName} owes {myName}</p>
                           </>
                         ) : (
                           <>
-                            <p className="mt-1 text-xl font-light tabular-nums text-destructive">{myName} owes {cur}{abs.toFixed(0)}</p>
-
+                            <p className="mt-1 text-xl font-light tabular-nums text-destructive">{cur}{abs.toFixed(0)}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{myName} owes {partnerName}</p>
                           </>
                         )}
                       </button>
