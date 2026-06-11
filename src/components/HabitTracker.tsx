@@ -332,12 +332,13 @@ export function HabitTracker({
 
   return (
     <>
-      <div className="rounded-xl border border-border bg-background/30 p-4">
-        <div className="mb-3 flex items-center justify-between">
+      <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
+        <div className="h-full rounded-xl border border-border bg-panel p-6">
+        <div className="mb-5 flex items-center justify-between">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">
               Daily habits
-            </h3>
+            </h2>
             <p className="mt-0.5 text-[0.7rem] text-muted-foreground">
               {total === 0
                 ? "Add habits to track daily"
@@ -383,10 +384,10 @@ export function HabitTracker({
             return (
               <div
                 key={h.id}
-                className={`flex items-center gap-3 rounded-lg border p-2.5 transition-colors ${
+                className={`flex items-center gap-3 rounded-lg p-3 transition-colors ${
                   done
-                    ? "border-ambient/40 bg-ambient-dim/50"
-                    : "border-border bg-background/35"
+                    ? "border border-ambient/40 bg-ambient-dim/50"
+                    : "bg-background/35 hover:bg-panel-hover"
                 }`}
               >
                 <button
@@ -496,6 +497,7 @@ export function HabitTracker({
           </div>
         </div>
       </div>
+      </section>
 
       {/* Edit dialog */}
       <Dialog open={!!editHabit} onOpenChange={(v) => { if (!v) setEditHabit(null); }}>
