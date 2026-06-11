@@ -28,6 +28,7 @@ import {
   listSettlements, createSettlement, updateSettlement as updateSettlementFn, deleteSettlement as deleteSettlementFn,
 } from "@/lib/money.functions";
 import { listCategories } from "@/lib/categories.functions";
+import { CategoriesDialog } from "@/components/CategoriesDialog";
 import { AddExpenseDialog, type NewExpense } from "@/components/AddExpenseDialog";
 import { AddBillDialog, type NewBill, type BillEditData } from "@/components/AddBillDialog";
 import { SettleBillDialog, type NewSettlement, type SettlementEditData } from "@/components/SettleBillDialog";
@@ -552,6 +553,7 @@ function Index() {
   };
 
   const [newBudgetCategory, setNewBudgetCategory] = useState("");
+  const [categoriesDialogOpen, setCategoriesDialogOpen] = useState(false);
   const addBudget = async (category?: string) => {
     try { await createBudgetFn({ category: category || undefined }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
     catch (e) { onErr(e, "Failed to add budget"); }
@@ -1068,6 +1070,13 @@ function Index() {
                       >
                         Add
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setCategoriesDialogOpen(true)}
+                        className="rounded-md border border-border bg-background/40 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-ambient"
+                      >
+                        Manage
+                      </button>
                     </div>
                   </div>
                   <div className="space-y-2">
@@ -1331,6 +1340,7 @@ function Index() {
         onDelete={deleteBudget}
         categories={categoryNames}
       />
+      <CategoriesDialog open={categoriesDialogOpen} onOpenChange={setCategoriesDialogOpen} coupleId={coupleId} />
     </main>
   );
 }
