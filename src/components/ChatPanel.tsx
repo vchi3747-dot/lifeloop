@@ -541,7 +541,7 @@ export function ChatPanel({
           </div>
 
           {/* Bars container - absolute on mobile (sits above bottom nav), static flow on desktop */}
-          <div className="md:static md:block absolute bottom-0 inset-x-0">
+          <div className="md:static md:block absolute bottom-0 inset-x-0 z-10 bg-console/95 backdrop-blur">
             {/* Reply preview bar */}
             {replyingTo && (
               <div className="flex items-center gap-2 border-t border-border bg-background/40 px-3 py-1.5">
