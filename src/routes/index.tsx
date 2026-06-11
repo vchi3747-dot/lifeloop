@@ -644,7 +644,7 @@ function Index() {
         <header className="sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 rise-in flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl">
+              <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl font-['Dancing_Script']">
                 {hasPartnerName ? (
                   <>{myName} & {partnerName}</>
                 ) : (
