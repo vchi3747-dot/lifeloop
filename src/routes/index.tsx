@@ -40,6 +40,8 @@ import { CalendarPanel, type CalEvent } from "@/components/CalendarPanel";
 import { HomePanel } from "@/components/HomePanel";
 import { LifePanel } from "@/components/LifePanel";
 import { ProfilePanel } from "@/components/ProfilePanel";
+import { listImportantDates } from "@/lib/dates.functions";
+import type { ImportantDate } from "@/components/ImportantDatesSection";
 
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null;
@@ -609,6 +611,13 @@ function Index() {
     catch (e) { onErr(e, "Failed to delete EMI"); }
   };
 
+  const { data: importantDatesData } = useQuery({
+    queryKey: ["important-dates", coupleId],
+    queryFn: () => listImportantDates(),
+    enabled: !!coupleId,
+  });
+  const importantDates: ImportantDate[] = useMemo(() => (importantDatesData?.dates ?? []), [importantDatesData]);
+
   const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
   const emergencyTotal = emergency.reduce((s, e) => s + e.amount, 0);
 
@@ -711,6 +720,7 @@ function Index() {
               reminders={reminders}
               emis={emis}
               bills={bills}
+              importantDates={importantDates}
               onToggleTask={toggleTaskDone}
               onDeleteTask={deleteTask}
               onToggleReminder={toggleReminderDone}
