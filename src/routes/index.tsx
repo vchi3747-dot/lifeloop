@@ -885,9 +885,9 @@ function Index() {
                     </div>
                     {settlements.length > 0 && (
                       <div className="mt-4">
-                        <h4 className="mb-2 text-[0.7rem] font-semibold uppercase tracking-widest text-muted-foreground">Settlements</h4>
+                        <h4 className="mb-2 text-[0.7rem] font-semibold uppercase tracking-widest text-muted-foreground">Settlements <span className="text-muted-foreground/60">({settlements.length})</span></h4>
                         <div className="space-y-1">
-                          {settlements.slice(0, 8).map((s) => (
+                          {[...settlements].sort((a, b) => new Date(b.settledOn).getTime() - new Date(a.settledOn).getTime()).map((s) => (
                             <div key={s.id} className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/35 px-2.5 py-1.5 text-xs">
                               <span className="text-muted-foreground tabular-nums">{new Date(s.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
                               <span className="flex-1 truncate text-panel-foreground">{s.fromLabel} → {s.toLabel}{s.note ? ` · ${s.note}` : ""}</span>
