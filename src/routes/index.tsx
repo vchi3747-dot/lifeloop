@@ -777,7 +777,7 @@ function Index() {
           </div>
         </nav>
 
-        <div className="flex flex-col gap-4">
+        <div className={`flex flex-col gap-4 ${activeTab === "chat" ? "flex-1 min-h-0" : ""}`}>
 
           {activeTab === "home" && (
             <HomePanel

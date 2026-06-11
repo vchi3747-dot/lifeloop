@@ -48,6 +48,7 @@ export function ChatPanel({
   const [, forceTick] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
   const [replyingTo, setReplyingTo] = useState<{ id: string; body: string; senderName: string } | null>(null);
+  const hasInitiallyLoaded = useRef(false);
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const [swipingMsgId, setSwipingMsgId] = useState<string | null>(null);
@@ -127,6 +128,10 @@ export function ChatPanel({
   }, [coupleId, myId, data?.messages?.length, qc]);
 
   useEffect(() => {
+    if (!hasInitiallyLoaded.current) {
+      hasInitiallyLoaded.current = true;
+      return;
+    }
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [data?.messages?.length]);
 
