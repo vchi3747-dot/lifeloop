@@ -727,42 +727,47 @@ function Index() {
             <ProfilePanel />
           )}
 
-          {activeTab === "money" && (<section id="money" className="scroll-mt-28 rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "200ms" }}>
-            <div className="h-full rounded-xl border border-border bg-panel p-4 sm:p-6">
-              <div className="mb-4 flex flex-col gap-1">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Money manager</h2>
-                <p className="text-xs text-muted-foreground">
-                  Monthly outflow <span className="text-ambient tabular-nums">{cur}{monthlyTotal}</span>
-                </p>
-              </div>
+          {activeTab === "money" && (
+            <div id="money" className="scroll-mt-28 rise-in flex flex-col gap-4" style={{ animationDelay: "200ms" }}>
+              {/* Floating nav like LifePanel */}
+              <nav className="shrink-0 sticky top-0 z-10 rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur">
+                <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {([
+                    { id: "overview", label: "Overview" },
+                    { id: "expenses", label: "Expenses" },
+                    { id: "bills", label: "Split" },
+                    { id: "budget", label: "Budget" },
 
-              {/* Section pills */}
-              <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {([
-                  { id: "overview", label: "Overview" },
-                  { id: "expenses", label: "Expenses" },
-                  { id: "bills", label: "Split" },
-                  { id: "budget", label: "Budget" },
+                    { id: "emi", label: "EMIs" },
+                  ] as { id: MoneySection; label: string }[]).map((s) => {
+                    const active = moneySection === s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setMoneySection(s.id)}
+                        className={`relative shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
+                          active
+                            ? "border-ambient/50 bg-ambient-dim text-ambient shadow-glow"
+                            : "border-transparent text-muted-foreground hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient"
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </nav>
 
-                  { id: "emi", label: "EMIs" },
-                ] as { id: MoneySection; label: string }[]).map((s) => {
-                  const active = moneySection === s.id;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setMoneySection(s.id)}
-                      className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring ${
-                        active
-                          ? "border-ambient/45 bg-ambient-dim text-ambient"
-                          : "border-border bg-background/30 text-muted-foreground hover:text-ambient"
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  );
-                })}
-              </div>
+              {/* Content card */}
+              <div className="rounded-2xl bg-console p-1 shadow-console">
+                <div className="h-full rounded-xl border border-border bg-panel p-4 sm:p-6">
+                  <div className="mb-4 flex flex-col gap-1">
+                    <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Money manager</h2>
+                    <p className="text-xs text-muted-foreground">
+                      Monthly outflow <span className="text-ambient tabular-nums">{cur}{monthlyTotal}</span>
+                    </p>
+                  </div>
 
               {moneySection === "overview" && (
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -1182,7 +1187,9 @@ function Index() {
                 );
               })()}
             </div>
-          </section>)}
+                </div>
+              </div>
+            )}
 
 
 
