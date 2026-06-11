@@ -1511,17 +1511,21 @@ function ExpensesView({
         ) : (
           <div className="space-y-2">
             {visible.map((e) => (
-              <div key={e.id} className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-lg border border-border bg-background/35 p-2.5">
-                <div className="text-[0.65rem] uppercase tracking-widest text-muted-foreground tabular-nums">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full border border-border bg-background/60 px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{e.category}</span>
-                    <span className="text-xs text-muted-foreground truncate">{e.paidBy}</span>
+              <div key={e.id} className="flex flex-col gap-1 rounded-lg border border-border bg-background/35 p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="text-[0.65rem] uppercase tracking-widest text-muted-foreground tabular-nums shrink-0">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</div>
+                    {e.note && <span className="truncate text-xs text-muted-foreground">{e.note}</span>}
                   </div>
-                  {e.note && <p className="mt-0.5 truncate text-xs text-muted-foreground">{e.note}</p>}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
+                    <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
+                  </div>
                 </div>
-                <div className="text-sm font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</div>
-                <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full border border-border bg-background/60 px-2 py-0.5 text-[0.65rem] uppercase tracking-widest text-muted-foreground">{e.category}</span>
+                  <span className="text-xs text-muted-foreground">{e.paidBy}</span>
+                </div>
               </div>
             ))}
             {currentExpenses.length > 8 && (
@@ -1569,11 +1573,22 @@ function ArchiveMonthList({ rows, cur, onDelete }: { rows: ExpenseRow[]; cur: st
   return (
     <div className="space-y-1.5 pb-2">
       {visible.map((e) => (
-        <div key={e.id} className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-3 rounded-md border border-border bg-background/40 p-2 text-xs">
-          <span className="text-muted-foreground tabular-nums">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
-          <span className="truncate"><span className="text-muted-foreground">{e.category}</span> · {e.paidBy}{e.note ? ` · ${e.note}` : ""}</span>
-          <span className="font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
-          <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
+        <div key={e.id} className="flex flex-col gap-0.5 rounded-md border border-border bg-background/40 p-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-muted-foreground tabular-nums shrink-0">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
+              {e.note && <span className="truncate text-muted-foreground">{e.note}</span>}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="font-semibold tabular-nums text-ambient">{cur}{e.amount.toFixed(2)}</span>
+              <DeleteButton onConfirm={() => onDelete(e.id)} label="Delete expense" />
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <span>{e.category}</span>
+            <span className="text-muted-foreground/50">·</span>
+            <span>{e.paidBy}</span>
+          </div>
         </div>
       ))}
       {rows.length > 8 && (
