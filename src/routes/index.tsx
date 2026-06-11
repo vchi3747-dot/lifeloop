@@ -904,9 +904,9 @@ function Index() {
                                 const myShare = (item.amount * item.sarahShare) / 100;
                                 const partnerShare = (item.amount * item.adamShare) / 100;
                                 if (item.paidBy === myName) {
-                                  return <span className="text-sm font-semibold tabular-nums text-emerald-500 shrink-0">+{cur}{partnerShare.toFixed(2)}</span>;
+                                  return <div className="flex flex-col items-end shrink-0"><span className="text-sm font-semibold tabular-nums text-emerald-500">+{cur}{partnerShare.toFixed(2)}</span><span className="text-[0.6rem] uppercase tracking-widest text-emerald-500/70">You lent</span></div>;
                                 } else if (item.paidBy === partnerName) {
-                                  return <span className="text-sm font-semibold tabular-nums text-destructive shrink-0">-{cur}{myShare.toFixed(2)}</span>;
+                                  return <div className="flex flex-col items-end shrink-0"><span className="text-sm font-semibold tabular-nums text-destructive">-{cur}{myShare.toFixed(2)}</span><span className="text-[0.6rem] uppercase tracking-widest text-destructive/70">You borrowed</span></div>;
                                 }
                                 return <span className="text-sm tabular-nums text-muted-foreground shrink-0">{cur}{item.amount.toFixed(2)}</span>;
                               })()}
