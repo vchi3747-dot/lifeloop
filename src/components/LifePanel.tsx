@@ -130,32 +130,34 @@ export function LifePanel(props: LifePanelProps) {
 
   return (
     <div className="flex h-full flex-col">
-      {/* Sub-tab navigation */}
-      <nav className="shrink-0 sticky top-0 z-10 rise-in rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur" style={{ animationDelay: "40ms" }}>
-        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {SUB_TABS.map((item) => {
-            const active = activeSubTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveSubTab(item.id)}
-                aria-pressed={active}
-                className={`relative shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
-                  active
-                    ? "border-ambient/50 bg-ambient-dim text-ambient shadow-glow"
-                    : "border-transparent text-muted-foreground hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Scrollable area with sticky nav */}
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {/* Sub-tab navigation */}
+        <nav className="shrink-0 sticky top-0 z-10 rise-in rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur" style={{ animationDelay: "40ms" }}>
+          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {SUB_TABS.map((item) => {
+              const active = activeSubTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveSubTab(item.id)}
+                  aria-pressed={active}
+                  className={`relative shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
+                    active
+                      ? "border-ambient/50 bg-ambient-dim text-ambient shadow-glow"
+                      : "border-transparent text-muted-foreground hover:border-ambient/35 hover:bg-ambient-dim hover:text-ambient"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
 
-      {/* Sub-tab content (scrollable) */}
-      <div className="mt-4 flex-1 min-h-0 overflow-y-auto">
+        {/* Sub-tab content */}
+        <div className="mt-4">
         {activeSubTab === "timeline" && (
           <TimelinePanel coupleId={coupleId} myId={myId} myName={myName} partnerName={partnerName} />
         )}
@@ -257,6 +259,7 @@ export function LifePanel(props: LifePanelProps) {
             onOpenAddReminder={onOpenAddReminderWithDate}
           />
         )}
+      </div>
       </div>
 
       {/* Edit dialogs */}

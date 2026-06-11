@@ -726,7 +726,7 @@ function Index() {
           </div>
         </nav>
 
-        <div className={`flex flex-col gap-4 ${activeTab === "chat" ? "flex-1 min-h-0" : ""}`}>
+        <div className={`flex flex-col gap-4 ${activeTab === "chat" || activeTab === "money" || activeTab === "life" ? "flex-1 min-h-0" : ""}`}>
 
           {activeTab === "home" && (
             <HomePanel
@@ -795,7 +795,7 @@ function Index() {
           )}
 
           {activeTab === "money" && (
-            <div id="money" className="scroll-mt-28 rise-in flex flex-col gap-4" style={{ animationDelay: "200ms" }}>
+            <div id="money" className="rise-in flex flex-col min-h-0 overflow-y-auto gap-4" style={{ animationDelay: "200ms" }}>
               {/* Floating nav like LifePanel */}
               <nav className="shrink-0 sticky top-0 z-10 rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur">
                 <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
