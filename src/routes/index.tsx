@@ -460,6 +460,7 @@ function Index() {
   const emis = useMemo(() => (emisData?.emis ?? []).map((r: any) => ({
     id: r.id, title: r.title ?? "", monthly: Number(r.monthly) || 0,
     remaining: Number(r.remaining_months) || 0,
+    totalMonths: Number(r.total_months) || 0,
     nextDue: r.next_due ?? "",
     owner: r.owner_label ?? "Both",
   })), [emisData]);
@@ -816,9 +817,13 @@ function Index() {
                     onClick={() => setMoneySection("emergency")}
                   />
                   <MoneyStat
-                    label="EMI / month"
-                    value={`${cur}${emis.reduce((s, e) => s + e.monthly, 0)}`}
-                    hint={`${emis.length} loans`}
+                    label="EMI tracker"
+                    value={emis.length > 0
+                      ? `${emis.filter(e => e.remaining <= 0).length}/${emis.length} done`
+                      : "0/0"}
+                    hint={emis.length > 0
+                      ? emis.map(e => `${e.totalMonths - e.remaining}/${e.totalMonths}`).join(" · ")
+                      : "No loans"}
                     onClick={() => setMoneySection("emi")}
                   />
                   {(() => {
