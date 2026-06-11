@@ -522,10 +522,10 @@ function Index() {
   const addBill = async (b: NewBill & { id?: string }) => {
     try {
       if (b.id) {
-        await updateBillSrv({ id: b.id, title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy });
+        await updateBillSrv({ id: b.id, title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy, notes: b.notes || undefined });
         toast.success("Bill updated");
       } else {
-        await createBillFn({ title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy });
+        await createBillFn({ title: b.title, amount: b.amount, shareA: b.shareA, shareB: b.shareB, paidByLabel: b.paidBy, notes: b.notes || undefined });
         toast.success("Bill added");
       }
       qc.invalidateQueries({ queryKey: ["bills", coupleId] });
