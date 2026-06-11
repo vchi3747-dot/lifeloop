@@ -924,7 +924,7 @@ function Index() {
                             className="w-full text-left flex items-center justify-between gap-2 rounded-md border border-dashed border-border/50 bg-background/20 px-2.5 py-1.5 text-xs cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
                           >
                             <span className="text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
-                            <span className="flex-1 truncate text-panel-foreground">{item.fromLabel} → {item.toLabel}{item.note ? ` · ${item.note}` : ""}</span>
+                            <span className="flex-1 truncate text-panel-foreground">{item.fromLabel} → {item.toLabel}</span>
                             <span className="font-semibold tabular-nums text-ambient">{cur}{item.amount.toFixed(2)}</span>
                           </button>
                         )
