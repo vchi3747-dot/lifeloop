@@ -924,10 +924,9 @@ function Index() {
                             className="w-full text-left flex items-center gap-3 rounded-lg border border-border/60 bg-background/35 py-1.5 cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors overflow-hidden"
                           >
                             <div className={`w-1 self-stretch shrink-0 ${item.fromLabel === myName ? 'bg-emerald-500/60' : 'bg-destructive/60'}`} />
-                            <div className="flex items-center gap-2 min-w-0 flex-1 py-0.5">
-                              <span className="rounded-sm bg-ambient-dim/40 px-1.5 py-0.5 text-[0.5rem] font-semibold uppercase tracking-widest text-muted-foreground">Settlement</span>
-                              <span className="text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
-                              <span className="flex-1 truncate text-panel-foreground">{item.fromLabel} → {item.toLabel}</span>
+                            <div className="flex items-center gap-1.5 min-w-0 flex-1 py-0.5">
+                              <span className="text-[0.6rem] text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
+                              <span className="flex-1 truncate text-panel-foreground text-xs">{item.fromLabel} → {item.toLabel}</span>
                             </div>
                             {(() => {
                                 if (item.fromLabel === myName) {
