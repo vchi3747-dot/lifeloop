@@ -557,7 +557,7 @@ export function ChatPanel({
             </div>
           )}
           {/* Typing bar - flush to bottom */}
-          <div className="flex items-end gap-2 border-t border-border pt-2 shrink-0 px-3">
+          <div className="flex items-end gap-2 border-t border-border pt-2 shrink-0 px-3 pb-3 md:pb-1">
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
