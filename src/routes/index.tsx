@@ -1186,8 +1186,8 @@ function Index() {
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
       <AddReminderDialog open={reminderDialogOpen} onOpenChange={(v) => { setReminderDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addReminder} initialDate={prefillDate} />
       <AddExpenseDialog open={expenseDialogOpen} onOpenChange={setExpenseDialogOpen} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} subcategories={[]} />
-      <AddBillDialog open={billDialogOpen} onOpenChange={(v) => { setBillDialogOpen(v); if (!v) setBillEditData(null); }} onAdd={addBill} myName={myName} partnerName={partnerName} editData={billEditData} onDelete={deleteBill} />
-      <SettleBillDialog open={settleDialogOpen} onOpenChange={(v) => { setSettleDialogOpen(v); if (!v) setSettlementEditData(null); }} onAdd={addSettlement} myName={myName} partnerName={partnerName} editData={settlementEditData} onDelete={deleteSettlement} />
+      <AddBillDialog open={billDialogOpen} onOpenChange={(v) => { setBillDialogOpen(v); if (!v) setBillEditData(null); }} onAdd={addBill} myName={myName} partnerName={partnerName} editData={billEditData} onDelete={deleteBill} cur={cur} />
+      <SettleBillDialog open={settleDialogOpen} onOpenChange={(v) => { setSettleDialogOpen(v); if (!v) setSettlementEditData(null); }} onAdd={addSettlement} myName={myName} partnerName={partnerName} editData={settlementEditData} onDelete={deleteSettlement} cur={cur} />
       <AddSavingsDialog open={savingsDialogOpen} onOpenChange={setSavingsDialogOpen} onAdd={addEmergency} myName={myName} partnerName={partnerName} />
       <AddEmiDialog open={emiDialogOpen} onOpenChange={setEmiDialogOpen} onAdd={addEmi} myName={myName} partnerName={partnerName} />
           

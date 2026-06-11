@@ -23,7 +23,7 @@ export type NewSettlement = {
 export type SettlementEditData = NewSettlement & { id: string };
 
 export function SettleBillDialog({
-  open, onOpenChange, onAdd, myName, partnerName, suggestedFrom, suggestedTo, suggestedAmount, editData, onDelete,
+  open, onOpenChange, onAdd, myName, partnerName, suggestedFrom, suggestedTo, suggestedAmount, editData, onDelete, cur = "$",
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -35,6 +35,7 @@ export function SettleBillDialog({
   suggestedAmount?: number;
   editData?: SettlementEditData | null;
   onDelete?: (id: string) => void;
+  cur?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [fromLabel, setFromLabel] = useState(myName);
@@ -75,8 +76,6 @@ export function SettleBillDialog({
   };
 
   const people = [myName, partnerName];
-  const cur = "$";
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>

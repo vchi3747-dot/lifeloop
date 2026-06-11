@@ -34,6 +34,7 @@ export function AddBillDialog({
   partnerName,
   editData,
   onDelete,
+  cur = "$",
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -42,6 +43,7 @@ export function AddBillDialog({
   partnerName: string;
   editData?: BillEditData | null;
   onDelete?: (id: string) => void;
+  cur?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
@@ -142,8 +144,6 @@ export function AddBillDialog({
   const paidOptions = [myName, partnerName];
   const shares = computedShares();
   const valid = !!title.trim() && total > 0 && !!shares;
-  const cur = "$";
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
