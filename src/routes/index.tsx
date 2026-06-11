@@ -900,7 +900,16 @@ function Index() {
                                 <p className="text-sm text-panel-foreground truncate">{item.title}</p>
                                 <p className="text-[0.7rem] text-muted-foreground">Paid by {item.paidBy}</p>
                               </div>
-                              <span className="text-sm font-semibold tabular-nums text-ambient shrink-0">{cur}{item.amount.toFixed(2)}</span>
+                              {(() => {
+                                const myShare = (item.amount * item.sarahShare) / 100;
+                                const partnerShare = (item.amount * item.adamShare) / 100;
+                                if (item.paidBy === myName) {
+                                  return <span className="text-sm font-semibold tabular-nums text-emerald-500 shrink-0">+{cur}{partnerShare.toFixed(2)}</span>;
+                                } else if (item.paidBy === partnerName) {
+                                  return <span className="text-sm font-semibold tabular-nums text-destructive shrink-0">-{cur}{myShare.toFixed(2)}</span>;
+                                }
+                                return <span className="text-sm tabular-nums text-muted-foreground shrink-0">{cur}{item.amount.toFixed(2)}</span>;
+                              })()}
                             </div>
                             <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((item.amount * item.sarahShare) / 100).toFixed(2)} ({item.sarahShare}%) · {partnerName} {cur}{((item.amount * item.adamShare) / 100).toFixed(2)} ({item.adamShare}%)</p>
                           </button>
