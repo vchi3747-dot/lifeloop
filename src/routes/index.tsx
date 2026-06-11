@@ -899,6 +899,7 @@ function Index() {
                               <div className="min-w-0">
                                 <p className="text-sm text-panel-foreground truncate">{item.title}</p>
                                 <p className="text-[0.7rem] text-muted-foreground">Paid by {item.paidBy}</p>
+                                <p className="text-[0.6rem] text-muted-foreground tabular-nums mt-0.5">{new Date(item.createdAt).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</p>
                               </div>
                               {(() => {
                                 const myShare = (item.amount * item.sarahShare) / 100;
@@ -911,7 +912,6 @@ function Index() {
                                 return <span className="text-sm tabular-nums text-muted-foreground shrink-0">{cur}{item.amount.toFixed(2)}</span>;
                               })()}
                             </div>
-                            <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">Paid {cur}{item.amount.toFixed(2)}</p>
                           </button>
                         ) : (
                           <button
