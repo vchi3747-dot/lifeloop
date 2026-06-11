@@ -15,6 +15,7 @@ import { AddReminderDialog, type NewReminder } from "@/components/AddReminderDia
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { listTasks, createTask, toggleTask, deleteTask as deleteTaskFn } from "@/lib/tasks.functions";
 import { listReminders, createReminder, toggleReminder, deleteReminder as deleteReminderFn } from "@/lib/reminders.functions";
@@ -550,8 +551,9 @@ function Index() {
     catch (e) { onErr(e, "Failed to delete bill"); }
   };
 
-  const addBudget = async () => {
-    try { await createBudgetFn({}); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
+  const [newBudgetCategory, setNewBudgetCategory] = useState("");
+  const addBudget = async (category?: string) => {
+    try { await createBudgetFn({ category: category || undefined }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
     catch (e) { onErr(e, "Failed to add budget"); }
   };
   const deleteBudget = async (id: string) => {
@@ -1045,7 +1047,28 @@ function Index() {
                 <div className="rounded-xl border border-border bg-background/30 px-3 py-2">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Budget planner</h3>
-                    <button type="button" onClick={addBudget} className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1 text-xs font-semibold text-ambient hover:bg-ambient/15">Add category</button>
+                    <div className="flex items-center gap-2">
+                      <Select value={newBudgetCategory} onValueChange={setNewBudgetCategory}>
+                        <SelectTrigger className="h-8 w-36 text-xs border-border">
+                          <SelectValue placeholder="Pick category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categoryNames.length > 0 ? categoryNames.map((c) => (
+                            <SelectItem key={c} value={c}>{c}</SelectItem>
+                          )) : (
+                            <SelectItem value="" disabled>No categories</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <button
+                        type="button"
+                        onClick={() => { if (newBudgetCategory) { addBudget(newBudgetCategory); setNewBudgetCategory(""); } }}
+                        disabled={!newBudgetCategory}
+                        className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1.5 text-xs font-semibold text-ambient hover:bg-ambient/15 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        Add
+                      </button>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     {(() => {
@@ -1306,6 +1329,7 @@ function Index() {
         editData={budgetEditItem}
         onSave={saveBudgetItem}
         onDelete={deleteBudget}
+        categories={categoryNames}
       />
     </main>
   );

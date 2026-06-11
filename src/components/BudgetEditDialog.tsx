@@ -33,12 +33,14 @@ export function BudgetEditDialog({
   editData,
   onSave,
   onDelete,
+  categories = [],
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   editData: BudgetEditData | null;
   onSave: (data: { id: string; category?: string; subcategory?: string; planned?: number; spent?: number }) => void;
   onDelete?: (id: string) => void;
+  categories?: string[];
 }) {
   const [category, setCategory] = useState("");
   const [subcategory, setSubcategory] = useState("");
@@ -103,13 +105,26 @@ export function BudgetEditDialog({
           ) : (
             <div className="space-y-1.5">
               <Label>Category</Label>
-              <Input
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="Category name"
-                maxLength={120}
-                autoFocus
-              />
+              {categories.length > 0 ? (
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((c) => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="Category name"
+                  maxLength={120}
+                  autoFocus
+                />
+              )}
             </div>
           )}
 
