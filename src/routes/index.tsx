@@ -432,6 +432,7 @@ function Index() {
     adamShare: Math.round((Number(r.share_b) || 0) * 100),
     dueDay: r.due_day != null ? String(r.due_day) : "1",
     paidBy: r.paid_by_label ?? "Both",
+    createdAt: r.created_at as string,
   })), [billsData]);
   const budgets = useMemo(() => (budgetsData?.budgets ?? []).map((r: any) => ({
     id: r.id, category: r.category ?? "", planned: Number(r.planned) || 0, spent: Number(r.spent) || 0, period: r.period ?? "monthly", subcategory: r.subcategory ?? null,
@@ -841,6 +842,10 @@ function Index() {
                 }
                 const abs = Math.abs(balance);
                 const settled = abs < 0.01;
+                const combinedActivity = [
+                  ...bills.map(b => ({ kind: "bill" as const, ...b, sortDate: b.createdAt ? new Date(b.createdAt).getTime() : 0 })),
+                  ...settlements.map(s => ({ kind: "settlement" as const, ...s, sortDate: s.settledOn ? new Date(s.settledOn).getTime() : 0 })),
+                ].sort((a, b) => b.sortDate - a.sortDate);
                 return (
                   <div className="rounded-xl border border-border bg-background/30 p-4">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -859,45 +864,35 @@ function Index() {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      {bills.length === 0 && settled && (
+                      {combinedActivity.length === 0 ? (
                         <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                          All square. No bills pending — go grab a coffee together ☕
+                          {settled ? "All square. No bills pending — go grab a coffee together ☕" : "No bills yet."}
                         </p>
-                      )}
-                      {bills.length === 0 && !settled && (
-                        <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">No bills yet.</p>
-                      )}
-                      {bills.map((b) => (
-                        <div key={b.id} className="rounded-lg border border-border bg-background/35 p-2.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-sm text-panel-foreground truncate">{b.title}</p>
-                              <p className="text-[0.7rem] text-muted-foreground">Paid by {b.paidBy}</p>
+                      ) : combinedActivity.map((item) =>
+                        item.kind === "bill" ? (
+                          <div key={item.id} className="rounded-lg border border-border bg-background/35 p-2.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-sm text-panel-foreground truncate">{item.title}</p>
+                                <p className="text-[0.7rem] text-muted-foreground">Paid by {item.paidBy} · Due {item.dueDay}</p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{item.amount.toFixed(2)}</span>
+                                <DeleteButton onConfirm={() => deleteBill(item.id)} label="Delete bill" />
+                              </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-semibold tabular-nums text-ambient">{cur}{b.amount.toFixed(2)}</span>
-                              <DeleteButton onConfirm={() => deleteBill(b.id)} label="Delete bill" />
-                            </div>
+                            <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((item.amount * item.sarahShare) / 100).toFixed(2)} ({item.sarahShare}%) · {partnerName} {cur}{((item.amount * item.adamShare) / 100).toFixed(2)} ({item.adamShare}%)</p>
                           </div>
-                          <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">{myName} {cur}{((b.amount * b.sarahShare) / 100).toFixed(2)} ({b.sarahShare}%) · {partnerName} {cur}{((b.amount * b.adamShare) / 100).toFixed(2)} ({b.adamShare}%)</p>
-                        </div>
-                      ))}
+                        ) : (
+                          <div key={item.id} className="flex items-center justify-between gap-2 rounded-md border border-dashed border-border/50 bg-background/20 px-2.5 py-1.5 text-xs">
+                            <span className="text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
+                            <span className="flex-1 truncate text-panel-foreground">{item.fromLabel} → {item.toLabel}{item.note ? ` · ${item.note}` : ""}</span>
+                            <span className="font-semibold tabular-nums text-ambient">{cur}{item.amount.toFixed(2)}</span>
+                            <DeleteButton onConfirm={() => deleteSettlement(item.id)} label="Delete settlement" />
+                          </div>
+                        )
+                      )}
                     </div>
-                    {settlements.length > 0 && (
-                      <div className="mt-4">
-                        <h4 className="mb-2 text-[0.7rem] font-semibold uppercase tracking-widest text-muted-foreground">Settlements <span className="text-muted-foreground/60">({settlements.length})</span></h4>
-                        <div className="space-y-1">
-                          {[...settlements].sort((a, b) => new Date(b.settledOn).getTime() - new Date(a.settledOn).getTime()).map((s) => (
-                            <div key={s.id} className="flex items-center justify-between gap-2 rounded-md border border-border bg-background/35 px-2.5 py-1.5 text-xs">
-                              <span className="text-muted-foreground tabular-nums">{new Date(s.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
-                              <span className="flex-1 truncate text-panel-foreground">{s.fromLabel} → {s.toLabel}{s.note ? ` · ${s.note}` : ""}</span>
-                              <span className="font-semibold tabular-nums text-ambient">{cur}{s.amount.toFixed(2)}</span>
-                              <DeleteButton onConfirm={() => deleteSettlement(s.id)} label="Delete settlement" />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 );
               })()}
