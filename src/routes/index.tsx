@@ -646,7 +646,7 @@ function Index() {
             <div className="flex items-center gap-3">
               <h1 className="text-4xl font-light tracking-normal text-foreground sm:text-5xl lg:text-6xl font-['Dancing_Script']">
                 {hasPartnerName ? (
-                  <>{myName} & {partnerName}</>
+                  <>{myName} <img src="/logo.png" alt="" className="inline-block h-8 w-8 object-contain -translate-y-1 sm:h-10 sm:w-10 lg:h-12 lg:w-12" /> {partnerName}</>
                 ) : (
                   <>
                     {myName}{" "}
