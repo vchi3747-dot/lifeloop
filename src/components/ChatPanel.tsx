@@ -49,6 +49,7 @@ export function ChatPanel({
   const endRef = useRef<HTMLDivElement>(null);
   const [replyingTo, setReplyingTo] = useState<{ id: string; body: string; senderName: string } | null>(null);
   const hasInitiallyLoaded = useRef(false);
+  const hasScrolledInitial = useRef(false);
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const [swipingMsgId, setSwipingMsgId] = useState<string | null>(null);
@@ -132,7 +133,14 @@ export function ChatPanel({
       hasInitiallyLoaded.current = true;
       return;
     }
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    // First data load: scroll instantly to avoid the jarring jump when switching tabs
+    if (!hasScrolledInitial.current) {
+      hasScrolledInitial.current = true;
+      endRef.current?.scrollIntoView({ behavior: "auto" });
+    } else {
+      // Subsequent new messages: smooth scroll
+      endRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [data?.messages?.length]);
 
   const handleCreateCouple = async () => {
