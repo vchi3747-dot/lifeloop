@@ -921,7 +921,7 @@ function Index() {
                               setSettlementEditData({ id: item.id, fromLabel: item.fromLabel, toLabel: item.toLabel, amount: item.amount, settledOn: item.settledOn, note: item.note });
                               setSettleDialogOpen(true);
                             }}
-                            className="w-full text-left flex items-center justify-between gap-2 rounded-md border border-dashed border-border/50 bg-background/20 px-2.5 py-1.5 text-xs cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
+                            className="w-full text-left flex items-center justify-between gap-2 rounded-md border-l-4 border border-border/30 border-l-ambient/40 bg-ambient-dim/[0.04] px-2.5 py-1.5 text-xs cursor-pointer hover:border-ambient/45 hover:bg-ambient-dim/10 transition-colors"
                           >
                             <span className="text-muted-foreground tabular-nums">{new Date(item.settledOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
                             <span className="flex-1 truncate text-panel-foreground">{item.fromLabel} → {item.toLabel}</span>
