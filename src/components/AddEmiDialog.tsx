@@ -134,7 +134,11 @@ export function AddEmiDialog({
                 </div>
                 <span className="text-lg font-semibold tabular-nums text-ambient">{cur}{editData.monthly.toFixed(2)}</span>
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                <div className="rounded-md bg-background/40 p-2">
+                  <span className="text-muted-foreground">Frequency</span>
+                  <p className="font-semibold tabular-nums text-panel-foreground">{FREQUENCY_LABELS[editData.frequency] ?? editData.frequency}</p>
+                </div>
                 <div className="rounded-md bg-background/40 p-2">
                   <span className="text-muted-foreground">Months left</span>
                   <p className="font-semibold tabular-nums text-panel-foreground">{editData.remainingMonths}</p>
