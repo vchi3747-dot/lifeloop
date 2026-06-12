@@ -395,13 +395,17 @@ function TasksSection({
             {completedTasks.map((task) => (
               <div key={task.id} className="flex items-start gap-3 rounded-lg border border-border/60 bg-background/20 p-3">
                 <Checkbox checked onCheckedChange={() => { onToggle(task.id); }} className="mt-1" aria-label="Reopen task" />
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => onEdit(task)}
+                  className="min-w-0 flex-1 text-left cursor-pointer focus:outline-none"
+                >
                   <p className="text-sm text-muted-foreground line-through">{task.title}</p>
                   {task.details && <p className="mt-1 text-xs text-muted-foreground">{task.details}</p>}
                   <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner} · Priority: {task.priority}</p>
                   {task.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(task.dueDate), "PPP")}</p>}
                   <p className="mt-1 text-right text-[0.6rem] text-muted-foreground">Added by {task.addedBy}</p>
-                </div>
+                </button>
                 <DeleteButton onConfirm={() => onDelete(task.id)} label="Delete task" itemName={task.title} />
               </div>
             ))}
@@ -474,11 +478,15 @@ function RemindersSection({
             {completedReminders.map((r) => (
               <div key={r.id} className="flex items-start gap-3 rounded-lg border border-border/60 bg-background/20 p-3">
                 <Checkbox checked onCheckedChange={() => { onToggle(r.id); }} className="mt-1" aria-label="Reopen reminder" />
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => onEdit(r)}
+                  className="min-w-0 flex-1 text-left cursor-pointer focus:outline-none"
+                >
                   <p className="text-sm text-muted-foreground line-through">{r.title}</p>
                   <p className="mt-1 text-xs text-muted-foreground">Was due {format(new Date(r.dueDate), "PPP")} · alert {r.leadDays}d before</p>
                   <p className="mt-1 text-right text-[0.6rem] text-muted-foreground">Added by {r.addedBy}</p>
-                </div>
+                </button>
                 <DeleteButton onConfirm={() => onDelete(r.id)} label="Delete reminder" itemName={r.title} />
               </div>
             ))}
@@ -585,13 +593,17 @@ function WishlistSection({
             {completedWishes.map((w) => (
               <div key={w.id} className="flex items-start gap-3 rounded-lg border border-border/60 bg-background/20 p-3">
                 <Checkbox checked onCheckedChange={() => { onToggle(w.id); }} className="mt-1" aria-label="Reopen wish" />
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => onEdit(w)}
+                  className="min-w-0 flex-1 text-left cursor-pointer focus:outline-none space-y-1"
+                >
                   <p className="text-sm text-muted-foreground line-through">{w.title}</p>
                   {w.details && <p className="mt-1 text-xs text-muted-foreground">{w.details}</p>}
                   <p className="mt-1 text-xs text-muted-foreground">Priority: {w.priority}{w.isProduct ? ` · ${cur}${w.price}` : ""}</p>
                   {w.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(w.dueDate), "PPP")}</p>}
                   <p className="mt-1 text-right text-[0.6rem] text-muted-foreground">Added by {w.addedBy}</p>
-                </div>
+                </button>
                 <DeleteButton onConfirm={() => onDelete(w.id)} label="Delete wish" itemName={w.title} />
               </div>
             ))}
