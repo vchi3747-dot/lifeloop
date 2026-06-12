@@ -1260,9 +1260,27 @@ function Index() {
                             const catSpent = getExpenseSpent(cat);
                             const catPct = catPlanned > 0 ? Math.min(100, Math.round((catSpent / catPlanned) * 100)) : catSpent > 0 ? 100 : 0;
                             const catOver = catSpent > catPlanned;
-                            const hasMonthly = rows.some((r: any) => !r.subcategory && r.period === "monthly");
-                            const hasYearly = rows.some((r: any) => !r.subcategory && r.period === "yearly");
                             const hasBudgetRows = rows.length > 0;
+                            // Effective planned: explicit or auto-calculated from the other period
+                            const explicitMonthlyRaw = nonSubRows
+                              .filter((r: any) => r.period === "monthly")
+                              .reduce((s: number, r: any) => s + r.planned, 0);
+                            const explicitYearlyRaw = nonSubRows
+                              .filter((r: any) => r.period === "yearly")
+                              .reduce((s: number, r: any) => s + r.planned, 0);
+                            const effectiveMonthlyPlanned = explicitMonthlyRaw || (explicitYearlyRaw / 12);
+                            const effectiveYearlyPlanned = explicitYearlyRaw || (explicitMonthlyRaw * 12);
+                            const hasMonthly = !!explicitMonthlyRaw;
+                            const hasYearly = !!explicitYearlyRaw;
+                            // Separate spends for each period
+                            const monthSpentForCat = expenses
+                              .filter((e: any) => e.category === cat && !e.isIncome && e.spentOn)
+                              .filter((e: any) => { const d = new Date(e.spentOn); return d.getFullYear() === curYear && d.getMonth() === curMonth; })
+                              .reduce((s: number, e: any) => s + e.amount, 0);
+                            const yearSpentForCat = expenses
+                              .filter((e: any) => e.category === cat && !e.isIncome && e.spentOn)
+                              .filter((e: any) => { const d = new Date(e.spentOn); return d.getFullYear() === curYear; })
+                              .reduce((s: number, e: any) => s + e.amount, 0);
                             return (
                               <Collapsible key={cat} open={openBudgetCat === cat} onOpenChange={(v) => setOpenBudgetCat(v ? cat : null)} className="rounded-lg border border-border bg-background/35">
                                 <CollapsibleTrigger
@@ -1348,62 +1366,72 @@ function Index() {
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
                                   <div className="space-y-1 border-t border-border/50 px-2 pb-2 pt-1.5">
-                                    {/* Period budget rows */}
-                                    {nonSubRows.length > 0 && (
-                                      <div className="space-y-1">
-                                        <p className="px-1 text-[0.55rem] font-semibold uppercase tracking-widest text-muted-foreground">Budget periods</p>
-                                        {nonSubRows.map((b: any) => {
-                                          const pct = b.plannedAdj > 0 ? Math.min(100, Math.round((catSpent / b.plannedAdj) * 100)) : catSpent > 0 ? 100 : 0;
-                                          const over = catSpent > b.plannedAdj;
-                                          return (
-                                            <div key={b.id} className="flex items-start gap-1 rounded-md border border-border/50 bg-background/20 p-1.5">
-                                              <button
-                                                type="button"
-                                                onClick={() => {
-                                                  setBudgetEditItem({ id: b.id, category: b.category, subcategory: null, planned: b.planned, period: b.period, isSubcategory: false });
-                                                  setBudgetEditDialogOpen(true);
-                                                }}
-                                                className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
-                                              >
-                                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                                  <span className="text-xs font-medium text-panel-foreground truncate capitalize">{b.period}</span>
-                                                  <span className="text-[0.55rem] tabular-nums text-muted-foreground">Plan <span className="text-xs font-medium">{cur}{b.plannedAdj.toFixed(0)}</span></span>
-                                                  <span className={`text-[0.55rem] tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>Spent <span className="text-xs font-medium">{cur}{catSpent.toFixed(0)}</span></span>
-                                                </div>
-                                                {b.plannedAdj > 0 && (
-                                                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-background">
-                                                    <div className={`h-full rounded-full ${over ? "bg-destructive" : "bg-ambient"}`} style={{ width: `${pct}%` }} />
-                                                  </div>
-                                                )}
-                                              </button>
-                                              <DeleteButton onConfirm={() => deleteBudget(b.id)} label={`Delete ${b.period} budget`} />
-                                            </div>
-                                          );
-                                        })}
-                                      </div>
-                                    )}
-                                    {/* Add missing period budgets */}
-                                    {(!hasMonthly || !hasYearly) && (
-                                      <div className="flex flex-wrap gap-1.5 pt-1">
-                                        {!hasMonthly && (
-                                          <button
-                                            type="button"
-                                            onClick={(e) => { e.stopPropagation(); addBudget(cat, "monthly"); }}
-                                            className="rounded-md border border-dashed border-border px-2 py-1 text-[0.6rem] font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35"
-                                          >
-                                            + Monthly budget
-                                          </button>
-                                        )}
-                                        {!hasYearly && (
-                                          <button
-                                            type="button"
-                                            onClick={(e) => { e.stopPropagation(); addBudget(cat, "yearly"); }}
-                                            className="rounded-md border border-dashed border-border px-2 py-1 text-[0.6rem] font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35"
-                                          >
-                                            + Yearly budget
-                                          </button>
-                                        )}
-                                      </div>
+{/* Period budget rows — always show both monthly and yearly */}
+{nonSubRows.length > 0 && (function renderPeriodRows() {
+  const isYearAuto = !hasYearly && hasMonthly;
+  const isMonthAuto = !hasMonthly && hasYearly;
+  const renderRow = (label: string, plannedRaw: number, plannedEff: number, spend: number, isAuto: boolean, source: string, onEdit: () => void, onDel?: () => void) => {
+    const pct = plannedEff > 0 ? Math.min(100, Math.round((spend / plannedEff) * 100)) : spend > 0 ? 100 : 0;
+    const over = spend > plannedEff;
+    return (
+      <div className="flex items-start gap-1 rounded-md border border-border/50 bg-background/20 p-1.5">
+        {isAuto ? (
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="text-xs font-medium text-panel-foreground truncate">{label}</span>
+              <span className="rounded-sm border border-dashed border-muted-foreground/30 px-1 py-0 text-[0.5rem] uppercase tracking-wider text-muted-foreground">from {source}</span>
+              <span className="text-[0.55rem] tabular-nums text-muted-foreground">Plan <span className="text-xs font-medium">{cur}{plannedEff.toFixed(0)}</span></span>
+              <span className={`text-[0.55rem] tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>Spent <span className="text-xs font-medium">{cur}{spend.toFixed(0)}</span></span>
+            </div>
+            {plannedEff > 0 && (
+              <div className="mt-1 h-1 overflow-hidden rounded-full bg-background">
+                <div className={`h-full rounded-full ${over ? "bg-destructive" : "bg-ambient"}`} style={{ width: `${pct}%` }} />
+              </div>
+            )}
+            <button type="button" onClick={(e) => { e.stopPropagation(); onEdit(); }} className="mt-1 rounded-md border border-dashed border-border px-1.5 py-0.5 text-[0.55rem] font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35">
+              Set explicit {label.toLowerCase()} budget
+            </button>
+          </div>
+        ) : (
+          <>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onEdit(); }} className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="text-xs font-medium text-panel-foreground truncate">{label}</span>
+                <span className="text-[0.55rem] tabular-nums text-muted-foreground">Plan <span className="text-xs font-medium">{cur}{plannedEff.toFixed(0)}</span></span>
+                <span className={`text-[0.55rem] tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>Spent <span className="text-xs font-medium">{cur}{spend.toFixed(0)}</span></span>
+              </div>
+              {plannedEff > 0 && (
+                <div className="mt-1 h-1 overflow-hidden rounded-full bg-background">
+                  <div className={`h-full rounded-full ${over ? "bg-destructive" : "bg-ambient"}`} style={{ width: `${pct}%` }} />
+                </div>
+              )}
+            </button>
+            {onDel && <DeleteButton onConfirm={onDel} label={`Delete ${label.toLowerCase()} budget`} />}
+          </>
+        )}
+      </div>
+    );
+  };
+  return (
+    <div className="space-y-1">
+      <p className="px-1 text-[0.55rem] font-semibold uppercase tracking-widest text-muted-foreground">Budget periods</p>
+      {renderRow(
+        "Monthly", explicitMonthlyRaw, effectiveMonthlyPlanned, monthSpentForCat,
+        isMonthAuto, "yearly",
+        () => { if (hasMonthly) { const b = nonSubRows.find((r: any) => r.period === "monthly"); if (b) { setBudgetEditItem({ id: b.id, category: b.category, subcategory: null, planned: b.planned, period: b.period, isSubcategory: false }); setBudgetEditDialogOpen(true); } } else { addBudget(cat, "monthly"); } },
+        hasMonthly ? () => { const b = nonSubRows.find((r: any) => r.period === "monthly"); if (b) deleteBudget(b.id); } : undefined
+      )}
+      {renderRow(
+        "Yearly", explicitYearlyRaw, effectiveYearlyPlanned, yearSpentForCat,
+        isYearAuto, "monthly",
+        () => { if (hasYearly) { const b = nonSubRows.find((r: any) => r.period === "yearly"); if (b) { setBudgetEditItem({ id: b.id, category: b.category, subcategory: null, planned: b.planned, period: b.period, isSubcategory: false }); setBudgetEditDialogOpen(true); } } else { addBudget(cat, "yearly"); } },
+        hasYearly ? () => { const b = nonSubRows.find((r: any) => r.period === "yearly"); if (b) deleteBudget(b.id); } : undefined
+      )}
+    </div>
+  );
+})()}
+                                    {!hasBudgetRows && !hasMonthly && !hasYearly && (
+                                      <p className="px-1 py-2 text-[0.65rem] text-muted-foreground text-center">No budgets in this category</p>
                                     )}
                                     {/* Subcategories */}
                                     {subRows.length > 0 && (
@@ -1460,9 +1488,6 @@ function Index() {
                                           + Add subcategory
                                         </button>
                                       </div>
-                                    )}
-                                    {!hasBudgetRows && !hasMonthly && !hasYearly && (
-                                      <p className="px-1 py-2 text-[0.65rem] text-muted-foreground text-center">No budgets in this category</p>
                                     )}
                                   </div>
                             </CollapsibleContent>
