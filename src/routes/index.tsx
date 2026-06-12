@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
-import { LayoutDashboard, Heart, Wallet, MessageCircle, Trash2, ChevronDown, User } from "lucide-react";
+import { LayoutDashboard, Heart, Wallet, MessageCircle, Trash2, ChevronDown, User, Pencil, Plus } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { toTitleCase } from "@/lib/utils";
 import { getMe } from "@/lib/couple.functions";
@@ -414,7 +414,7 @@ function Index() {
   const expenses = useMemo(() => (expensesData?.expenses ?? []).map((r: any) => ({
     id: r.id, itemName: r.item_name ?? "", category: r.category ?? "", amount: Number(r.amount) || 0,
     paidBy: r.paid_by_label ?? "Both", note: r.notes ?? "", spentOn: r.spent_on as string,
-    isIncome: !!r.is_income,
+    isIncome: !!r.is_income, subcategory: r.subcategory ?? null as string | null,
   })), [expensesData]);
   const listCategoriesFn = useServerFn(listCategories);
   const { data: categoriesData } = useQuery({ queryKey: ["categories", coupleId], queryFn: () => listCategoriesFn(), enabled: !!coupleId });
@@ -489,10 +489,10 @@ function Index() {
   const addExpense = async (e: NewExpense) => {
     try {
       if (e.id) {
-        await updateExpenseSrv({ id: e.id, itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, isIncome: e.isIncome });
+        await updateExpenseSrv({ id: e.id, itemName: e.itemName, category: e.category, subcategory: e.subcategory || undefined, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, isIncome: e.isIncome });
         toast.success("Expense updated");
       } else {
-        await createExpenseFn({ itemName: e.itemName, category: e.category, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn, isIncome: e.isIncome });
+        await createExpenseFn({ itemName: e.itemName, category: e.category, subcategory: e.subcategory || undefined, amount: e.amount, paidByLabel: e.paidBy, notes: e.notes || undefined, spentOn: e.spentOn, isIncome: e.isIncome });
         toast.success("Expense added");
       }
       qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
@@ -554,8 +554,9 @@ function Index() {
 
   const [budgetView, setBudgetView] = useState<"month" | "year">("month");
   const [categoriesDialogOpen, setCategoriesDialogOpen] = useState(false);
-  const addBudget = async (category?: string) => {
-    try { await createBudgetFn({ category: category || undefined }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
+  const [openBudgetCat, setOpenBudgetCat] = useState<string | null>(null);
+  const addBudget = async (category?: string, period?: "monthly" | "yearly") => {
+    try { await createBudgetFn({ category: category || undefined, period: period ?? (budgetView === "year" ? "yearly" : "monthly") }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
     catch (e) { onErr(e, "Failed to add budget"); }
   };
   const deleteBudget = async (id: string) => {
@@ -563,8 +564,8 @@ function Index() {
     catch (e) { onErr(e, "Failed to delete budget"); }
   };
   
-  const saveBudgetItem = async (data: { id: string; category?: string; subcategory?: string; planned?: number; spent?: number }) => {
-    try { await updateBudgetSrv(data); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); toast.success("Budget updated"); }
+  const saveBudgetItem = async (data: { id: string; category?: string; subcategory?: string; planned?: number; period?: string }) => {
+    try { await updateBudgetSrv({ ...data, period: data.period as "monthly" | "yearly" | undefined }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); toast.success("Budget updated"); }
     catch (e) { onErr(e, "Failed to update budget"); }
   };
 
@@ -931,11 +932,20 @@ function Index() {
                   <MoneyStat
                     label="Budget used"
                     value={`${(() => {
-                      const planned = budgets.reduce((s, b) => s + b.planned, 0);
-                      const spent = budgets.reduce((s, b) => s + b.spent, 0);
-                      return planned ? Math.round((spent / planned) * 100) : 0;
+                      const totalPlanned = budgets.reduce((s, b) => {
+                        const multiplier = b.period === "yearly" ? 1 / 12 : 1;
+                        return s + b.planned * multiplier;
+                      }, 0);
+                      const totalSpent = expenses
+                        .filter((e: any) => !e.isIncome && e.spentOn)
+                        .reduce((s: number, e: any) => {
+                          const d = new Date(e.spentOn);
+                          const isCurrent = d.getFullYear() === new Date().getFullYear() && d.getMonth() === new Date().getMonth();
+                          return s + (isCurrent ? e.amount : 0);
+                        }, 0);
+                      return totalPlanned > 0 ? Math.round((totalSpent / totalPlanned) * 100) : 0;
                     })()}%`}
-                    hint={`${budgets.length} categories`}
+                    hint={`${budgets.length} budgets set`}
                     onClick={() => setMoneySection("budget")}
                   />
 
@@ -998,7 +1008,7 @@ function Index() {
                   setView={setExpensesView}
                   cur={cur}
                   onAdd={() => setExpenseDialogOpen(true)}
-                  onEditExpense={(e) => { setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn, isIncome: e.isIncome }); setExpenseDialogOpen(true); }}
+                  onEditExpense={(e) => { setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn, isIncome: e.isIncome, subcategory: e.subcategory ?? undefined }); setExpenseDialogOpen(true); }}
                 />
               )}
 
@@ -1167,16 +1177,48 @@ function Index() {
                         );
                       }
                       const isYear = budgetView === "year";
+                      const now = new Date();
+                      const curYear = now.getFullYear();
+                      const curMonth = now.getMonth();
+                      const getExpenseSpent = (cat: string) =>
+                        expenses
+                          .filter((e: any) => {
+                            if (e.category !== cat || e.isIncome) return false;
+                            if (!e.spentOn) return false;
+                            const d = new Date(e.spentOn);
+                            if (isYear) return d.getFullYear() === curYear;
+                            return d.getFullYear() === curYear && d.getMonth() === curMonth;
+                          })
+                          .reduce((s: number, e: any) => s + e.amount, 0);
                       const processed = budgets.map((b: any) => {
                         const multiplier = isYear && b.period !== "yearly" ? 12 : 1;
                         return {
                           ...b,
                           plannedAdj: b.planned * multiplier,
-                          spentAdj: b.spent,
                         };
                       });
-                      const totalPlanned = processed.reduce((s: number, b: any) => s + b.plannedAdj, 0);
-                      const totalSpent = processed.reduce((s: number, b: any) => s + b.spentAdj, 0);
+                      const totalPlanned = (() => {
+                        const g = new Map<string, any[]>();
+                        for (const b of processed) {
+                          if (!g.has(b.category)) g.set(b.category, []);
+                          g.get(b.category)!.push(b);
+                        }
+                        let t = 0;
+                        for (const [, rows] of g) {
+                          const cr = rows.find((r: any) => !r.subcategory);
+                          const sr = rows.filter((r: any) => r.subcategory);
+                          t += cr ? cr.plannedAdj : sr.reduce((s: number, r: any) => s + r.plannedAdj, 0);
+                        }
+                        return t;
+                      })();
+                      const totalSpent = expenses
+                        .filter((e: any) => {
+                          if (!e.spentOn || e.isIncome) return false;
+                          const d = new Date(e.spentOn);
+                          if (isYear) return d.getFullYear() === curYear;
+                          return d.getFullYear() === curYear && d.getMonth() === curMonth;
+                        })
+                        .reduce((s: number, e: any) => s + e.amount, 0);
                       const totalPct = totalPlanned > 0 ? Math.min(100, Math.round((totalSpent / totalPlanned) * 100)) : 0;
                       const totalOver = totalSpent > totalPlanned;
                       const grouped = new Map<string, any[]>();
@@ -1213,14 +1255,14 @@ function Index() {
                           </div>
                           {/* Category cards */}
                           {Array.from(grouped.entries()).map(([cat, rows]: [string, any[]]) => {
-                            const catPlanned = rows.reduce((s: number, r: any) => s + r.plannedAdj, 0);
-                            const catSpent = rows.reduce((s: number, r: any) => s + r.spentAdj, 0);
-                            const catPct = catPlanned > 0 ? Math.min(100, Math.round((catSpent / catPlanned) * 100)) : 0;
-                            const catOver = catSpent > catPlanned;
                             const subRows = rows.filter((r: any) => r.subcategory);
                             const catRow = rows.find((r: any) => !r.subcategory);
+                            const catPlanned = catRow ? catRow.plannedAdj : subRows.reduce((s: number, r: any) => s + r.plannedAdj, 0);
+                            const catSpent = getExpenseSpent(cat);
+                            const catPct = catPlanned > 0 ? Math.min(100, Math.round((catSpent / catPlanned) * 100)) : catSpent > 0 ? 100 : 0;
+                            const catOver = catSpent > catPlanned;
                             return (
-                              <Collapsible key={cat} className="rounded-lg border border-border bg-background/35">
+                              <Collapsible key={cat} open={openBudgetCat === cat} onOpenChange={(v) => setOpenBudgetCat(v ? cat : null)} className="rounded-lg border border-border bg-background/35">
                                 <CollapsibleTrigger
                                   type="button"
                                   className="flex w-full items-center gap-2 p-2 text-left transition-colors hover:bg-ambient-dim/20 focus:outline-none [&[data-state=open]>svg]:rotate-180"
@@ -1229,12 +1271,47 @@ function Index() {
                                   <div className="flex-1 min-w-0">
                                     {rows.length > 0 ? (
                                       <>
-                                        <div className="flex flex-wrap items-center justify-between gap-1">
+                                        <div className="flex items-start justify-between gap-1">
                                           <span className="text-sm font-semibold text-panel-foreground truncate">{cat}</span>
-                                          <div className="flex items-center gap-1.5 text-[0.55rem] tabular-nums text-muted-foreground shrink-0">
-                                            <span>Plan <span className="text-xs font-medium">{cur}{catPlanned.toFixed(0)}</span></span>
-                                            <span className={catOver ? "text-destructive" : "text-ambient"}>Spent <span className="text-xs font-medium">{cur}{catSpent.toFixed(0)}</span></span>
-                                          </div>
+                                          {catRow && (
+                                            <div className="flex items-center gap-0.5 shrink-0">
+                                              <button
+                                                type="button"
+                                                onClick={(e) => { e.stopPropagation(); setBudgetEditItem({ id: catRow.id, category: catRow.category, subcategory: null, planned: catRow.planned, period: catRow.period, isSubcategory: false }); setBudgetEditDialogOpen(true); }}
+                                                className="rounded p-0.5 text-muted-foreground hover:text-ambient transition-colors"
+                                                aria-label="Edit limit"
+                                              >
+                                                <Pencil className="h-3 w-3" />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={(e) => { e.stopPropagation(); (async () => { try { await createBudgetFn({ category: cat, subcategory: "New", period: budgetView === "year" ? "yearly" : "monthly" }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); } catch (e) { onErr(e, "Failed to add subcategory"); } })(); }}
+                                                className="rounded p-0.5 text-muted-foreground hover:text-ambient transition-colors"
+                                                aria-label="Add subcategory"
+                                              >
+                                                <Plus className="h-3 w-3" />
+                                              </button>
+                                              <ConfirmDelete
+                                                onConfirm={() => deleteBudget(catRow.id)}
+                                                title={`Delete budget for "${cat}"?`}
+                                                description="This will remove the budget limit and all subcategories."
+                                                trigger={
+                                                  <button
+                                                    type="button"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="rounded p-0.5 text-muted-foreground hover:text-destructive transition-colors"
+                                                    aria-label="Delete budget category"
+                                                  >
+                                                    <Trash2 className="h-3 w-3" />
+                                                  </button>
+                                                }
+                                              />
+                                            </div>
+                                          )}
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[0.55rem] tabular-nums text-muted-foreground">
+                                          <span>Plan <span className="text-xs font-medium">{cur}{catPlanned.toFixed(0)}</span></span>
+                                          <span className={catOver ? "text-destructive" : "text-ambient"}>Spent <span className="text-xs font-medium">{cur}{catSpent.toFixed(0)}</span></span>
                                         </div>
                                         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-background">
                                           <div className={`h-full rounded-full ${catOver ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${catPct}%` }} />
@@ -1242,15 +1319,27 @@ function Index() {
                                         <p className="mt-0.5 text-[0.65rem] text-muted-foreground tabular-nums">{catPct}% used · {cur}{Math.max(0, catPlanned - catSpent)} left</p>
                                       </>
                                     ) : (
-                                      <div className="flex items-center justify-between">
-                                        <span className="text-sm font-semibold text-panel-foreground">{cat}</span>
-                                        <button
-                                          type="button"
-                                          onClick={(e) => { e.stopPropagation(); addBudget(cat); }}
-                                          className="rounded-md border border-dashed border-border px-2 py-1 text-[0.65rem] font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35"
-                                        >
-                                          + Set budget
-                                        </button>
+                                      <div className="space-y-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                          <span className="text-sm font-semibold text-panel-foreground truncate">{cat}</span>
+                                          <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); addBudget(cat); }}
+                                            className="rounded-md border border-dashed border-border px-2 py-1 text-[0.65rem] font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35 shrink-0"
+                                          >
+                                            + Set budget
+                                          </button>
+                                        </div>
+                                        {catSpent > 0 && (
+                                          <>
+                                            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-background">
+                                              <div className="h-full rounded-full bg-amber-500" style={{ width: "100%" }} />
+                                            </div>
+                                            <p className="mt-0.5 text-[0.65rem] text-muted-foreground tabular-nums">
+                                              {cur}{catSpent.toFixed(0)} spent · no limit set
+                                            </p>
+                                          </>
+                                        )}
                                       </div>
                                     )}
                                   </div>
@@ -1261,14 +1350,24 @@ function Index() {
                                       <div className="space-y-1">
                                         <p className="px-1 text-[0.55rem] font-semibold uppercase tracking-widest text-muted-foreground">Subcategories</p>
                                         {subRows.map((b: any) => {
-                                          const pct = b.plannedAdj > 0 ? Math.min(100, Math.round((b.spentAdj / b.plannedAdj) * 100)) : 0;
-                                          const over = b.spentAdj > b.plannedAdj;
+                                          const subSpent = expenses
+                                            .filter((e: any) => {
+                                              if (e.category !== cat || e.isIncome) return false;
+                                              if (b.subcategory && e.subcategory !== b.subcategory) return false;
+                                              if (!e.spentOn) return false;
+                                              const d = new Date(e.spentOn);
+                                              if (isYear) return d.getFullYear() === curYear;
+                                              return d.getFullYear() === curYear && d.getMonth() === curMonth;
+                                            })
+                                            .reduce((s: number, e: any) => s + e.amount, 0);
+                                          const pct = b.plannedAdj > 0 ? Math.min(100, Math.round((subSpent / b.plannedAdj) * 100)) : subSpent > 0 ? 100 : 0;
+                                          const over = subSpent > b.plannedAdj;
                                           return (
                                             <div key={b.id} className="flex items-start gap-1 rounded-md border border-border/50 bg-background/20 p-1.5">
                                               <button
                                                 type="button"
                                                 onClick={() => {
-                                                  setBudgetEditItem({ id: b.id, category: b.category, subcategory: b.subcategory, planned: b.planned, spent: b.spent, period: b.period, isSubcategory: true });
+                                                  setBudgetEditItem({ id: b.id, category: b.category, subcategory: b.subcategory, planned: b.planned, period: b.period, isSubcategory: true });
                                                   setBudgetEditDialogOpen(true);
                                                 }}
                                                 className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
@@ -1276,7 +1375,7 @@ function Index() {
                                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                                   <span className="text-xs font-medium text-panel-foreground truncate">{b.subcategory}</span>
                                                   <span className="text-[0.55rem] tabular-nums text-muted-foreground">Plan <span className="text-xs font-medium">{cur}{b.plannedAdj.toFixed(0)}</span></span>
-                                                  <span className={`text-[0.55rem] tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>Spent <span className="text-xs font-medium">{cur}{b.spentAdj.toFixed(0)}</span></span>
+                                                  <span className={`text-[0.55rem] tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>Spent <span className="text-xs font-medium">{cur}{subSpent.toFixed(0)}</span></span>
                                                 </div>
                                                 {b.plannedAdj > 0 && (
                                                   <div className="mt-1 h-1 overflow-hidden rounded-full bg-background">
@@ -1290,60 +1389,10 @@ function Index() {
                                         })}
                                       </div>
                                     )}
-                                    {catRow && (
-                                      <div className="flex items-start gap-1 rounded-md border border-border/40 bg-background/15 p-1.5 mt-1">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setBudgetEditItem({ id: catRow.id, category: catRow.category, subcategory: null, planned: catRow.planned, spent: catRow.spent, period: catRow.period, isSubcategory: false });
-                                            setBudgetEditDialogOpen(true);
-                                          }}
-                                          className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
-                                        >
-                                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                            <span className="text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground">Category total</span>
-                                            <span className="text-[0.55rem] tabular-nums text-muted-foreground ml-auto">Plan <span className="text-xs font-medium">{cur}{catRow.plannedAdj.toFixed(0)}</span></span>
-                                            <span className="text-[0.55rem] tabular-nums text-muted-foreground">Spent <span className="text-xs font-medium">{cur}{catRow.spentAdj.toFixed(0)}</span></span>
-                                          </div>
-                                        </button>
-                                        <DeleteButton onConfirm={() => deleteBudget(catRow.id)} label="Delete category budget" />
-                                      </div>
-                                    )}
                                     {subRows.length === 0 && !catRow && (
                                       <p className="px-1 py-2 text-[0.65rem] text-muted-foreground text-center">No budgets in this category</p>
                                     )}
                                   </div>
-                                {/* Category expenses for current period */}
-                                {(() => {
-                                  const now = new Date();
-                                  const curYear = now.getFullYear();
-                                  const curMonth = now.getMonth();
-                                  const catExpenses = expenses.filter((e: any) => {
-                                    if (e.category !== cat) return false;
-                                    if (!e.spentOn) return false;
-                                    const d = new Date(e.spentOn);
-                                    if (isYear) return d.getFullYear() === curYear;
-                                    return d.getFullYear() === curYear && d.getMonth() === curMonth;
-                                  });
-                                  if (catExpenses.length === 0) return null;
-                                  return (
-                                    <div className="mt-2 border-t border-border/30 pt-2">
-                                      <p className="mb-1.5 px-1 text-[0.55rem] font-semibold uppercase tracking-widest text-muted-foreground">{isYear ? "Yearly expenses" : "Monthly expenses"} · {catExpenses.length} item{catExpenses.length !== 1 ? "s" : ""}</p>
-                                      <div className="space-y-1">
-                                        {catExpenses.map((e: any) => (
-                                          <div key={e.id} className="flex items-center justify-between rounded-md border border-border/40 bg-background/20 px-2 py-1 text-xs">
-                                            <div className="flex items-center gap-2 min-w-0">
-                                              <span className="tabular-nums text-muted-foreground shrink-0">{new Date(e.spentOn).toLocaleDateString(undefined, { day: "2-digit", month: "short" })}</span>
-                                              <span className="truncate text-panel-foreground font-medium">{e.itemName || "Expense"}</span>
-                                              {e.subcategory && <span className="text-[0.55rem] text-muted-foreground hidden sm:inline"> · {e.subcategory}</span>}
-                                            </div>
-                                            <span className={'tabular-nums font-semibold shrink-0 ml-2 ' + (e.isIncome ? "text-emerald-500" : "text-destructive")}>{e.isIncome ? "+" : "\u2212"}{cur}{e.amount.toFixed(2)}</span>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  );
-                                })()}
                             </CollapsibleContent>
                               </Collapsible>
                             );
@@ -1494,7 +1543,7 @@ function Index() {
       <AddTaskDialog open={taskDialogOpen} onOpenChange={(v) => { setTaskDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addTask} myName={myName} partnerName={partnerName} initialDate={prefillDate} />
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
       <AddReminderDialog open={reminderDialogOpen} onOpenChange={(v) => { setReminderDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addReminder} initialDate={prefillDate} />
-      <AddExpenseDialog open={expenseDialogOpen} onOpenChange={(v) => { setExpenseDialogOpen(v); if (!v) setExpenseEditData(null); }} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} subcategories={[]} editData={expenseEditData} onDelete={deleteExpense} cur={cur} />
+      <AddExpenseDialog open={expenseDialogOpen} onOpenChange={(v) => { setExpenseDialogOpen(v); if (!v) setExpenseEditData(null); }} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} subcategories={(() => { const s = new Set<string>(); budgets.filter(b => b.subcategory).forEach(b => s.add(b.subcategory!)); return Array.from(s).sort(); })()} editData={expenseEditData} onDelete={deleteExpense} cur={cur} />
       <AddBillDialog open={billDialogOpen} onOpenChange={(v) => { setBillDialogOpen(v); if (!v) setBillEditData(null); }} onAdd={addBill} myName={myName} partnerName={partnerName} editData={billEditData} onDelete={deleteBill} cur={cur} />
       <SettleBillDialog open={settleDialogOpen} onOpenChange={(v) => { setSettleDialogOpen(v); if (!v) setSettlementEditData(null); }} onAdd={addSettlement} myName={myName} partnerName={partnerName} editData={settlementEditData} onDelete={deleteSettlement} cur={cur} />
 
@@ -1637,7 +1686,7 @@ function CompletedRow({
 }
 
 
-type ExpenseRow = { id: string; itemName: string; category: string; amount: number; paidBy: string; note: string; spentOn: string; isIncome: boolean };
+type ExpenseRow = { id: string; itemName: string; category: string; amount: number; paidBy: string; note: string; spentOn: string; isIncome: boolean; subcategory: string | null };
 type BudgetRow = { id: string; category: string; planned: number; spent: number; period: string; subcategory: string | null };
 
 function ExpensesView({
@@ -1668,8 +1717,10 @@ function ExpensesView({
   const balance = totalIncome - totalExpenses;
   const pct = totalIncome > 0 ? Math.min(100, Math.round((totalExpenses / totalIncome) * 100)) : 0;
   const barColor = pct < 60 ? "bg-emerald-500" : pct <= 100 ? "bg-amber-500" : "bg-destructive";
-  const periodKey = view === "year" ? "yearly" : "monthly";
-  const planned = (budgets as any[]).filter((b) => (b.period ?? "monthly") === periodKey).reduce((s, b) => s + (b.planned || 0), 0);
+  const planned = (budgets as any[]).reduce((s, b) => {
+    const multiplier = view === "year" && b.period !== "yearly" ? 12 : view === "month" && b.period === "yearly" ? 1/12 : 1;
+    return s + (b.planned || 0) * multiplier;
+  }, 0);
 
   // Past archive (skip current period). For both modes, group by month label.
   const pastByMonth = new Map<string, ExpenseRow[]>();
@@ -1712,7 +1763,7 @@ function ExpensesView({
           <div className={`h-full ${barColor} transition-all`} style={{ width: `${Math.min(100, pct)}%` }} />
         </div>
         <p className="mt-1 text-[0.7rem] text-muted-foreground tabular-nums">
-          {planned > 0 ? <>{cur}{total.toFixed(0)} of {cur}{planned} planned · {pct}%</> : <>No {periodKey} budget set — plan one from the menu</>}
+          {planned > 0 ? <>{cur}{total.toFixed(0)} of {cur}{planned} planned · {pct}%</> : <>No {view === "year" ? "annual" : "monthly"} budget set — plan one from the menu</>}
         </p>
       </div>
 

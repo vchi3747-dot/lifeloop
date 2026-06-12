@@ -366,20 +366,23 @@ export async function upsertBudget(input: {
 
 export async function createBudget(input?: {
   category?: string;
+  subcategory?: string;
   planned?: number;
   spent?: number;
+  period?: "monthly" | "yearly";
 }) {
   const data = z.object({
     category: z.string().trim().min(1).max(120).default("New category"),
     subcategory: z.string().trim().max(120).optional(),
     planned: z.number().min(0).max(1e9).default(0),
     spent: z.number().min(0).max(1e9).default(0),
+    period: z.enum(["monthly", "yearly"]).default("monthly"),
   }).parse(input ?? {});
   const userId = await getCurrentUserId();
   const coupleId = await getCoupleId(userId);
   const { data: row, error } = await supabase.from("budgets").insert({
     couple_id: coupleId, created_by: userId,
-    category: data.category, subcategory: data.subcategory ?? null, planned: data.planned, spent: data.spent,
+    category: data.category, subcategory: data.subcategory ?? null, planned: data.planned, spent: data.spent, period: data.period,
   }).select("id").single();
   if (error) throw new Error(error.message);
   return { id: row.id };
@@ -391,6 +394,7 @@ export async function updateBudget(input: {
   subcategory?: string;
   planned?: number;
   spent?: number;
+  period?: "monthly" | "yearly";
 }) {
   const data = z.object({
     id: z.string().uuid(),
@@ -398,6 +402,7 @@ export async function updateBudget(input: {
     subcategory: z.string().trim().max(120).optional(),
     planned: z.number().min(0).max(1e9).optional(),
     spent: z.number().min(0).max(1e9).optional(),
+    period: z.enum(["monthly", "yearly"]).optional(),
   }).parse(input);
   const userId = await getCurrentUserId();
   const patch: any = { updated_by: userId };
@@ -405,6 +410,7 @@ export async function updateBudget(input: {
   if (data.subcategory !== undefined) patch.subcategory = data.subcategory;
   if (data.planned !== undefined) patch.planned = data.planned;
   if (data.spent !== undefined) patch.spent = data.spent;
+  if (data.period !== undefined) patch.period = data.period;
   const { error } = await supabase.from("budgets").update(patch).eq("id", data.id);
   if (error) throw new Error(error.message);
   return { ok: true };

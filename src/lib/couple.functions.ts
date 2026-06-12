@@ -24,7 +24,7 @@ export async function getMe() {
   if (profile?.couple_id) {
     const { data: c } = await supabase
       .from("couples")
-      .select("*, relation_started_on")
+      .select("*")
       .eq("id", profile.couple_id)
       .maybeSingle();
     couple = c;

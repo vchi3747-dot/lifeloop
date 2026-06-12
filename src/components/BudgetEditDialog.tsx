@@ -22,7 +22,6 @@ export type BudgetEditData = {
   category: string;
   subcategory: string | null;
   planned: number;
-  spent: number;
   period: string;
   isSubcategory: boolean;
 };
@@ -38,14 +37,13 @@ export function BudgetEditDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
   editData: BudgetEditData | null;
-  onSave: (data: { id: string; category?: string; subcategory?: string; planned?: number; spent?: number }) => void;
+  onSave: (data: { id: string; category?: string; subcategory?: string; planned?: number; period?: string }) => void;
   onDelete?: (id: string) => void;
   categories?: string[];
 }) {
   const [category, setCategory] = useState("");
   const [subcategory, setSubcategory] = useState("");
   const [planned, setPlanned] = useState("");
-  const [spent, setSpent] = useState("");
   const [period, setPeriod] = useState("monthly");
 
   useEffect(() => {
@@ -53,7 +51,6 @@ export function BudgetEditDialog({
       setCategory(editData.category);
       setSubcategory(editData.subcategory ?? "");
       setPlanned(String(editData.planned));
-      setSpent(String(editData.spent));
       setPeriod(editData.period === "yearly" ? "yearly" : "monthly");
     }
   }, [open, editData]);
@@ -63,11 +60,11 @@ export function BudgetEditDialog({
   const isSub = !!editData.isSubcategory;
 
   const handleSave = () => {
-    const patch: { id: string; category?: string; subcategory?: string; planned?: number; spent?: number } = {
+    const patch: { id: string; category?: string; subcategory?: string; planned?: number; period?: string } = {
       id: editData.id,
       category: category.trim(),
       planned: Number(planned) || 0,
-      spent: Number(spent) || 0,
+      period,
     };
     if (isSub && subcategory.trim()) {
       patch.subcategory = subcategory.trim();
@@ -128,8 +125,7 @@ export function BudgetEditDialog({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
+          <div className="space-y-1.5">
               <Label>Planned amount</Label>
               <Input
                 type="number"
@@ -139,21 +135,10 @@ export function BudgetEditDialog({
                 placeholder="0"
               />
             </div>
-            <div className="space-y-1.5">
-              <Label>Spent amount</Label>
-              <Input
-                type="number"
-                inputMode="decimal"
-                value={spent}
-                onChange={(e) => setSpent(e.target.value)}
-                placeholder="0"
-              />
-            </div>
-          </div>
 
           <div className="space-y-1.5">
             <Label>Period</Label>
-            <Select value={period} onValueChange={setPeriod} disabled>
+            <Select value={period} onValueChange={setPeriod}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>

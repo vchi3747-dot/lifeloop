@@ -278,30 +278,17 @@ export function AddExpenseDialog({
               {!isIncome && (
                 <div className="space-y-1.5">
                   <Label>Subcategory</Label>
-                  <Input
-                    value={subcategory}
-                    onChange={(e) => setSubcategory(e.target.value)}
-                    placeholder={subcategories.length > 0 ? `e.g. ${subcategories.slice(0, 3).join(", ")}...` : "e.g. Groceries, Utilities, etc."}
-                    maxLength={120}
-                  />
-                  {subcategories.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1">
+                  <Select value={subcategory || "__none__"} onValueChange={(v) => setSubcategory(v === "__none__" ? "" : v)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder={subcategories.length > 0 ? "Select subcategory…" : "No subcategories yet"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">None</SelectItem>
                       {subcategories.map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => setSubcategory(s)}
-                          className={`rounded-full border px-2 py-0.5 text-[0.6rem] font-medium transition-colors ${
-                            subcategory === s
-                              ? "border-ambient/45 bg-ambient-dim text-ambient"
-                              : "border-border text-muted-foreground hover:border-ambient/35 hover:text-ambient"
-                          }`}
-                        >
-                          {s}
-                        </button>
+                        <SelectItem key={s} value={s}>{s}</SelectItem>
                       ))}
-                    </div>
-                  )}
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
             </div>

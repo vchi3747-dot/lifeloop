@@ -7,7 +7,7 @@ import {
   Trash2, ChevronDown, Plus,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { TimelinePanel } from "@/components/TimelinePanel";
@@ -106,7 +106,7 @@ export function LifePanel(props: LifePanelProps) {
         category: v.category,
         notes: "",
         reminder_schedule: 7,
-        created_by: "",
+        created_by: myId ?? "",
         created_at: "",
         active: true,
       } as ImportantDate));
@@ -329,14 +329,27 @@ function TasksSection({
   onEdit: (t: any) => void;
   myName: string; partnerName: string;
 }) {
+  const [completedOpen, setCompletedOpen] = useState(false);
+  const completedTasks = tasks.filter((t) => t.done).sort((a, b) => {
+    const aTime = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+    const bTime = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+    return bTime - aTime;
+  });
   return (
     <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
       <div className="h-full rounded-xl border border-border bg-panel p-6">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Action matrix</h2>
-          <button type="button" onClick={onAdd} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
-            <Plus className="mr-1 inline h-3 w-3" /> Add
-          </button>
+          <div className="flex items-center gap-2">
+            {completedTasks.length > 0 && (
+              <button type="button" onClick={() => setCompletedOpen(true)} className="rounded-md border border-border bg-background/40 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35 transition-colors">
+                Completed ({completedTasks.length})
+              </button>
+            )}
+            <button type="button" onClick={onAdd} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
+              <Plus className="mr-1 inline h-3 w-3" /> Add
+            </button>
+          </div>
         </div>
         <div className="flex flex-col gap-3">
           {sortedTasks.filter((t) => !t.done).map((task) => {
@@ -370,29 +383,31 @@ function TasksSection({
           })}
           {sortedTasks.filter((t) => !t.done).length === 0 && <p className="text-sm text-muted-foreground">No open tasks. Tap Add to create one.</p>}
         </div>
-
-        {tasks.some((t) => t.done) && (
-          <div className="mt-6 border-t border-border pt-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed tasks</h3>
-            <div className="flex flex-col gap-2">
-              {tasks.filter((t) => t.done).sort((a, b) => {
-                const aTime = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
-                const bTime = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
-                return bTime - aTime;
-              }).map((task) => (
-                <CompletedRow
-                  key={task.id} title={task.title} addedBy={task.addedBy}
-                  onToggle={() => onToggle(task.id)} onDelete={() => onDelete(task.id)} deleteLabel="Delete task"
-                >
-                  {task.details && <p className="text-xs text-muted-foreground">{task.details}</p>}
-                  <p className="text-xs text-muted-foreground">Owner: {task.owner} · Priority: {task.priority}</p>
-                  {task.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(task.dueDate), "PPP")}</p>}
-                </CompletedRow>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Completed tasks dialog */}
+      <Dialog open={completedOpen} onOpenChange={setCompletedOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Completed tasks ({completedTasks.length})</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            {completedTasks.map((task) => (
+              <div key={task.id} className="flex items-start gap-3 rounded-lg border border-border/60 bg-background/20 p-3">
+                <Checkbox checked onCheckedChange={() => { onToggle(task.id); }} className="mt-1" aria-label="Reopen task" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-muted-foreground line-through">{task.title}</p>
+                  {task.details && <p className="mt-1 text-xs text-muted-foreground">{task.details}</p>}
+                  <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner} · Priority: {task.priority}</p>
+                  {task.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(task.dueDate), "PPP")}</p>}
+                  <p className="mt-1 text-right text-[0.6rem] text-muted-foreground">Added by {task.addedBy}</p>
+                </div>
+                <DeleteButton onConfirm={() => onDelete(task.id)} label="Delete task" itemName={task.title} />
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
@@ -406,14 +421,23 @@ function RemindersSection({
   onEdit: (r: any) => void;
   myName: string; partnerName: string;
 }) {
+  const [completedOpen, setCompletedOpen] = useState(false);
+  const completedReminders = reminders.filter((r) => r.done);
   return (
     <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
       <div className="h-full rounded-xl border border-border bg-panel p-6">
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Reminder queue</h2>
-          <button type="button" onClick={onAdd} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
-            <Plus className="mr-1 inline h-3 w-3" /> Add
-          </button>
+          <div className="flex items-center gap-2">
+            {completedReminders.length > 0 && (
+              <button type="button" onClick={() => setCompletedOpen(true)} className="rounded-md border border-border bg-background/40 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35 transition-colors">
+                Completed ({completedReminders.length})
+              </button>
+            )}
+            <button type="button" onClick={onAdd} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
+              <Plus className="mr-1 inline h-3 w-3" /> Add
+            </button>
+          </div>
         </div>
         <div className="space-y-3">
           {reminders.filter((r) => !r.done).map((r) => {
@@ -438,23 +462,29 @@ function RemindersSection({
           })}
           {reminders.filter((r) => !r.done).length === 0 && <p className="text-sm text-muted-foreground">No reminders yet. Tap Add to create one.</p>}
         </div>
-
-        {reminders.some((r) => r.done) && (
-          <div className="mt-6 border-t border-border pt-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed reminders</h3>
-            <div className="flex flex-col gap-2">
-              {reminders.filter((r) => r.done).map((r) => (
-                <CompletedRow
-                  key={r.id} title={r.title} addedBy={r.addedBy}
-                  onToggle={() => onToggle(r.id)} onDelete={() => onDelete(r.id)} deleteLabel="Delete reminder"
-                >
-                  <p className="text-xs text-muted-foreground">Was due {format(new Date(r.dueDate), "PPP")} · alert {r.leadDays}d before</p>
-                </CompletedRow>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Completed reminders dialog */}
+      <Dialog open={completedOpen} onOpenChange={setCompletedOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Completed reminders ({completedReminders.length})</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            {completedReminders.map((r) => (
+              <div key={r.id} className="flex items-start gap-3 rounded-lg border border-border/60 bg-background/20 p-3">
+                <Checkbox checked onCheckedChange={() => { onToggle(r.id); }} className="mt-1" aria-label="Reopen reminder" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-muted-foreground line-through">{r.title}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Was due {format(new Date(r.dueDate), "PPP")} · alert {r.leadDays}d before</p>
+                  <p className="mt-1 text-right text-[0.6rem] text-muted-foreground">Added by {r.addedBy}</p>
+                </div>
+                <DeleteButton onConfirm={() => onDelete(r.id)} label="Delete reminder" itemName={r.title} />
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
@@ -469,14 +499,23 @@ function WishlistSection({
   onEdit: (w: any) => void;
   myName: string; partnerName: string;
 }) {
+  const [completedOpen, setCompletedOpen] = useState(false);
+  const completedWishes = wishes.filter((w) => w.done);
   return (
     <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "80ms" }}>
       <div className="h-full rounded-xl border border-border bg-panel p-6">
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Shared wishlist</h2>
-          <button type="button" onClick={onAdd} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
-            <Plus className="mr-1 inline h-3 w-3" /> Add
-          </button>
+          <div className="flex items-center gap-2">
+            {completedWishes.length > 0 && (
+              <button type="button" onClick={() => setCompletedOpen(true)} className="rounded-md border border-border bg-background/40 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35 transition-colors">
+                Fulfilled ({completedWishes.length})
+              </button>
+            )}
+            <button type="button" onClick={onAdd} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient transition-colors hover:bg-ambient/15 focus:outline-none focus:ring-2 focus:ring-ring">
+              <Plus className="mr-1 inline h-3 w-3" /> Add
+            </button>
+          </div>
         </div>
         <div className="mt-1 grid gap-3">
           {wishes.filter((w) => !w.done).map((wish) => {
@@ -534,25 +573,31 @@ function WishlistSection({
           })}
           {wishes.filter((w) => !w.done).length === 0 && <p className="text-sm text-muted-foreground">No active wishes. Tap Add to create one.</p>}
         </div>
-
-        {wishes.some((w) => w.done) && (
-          <div className="mt-6 border-t border-border pt-4">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Fulfilled wishes</h3>
-            <div className="flex flex-col gap-2">
-              {wishes.filter((w) => w.done).map((w) => (
-                <CompletedRow
-                  key={w.id} title={w.title} addedBy={w.addedBy}
-                  onToggle={() => onToggle(w.id)} onDelete={() => onDelete(w.id)} deleteLabel="Delete wishlist item"
-                >
-                  {w.details && <p className="text-xs text-muted-foreground">{w.details}</p>}
-                  <p className="text-xs text-muted-foreground">Priority: {w.priority}{w.isProduct ? ` · ${cur}${w.price}` : ""}</p>
-                  {w.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(w.dueDate), "PPP")}</p>}
-                </CompletedRow>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Fulfilled wishes dialog */}
+      <Dialog open={completedOpen} onOpenChange={setCompletedOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Fulfilled wishes ({completedWishes.length})</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            {completedWishes.map((w) => (
+              <div key={w.id} className="flex items-start gap-3 rounded-lg border border-border/60 bg-background/20 p-3">
+                <Checkbox checked onCheckedChange={() => { onToggle(w.id); }} className="mt-1" aria-label="Reopen wish" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-muted-foreground line-through">{w.title}</p>
+                  {w.details && <p className="mt-1 text-xs text-muted-foreground">{w.details}</p>}
+                  <p className="mt-1 text-xs text-muted-foreground">Priority: {w.priority}{w.isProduct ? ` · ${cur}${w.price}` : ""}</p>
+                  {w.dueDate && <p className="text-xs text-muted-foreground">Was due {format(new Date(w.dueDate), "PPP")}</p>}
+                  <p className="mt-1 text-right text-[0.6rem] text-muted-foreground">Added by {w.addedBy}</p>
+                </div>
+                <DeleteButton onConfirm={() => onDelete(w.id)} label="Delete wish" itemName={w.title} />
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
@@ -617,34 +662,4 @@ function PriorityBadge({ p }: { p: "Low" | "Medium" | "High" }) {
       ? "border-ambient/45 text-ambient"
       : "border-border text-muted-foreground";
   return <span className={`rounded-full border px-2 py-0.5 text-[0.6rem] uppercase tracking-widest ${cls}`}>{p}</span>;
-}
-
-function CompletedRow({
-  title, addedBy, onToggle, onDelete, deleteLabel, children,
-}: {
-  title: string; addedBy: string; onToggle: () => void; onDelete: () => void; deleteLabel: string; children?: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Collapsible open={open} onOpenChange={setOpen} className="rounded-lg border border-border/60 bg-background/20">
-      <div className="flex items-center gap-3 p-2">
-        <Checkbox checked onCheckedChange={onToggle} aria-label="Reopen item" />
-        <p className="flex-1 text-sm text-muted-foreground line-through">{title}</p>
-        <CollapsibleTrigger
-          type="button"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-panel-hover hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-          aria-label={open ? "Collapse details" : "Expand details"}
-        >
-          <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
-        </CollapsibleTrigger>
-        <DeleteButton onConfirm={onDelete} label={deleteLabel} itemName={title} />
-      </div>
-      <CollapsibleContent>
-        <div className="space-y-1 border-t border-border/50 px-3 py-2">
-          {children}
-          <p className="pt-1 text-right text-[0.7rem] text-muted-foreground">Added by {addedBy}</p>
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
-  );
 }
