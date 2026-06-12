@@ -919,13 +919,6 @@ function Index() {
               {/* Content card */}
               <div className="rounded-2xl bg-console p-1 shadow-console">
                 <div className="h-full rounded-xl border border-border bg-panel p-4 sm:p-6">
-                  <div className="mb-4 flex flex-col gap-1">
-                    <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-muted-foreground">Money manager</h2>
-                    <p className="text-xs text-muted-foreground">
-                      Monthly outflow <span className="text-ambient tabular-nums">{cur}{monthlyTotal}</span>
-                    </p>
-                  </div>
-
               {moneySection === "overview" && (
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                   <MoneyStat label="Monthly out" value={`${cur}${monthlyTotal}`} hint={`${expenses.length + bills.length + emis.length} items`} onClick={() => setMoneySection("expenses")} />
@@ -1191,7 +1184,9 @@ function Index() {
                           })
                           .reduce((s: number, e: any) => s + e.amount, 0);
                       const processed = budgets.map((b: any) => {
-                        const multiplier = isYear && b.period !== "yearly" ? 12 : 1;
+                        const multiplier = isYear
+                          ? (b.period === "yearly" ? 1 : 12)
+                          : (b.period === "yearly" ? 1/12 : 1);
                         return {
                           ...b,
                           plannedAdj: b.planned * multiplier,
@@ -1205,9 +1200,11 @@ function Index() {
                         }
                         let t = 0;
                         for (const [, rows] of g) {
-                          const cr = rows.find((r: any) => !r.subcategory);
+                          const nsr = rows.filter((r: any) => !r.subcategory);
                           const sr = rows.filter((r: any) => r.subcategory);
-                          t += cr ? cr.plannedAdj : sr.reduce((s: number, r: any) => s + r.plannedAdj, 0);
+                          t += nsr.length > 0
+                            ? nsr.reduce((s: number, r: any) => s + r.plannedAdj, 0)
+                            : sr.reduce((s: number, r: any) => s + r.plannedAdj, 0);
                         }
                         return t;
                       })();
@@ -1256,11 +1253,16 @@ function Index() {
                           {/* Category cards */}
                           {Array.from(grouped.entries()).map(([cat, rows]: [string, any[]]) => {
                             const subRows = rows.filter((r: any) => r.subcategory);
-                            const catRow = rows.find((r: any) => !r.subcategory);
-                            const catPlanned = catRow ? catRow.plannedAdj : subRows.reduce((s: number, r: any) => s + r.plannedAdj, 0);
+                            const nonSubRows = rows.filter((r: any) => !r.subcategory);
+                            const catPlanned = nonSubRows.length > 0
+                              ? nonSubRows.reduce((s: number, r: any) => s + r.plannedAdj, 0)
+                              : subRows.reduce((s: number, r: any) => s + r.plannedAdj, 0);
                             const catSpent = getExpenseSpent(cat);
                             const catPct = catPlanned > 0 ? Math.min(100, Math.round((catSpent / catPlanned) * 100)) : catSpent > 0 ? 100 : 0;
                             const catOver = catSpent > catPlanned;
+                            const hasMonthly = rows.some((r: any) => !r.subcategory && r.period === "monthly");
+                            const hasYearly = rows.some((r: any) => !r.subcategory && r.period === "yearly");
+                            const hasBudgetRows = rows.length > 0;
                             return (
                               <Collapsible key={cat} open={openBudgetCat === cat} onOpenChange={(v) => setOpenBudgetCat(v ? cat : null)} className="rounded-lg border border-border bg-background/35">
                                 <CollapsibleTrigger
@@ -1269,15 +1271,15 @@ function Index() {
                                 >
                                   <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200" />
                                   <div className="flex-1 min-w-0">
-                                    {rows.length > 0 ? (
+                                    {hasBudgetRows ? (
                                       <>
                                         <div className="flex items-start justify-between gap-1">
                                           <span className="text-sm font-semibold text-panel-foreground truncate">{cat}</span>
-                                          {catRow && (
+                                          {nonSubRows.length === 1 && (
                                             <div className="flex items-center gap-0.5 shrink-0">
                                               <button
                                                 type="button"
-                                                onClick={(e) => { e.stopPropagation(); setBudgetEditItem({ id: catRow.id, category: catRow.category, subcategory: null, planned: catRow.planned, period: catRow.period, isSubcategory: false }); setBudgetEditDialogOpen(true); }}
+                                                onClick={(e) => { e.stopPropagation(); setBudgetEditItem({ id: nonSubRows[0].id, category: nonSubRows[0].category, subcategory: null, planned: nonSubRows[0].planned, period: nonSubRows[0].period, isSubcategory: false }); setBudgetEditDialogOpen(true); }}
                                                 className="rounded p-0.5 text-muted-foreground hover:text-ambient transition-colors"
                                                 aria-label="Edit limit"
                                               >
@@ -1292,7 +1294,7 @@ function Index() {
                                                 <Plus className="h-3 w-3" />
                                               </button>
                                               <ConfirmDelete
-                                                onConfirm={() => deleteBudget(catRow.id)}
+                                                onConfirm={() => deleteBudget(nonSubRows[0].id)}
                                                 title={`Delete budget for "${cat}"?`}
                                                 description="This will remove the budget limit and all subcategories."
                                                 trigger={
@@ -1346,8 +1348,66 @@ function Index() {
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
                                   <div className="space-y-1 border-t border-border/50 px-2 pb-2 pt-1.5">
-                                    {subRows.length > 0 && (
+                                    {/* Period budget rows */}
+                                    {nonSubRows.length > 0 && (
                                       <div className="space-y-1">
+                                        <p className="px-1 text-[0.55rem] font-semibold uppercase tracking-widest text-muted-foreground">Budget periods</p>
+                                        {nonSubRows.map((b: any) => {
+                                          const pct = b.plannedAdj > 0 ? Math.min(100, Math.round((catSpent / b.plannedAdj) * 100)) : catSpent > 0 ? 100 : 0;
+                                          const over = catSpent > b.plannedAdj;
+                                          return (
+                                            <div key={b.id} className="flex items-start gap-1 rounded-md border border-border/50 bg-background/20 p-1.5">
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setBudgetEditItem({ id: b.id, category: b.category, subcategory: null, planned: b.planned, period: b.period, isSubcategory: false });
+                                                  setBudgetEditDialogOpen(true);
+                                                }}
+                                                className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
+                                              >
+                                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                                  <span className="text-xs font-medium text-panel-foreground truncate capitalize">{b.period}</span>
+                                                  <span className="text-[0.55rem] tabular-nums text-muted-foreground">Plan <span className="text-xs font-medium">{cur}{b.plannedAdj.toFixed(0)}</span></span>
+                                                  <span className={`text-[0.55rem] tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>Spent <span className="text-xs font-medium">{cur}{catSpent.toFixed(0)}</span></span>
+                                                </div>
+                                                {b.plannedAdj > 0 && (
+                                                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-background">
+                                                    <div className={`h-full rounded-full ${over ? "bg-destructive" : "bg-ambient"}`} style={{ width: `${pct}%` }} />
+                                                  </div>
+                                                )}
+                                              </button>
+                                              <DeleteButton onConfirm={() => deleteBudget(b.id)} label={`Delete ${b.period} budget`} />
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                    {/* Add missing period budgets */}
+                                    {(!hasMonthly || !hasYearly) && (
+                                      <div className="flex flex-wrap gap-1.5 pt-1">
+                                        {!hasMonthly && (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); addBudget(cat, "monthly"); }}
+                                            className="rounded-md border border-dashed border-border px-2 py-1 text-[0.6rem] font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35"
+                                          >
+                                            + Monthly budget
+                                          </button>
+                                        )}
+                                        {!hasYearly && (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); addBudget(cat, "yearly"); }}
+                                            className="rounded-md border border-dashed border-border px-2 py-1 text-[0.6rem] font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35"
+                                          >
+                                            + Yearly budget
+                                          </button>
+                                        )}
+                                      </div>
+                                    )}
+                                    {/* Subcategories */}
+                                    {subRows.length > 0 && (
+                                      <div className="space-y-1 pt-2">
                                         <p className="px-1 text-[0.55rem] font-semibold uppercase tracking-widest text-muted-foreground">Subcategories</p>
                                         {subRows.map((b: any) => {
                                           const subSpent = expenses
@@ -1389,7 +1449,19 @@ function Index() {
                                         })}
                                       </div>
                                     )}
-                                    {subRows.length === 0 && !catRow && (
+                                    {/* Add subcategory button */}
+                                    {nonSubRows.length > 0 && (
+                                      <div className="pt-1">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); (async () => { try { await createBudgetFn({ category: cat, subcategory: "New", period: budgetView === "year" ? "yearly" : "monthly" }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); } catch (e) { onErr(e, "Failed to add subcategory"); } })(); }}
+                                          className="rounded-md border border-dashed border-border px-2 py-1 text-[0.55rem] font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35"
+                                        >
+                                          + Add subcategory
+                                        </button>
+                                      </div>
+                                    )}
+                                    {!hasBudgetRows && !hasMonthly && !hasYearly && (
                                       <p className="px-1 py-2 text-[0.65rem] text-muted-foreground text-center">No budgets in this category</p>
                                     )}
                                   </div>
