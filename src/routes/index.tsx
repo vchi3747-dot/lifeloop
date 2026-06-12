@@ -553,7 +553,6 @@ function Index() {
   };
 
   const [budgetView, setBudgetView] = useState<"month" | "year">("month");
-  const [newBudgetCategory, setNewBudgetCategory] = useState("");
   const [categoriesDialogOpen, setCategoriesDialogOpen] = useState(false);
   const addBudget = async (category?: string) => {
     try { await createBudgetFn({ category: category || undefined }); qc.invalidateQueries({ queryKey: ["budgets", coupleId] }); }
@@ -617,6 +616,37 @@ function Index() {
     enabled: !!coupleId,
   });
   const importantDates: ImportantDate[] = useMemo(() => (importantDatesData?.dates ?? []), [importantDatesData]);
+
+  // Virtual dates computed from couple/partner profile (not stored as rows)
+  const virtualDates = useMemo(() => {
+    const vd: { id: string; title: string; date: string; category: string }[] = [];
+    if (me?.couple?.relation_started_on) {
+      vd.push({
+        id: "__anniversary__",
+        title: "Together since",
+        date: me.couple.relation_started_on,
+        category: "Relationship",
+      });
+    }
+    if (me?.profile?.dob) {
+      vd.push({
+        id: "__my_birthday__",
+        title: `${myName}'s Birthday`,
+        date: me.profile.dob,
+        category: "Birthday",
+      });
+    }
+    const pdb = (me?.partner as any)?.dob;
+    if (pdb) {
+      vd.push({
+        id: "__partner_birthday__",
+        title: `${partnerName}'s Birthday`,
+        date: pdb,
+        category: "Birthday",
+      });
+    }
+    return vd;
+  }, [me?.couple?.relation_started_on, me?.profile?.dob, (me?.partner as any)?.dob, myName, partnerName]);
 
   // Partner availability (last_seen)
   const getCoupleSeenFn = useServerFn(getCoupleSeen);
@@ -735,10 +765,40 @@ function Index() {
               coupleId={coupleId}
               myId={auth.user?.id}
               streak={(() => {
-                if (!me?.couple?.created_at) return 1;
-                const d = new Date(me.couple.created_at);
+                const startDate = me?.couple?.relation_started_on ?? me?.couple?.created_at;
+                if (!startDate) return 1;
+                const d = new Date(startDate);
                 const now = new Date();
                 return Math.max(1, Math.round((now.getTime() - d.getTime()) / 86400000));
+              })()}
+              virtualDates={(() => {
+                const vd: { id: string; title: string; date: string; category: string }[] = [];
+                if (me?.couple?.relation_started_on) {
+                  vd.push({
+                    id: "__anniversary__",
+                    title: "Together since",
+                    date: me.couple.relation_started_on,
+                    category: "Relationship",
+                  });
+                }
+                if (me?.profile?.dob) {
+                  vd.push({
+                    id: "__my_birthday__",
+                    title: `${myName}'s Birthday`,
+                    date: me.profile.dob,
+                    category: "Birthday",
+                  });
+                }
+                const pdb = (me?.partner as any)?.dob;
+                if (pdb) {
+                  vd.push({
+                    id: "__partner_birthday__",
+                    title: `${partnerName}'s Birthday`,
+                    date: pdb,
+                    category: "Birthday",
+                  });
+                }
+                return vd;
               })()}
               onOpenAddTask={() => setTaskDialogOpen(true)}
               onOpenAddReminder={() => setReminderDialogOpen(true)}
@@ -774,6 +834,35 @@ function Index() {
               emis={emis}
               bills={bills}
               importantDates={importantDates}
+              virtualDates={(() => {
+                const vd: { id: string; title: string; date: string; category: string }[] = [];
+                if (me?.couple?.relation_started_on) {
+                  vd.push({
+                    id: "__anniversary__",
+                    title: "Together since",
+                    date: me.couple.relation_started_on,
+                    category: "Relationship",
+                  });
+                }
+                if (me?.profile?.dob) {
+                  vd.push({
+                    id: "__my_birthday__",
+                    title: `${myName}'s Birthday`,
+                    date: me.profile.dob,
+                    category: "Birthday",
+                  });
+                }
+                const pdb = (me?.partner as any)?.dob;
+                if (pdb) {
+                  vd.push({
+                    id: "__partner_birthday__",
+                    title: `${partnerName}'s Birthday`,
+                    date: pdb,
+                    category: "Birthday",
+                  });
+                }
+                return vd;
+              })()}
               onToggleTask={toggleTaskDone}
               onDeleteTask={deleteTask}
               onToggleReminder={toggleReminderDone}
@@ -1048,9 +1137,9 @@ function Index() {
 
               {moneySection === "budget" && (
                 <div className="rounded-xl border border-border bg-background/30 px-3 py-2">
-                  <div className="mb-3 flex items-center justify-between">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-1.5">
                     <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Budget planner</h3>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 ml-auto">
                       <div className="flex rounded-full border border-border bg-background/40 p-0.5 text-xs">
                         {(["month", "year"] as const).map((v) => (
                           <button key={v} type="button" onClick={() => setBudgetView(v)}
@@ -1059,41 +1148,21 @@ function Index() {
                           </button>
                         ))}
                       </div>
-                      <Select value={newBudgetCategory} onValueChange={setNewBudgetCategory}>
-                        <SelectTrigger className="h-8 w-36 text-xs border-border">
-                          <SelectValue placeholder="Pick category" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {categoryNames.length > 0 ? categoryNames.map((c) => (
-                            <SelectItem key={c} value={c}>{c}</SelectItem>
-                          )) : (
-                            <SelectItem value="" disabled>No categories</SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
-                      <button
-                        type="button"
-                        onClick={() => { if (newBudgetCategory) { addBudget(newBudgetCategory); setNewBudgetCategory(""); } }}
-                        disabled={!newBudgetCategory}
-                        className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1.5 text-xs font-semibold text-ambient hover:bg-ambient/15 disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        Add
-                      </button>
                       <button
                         type="button"
                         onClick={() => setCategoriesDialogOpen(true)}
-                        className="rounded-md border border-border bg-background/40 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-ambient"
+                        className="rounded-md border border-ambient/35 bg-ambient-dim px-2.5 py-1.5 text-xs font-semibold text-ambient hover:bg-ambient/15"
                       >
-                        Manage
+                        Manage categories
                       </button>
                     </div>
                   </div>
                   <div className="space-y-2">
                     {(() => {
-                      if (budgets.length === 0) {
+                      if (budgets.length === 0 && categoryNames.length === 0) {
                         return (
                           <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                            No budgets yet. Tap "Add category" to create one.
+                            No categories yet. Create one in Expenses or use Manage categories to add them.
                           </p>
                         );
                       }
@@ -1110,10 +1179,14 @@ function Index() {
                       const totalSpent = processed.reduce((s: number, b: any) => s + b.spentAdj, 0);
                       const totalPct = totalPlanned > 0 ? Math.min(100, Math.round((totalSpent / totalPlanned) * 100)) : 0;
                       const totalOver = totalSpent > totalPlanned;
-                      const grouped = new Map();
+                      const grouped = new Map<string, any[]>();
                       for (const b of processed) {
                         if (!grouped.has(b.category)) grouped.set(b.category, []);
-                        grouped.get(b.category).push(b);
+                        grouped.get(b.category)!.push(b);
+                      }
+                      // Add any category from the user's list that doesn't have a budget yet
+                      for (const cat of categoryNames) {
+                        if (!grouped.has(cat)) grouped.set(cat, []);
                       }
                       return (
                         <>
@@ -1154,17 +1227,32 @@ function Index() {
                                 >
                                   <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200" />
                                   <div className="flex-1 min-w-0">
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span className="text-sm font-semibold text-panel-foreground">{cat}</span>
-                                      <div className="flex items-center gap-2 text-xs tabular-nums text-muted-foreground shrink-0">
-                                        <span>Plan: {cur}{catPlanned.toFixed(0)}</span>
-                                        <span className={catOver ? "text-destructive" : "text-ambient"}>Spent: {cur}{catSpent.toFixed(0)}</span>
+                                    {rows.length > 0 ? (
+                                      <>
+                                        <div className="flex flex-wrap items-center justify-between gap-1">
+                                          <span className="text-sm font-semibold text-panel-foreground truncate">{cat}</span>
+                                          <div className="flex items-center gap-1.5 text-[0.55rem] tabular-nums text-muted-foreground shrink-0">
+                                            <span>Plan <span className="text-xs font-medium">{cur}{catPlanned.toFixed(0)}</span></span>
+                                            <span className={catOver ? "text-destructive" : "text-ambient"}>Spent <span className="text-xs font-medium">{cur}{catSpent.toFixed(0)}</span></span>
+                                          </div>
+                                        </div>
+                                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-background">
+                                          <div className={`h-full rounded-full ${catOver ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${catPct}%` }} />
+                                        </div>
+                                        <p className="mt-0.5 text-[0.65rem] text-muted-foreground tabular-nums">{catPct}% used · {cur}{Math.max(0, catPlanned - catSpent)} left</p>
+                                      </>
+                                    ) : (
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-sm font-semibold text-panel-foreground">{cat}</span>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); addBudget(cat); }}
+                                          className="rounded-md border border-dashed border-border px-2 py-1 text-[0.65rem] font-semibold text-muted-foreground hover:text-ambient hover:border-ambient/35"
+                                        >
+                                          + Set budget
+                                        </button>
                                       </div>
-                                    </div>
-                                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-background">
-                                      <div className={`h-full rounded-full ${catOver ? "bg-destructive" : "bg-ambient shadow-glow"}`} style={{ width: `${catPct}%` }} />
-                                    </div>
-                                    <p className="mt-0.5 text-[0.65rem] text-muted-foreground tabular-nums">{catPct}% used · {cur}{Math.max(0, catPlanned - catSpent)} left</p>
+                                    )}
                                   </div>
                                 </CollapsibleTrigger>
                                 <CollapsibleContent>
@@ -1185,10 +1273,10 @@ function Index() {
                                                 }}
                                                 className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
                                               >
-                                                <div className="flex items-center gap-2">
+                                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                                   <span className="text-xs font-medium text-panel-foreground truncate">{b.subcategory}</span>
-                                                  <span className="text-xs tabular-nums text-muted-foreground ml-auto">Plan: {cur}{b.plannedAdj.toFixed(0)}</span>
-                                                  <span className={`text-xs tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>{cur}{b.spentAdj.toFixed(0)}</span>
+                                                  <span className="text-[0.55rem] tabular-nums text-muted-foreground">Plan <span className="text-xs font-medium">{cur}{b.plannedAdj.toFixed(0)}</span></span>
+                                                  <span className={`text-[0.55rem] tabular-nums font-medium ${over ? "text-destructive" : "text-ambient"}`}>Spent <span className="text-xs font-medium">{cur}{b.spentAdj.toFixed(0)}</span></span>
                                                 </div>
                                                 {b.plannedAdj > 0 && (
                                                   <div className="mt-1 h-1 overflow-hidden rounded-full bg-background">
@@ -1212,10 +1300,10 @@ function Index() {
                                           }}
                                           className="flex-1 min-w-0 text-left transition-colors hover:bg-ambient-dim/20 rounded p-1 -ml-1 focus:outline-none"
                                         >
-                                          <div className="flex items-center gap-2">
+                                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                             <span className="text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground">Category total</span>
-                                            <span className="text-xs tabular-nums text-muted-foreground ml-auto">Plan: {cur}{catRow.plannedAdj.toFixed(0)}</span>
-                                            <span className="text-xs tabular-nums text-muted-foreground">Spent: {cur}{catRow.spentAdj.toFixed(0)}</span>
+                                            <span className="text-[0.55rem] tabular-nums text-muted-foreground ml-auto">Plan <span className="text-xs font-medium">{cur}{catRow.plannedAdj.toFixed(0)}</span></span>
+                                            <span className="text-[0.55rem] tabular-nums text-muted-foreground">Spent <span className="text-xs font-medium">{cur}{catRow.spentAdj.toFixed(0)}</span></span>
                                           </div>
                                         </button>
                                         <DeleteButton onConfirm={() => deleteBudget(catRow.id)} label="Delete category budget" />

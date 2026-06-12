@@ -2,8 +2,15 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Trash2, Plus } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { listCategories, createCategory, deleteCategory } from "@/lib/categories.functions";
 
@@ -47,23 +54,26 @@ export function CategoriesDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col gap-4 rounded-none p-5 sm:h-[85vh] sm:w-[min(640px,95vw)] sm:rounded-lg sm:p-6">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Expense categories</DialogTitle>
         </DialogHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="flex gap-2">
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="New category"
-              onKeyDown={(e) => e.key === "Enter" && add()}
-            />
-            <Button onClick={add} disabled={!name.trim()}>
-              <Plus className="h-4 w-4" />
-            </Button>
+        <div className="flex flex-col gap-3">
+          <div className="space-y-1.5">
+            <Label>New category</Label>
+            <div className="flex gap-2">
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Groceries, Utilities"
+                onKeyDown={(e) => e.key === "Enter" && add()}
+              />
+              <Button onClick={add} disabled={!name.trim()}>
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-          <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
+          <div className="max-h-[300px] space-y-1.5 overflow-y-auto pr-1">
             {categories.map((c) => (
               <div
                 key={c.id}
@@ -84,6 +94,11 @@ export function CategoriesDialog({
             )}
           </div>
         </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Close
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

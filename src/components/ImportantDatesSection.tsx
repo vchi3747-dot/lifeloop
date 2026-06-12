@@ -1,9 +1,8 @@
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
 import {
-  Heart, Cake, Users, Star, Plus, Pencil, Trash2, CalendarDays, Clock,
+  Heart, Cake, Users, Star, Plus, CalendarDays, Clock,
 } from "lucide-react";
-import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { AddDateDialog, type NewDate } from "@/components/AddDateDialog";
 import type { DialogProps } from "@radix-ui/react-dialog";
 
@@ -128,9 +127,11 @@ export function ImportantDatesSection({
               const Icon = categoryIcon(d.category);
               const isPast = new Date(d.date + "T00:00:00") < new Date(new Date().toDateString());
               return (
-                <article
+                <button
                   key={d.id}
-                  className="group relative rounded-lg border border-border bg-background/35 p-4 transition-colors hover:border-ambient/25"
+                  type="button"
+                  onClick={() => setEditDate(d)}
+                  className="w-full text-left rounded-lg border border-border bg-background/35 p-4 transition-colors hover:border-ambient/45 hover:bg-ambient-dim/10 cursor-pointer"
                 >
                   <div className="flex items-start gap-3">
                     <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${
@@ -166,32 +167,7 @@ export function ImportantDatesSection({
                       </p>
                     </div>
                   </div>
-                  {/* Edit & Delete buttons */}
-                  <div className="absolute right-3 top-3 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                    <button
-                      type="button"
-                      onClick={() => setEditDate(d)}
-                      className="rounded-md p-1 text-muted-foreground transition-colors hover:text-ambient focus:outline-none focus:ring-2 focus:ring-ring"
-                      aria-label={`Edit ${d.title}`}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <ConfirmDelete
-                      onConfirm={() => onDelete(d.id)}
-                      title={`Delete "${d.title}"?`}
-                      description="This action cannot be undone."
-                      trigger={
-                        <button
-                          type="button"
-                          aria-label={`Delete ${d.title}`}
-                          className="rounded-md p-1 text-muted-foreground transition-colors hover:text-destructive focus:outline-none focus:ring-2 focus:ring-ring"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      }
-                    />
-                  </div>
-                </article>
+                </button>
               );
             })}
           </div>
@@ -214,6 +190,7 @@ export function ImportantDatesSection({
           open={!!editDate}
           onOpenChange={(v) => { if (!v) setEditDate(null); }}
           onAdd={handleEditSave}
+          onDelete={(id) => { onDelete(id); setEditDate(null); }}
           editData={{
             id: editDate.id,
             title: editDate.title,

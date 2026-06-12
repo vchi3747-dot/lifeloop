@@ -24,13 +24,13 @@ export async function getMe() {
   if (profile?.couple_id) {
     const { data: c } = await supabase
       .from("couples")
-      .select("*")
+      .select("*, relation_started_on")
       .eq("id", profile.couple_id)
       .maybeSingle();
     couple = c;
     const { data: p } = await supabase
       .from("profiles")
-      .select("id, name, avatar_url, partner_label, gender, chat_status")
+      .select("id, name, avatar_url, partner_label, gender, chat_status, dob")
       .eq("couple_id", profile.couple_id)
       .neq("id", userId)
       .maybeSingle();
@@ -305,4 +305,21 @@ export async function setChatStatus(input: { status: string | null }) {
   const { error } = await supabase.from("profiles").update({ chat_status: value }).eq("id", userId);
   if (error) throw new Error(error.message);
   return { ok: true, status: value };
+}
+
+export async function updateCoupleRelationDate(input: { relationStartedOn: string | null }) {
+  const data = z.object({ relationStartedOn: z.string().nullable() }).parse(input);
+  const userId = await getCurrentUserId();
+  const { data: me } = await supabase
+    .from("profiles")
+    .select("couple_id")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!me?.couple_id) throw new Error("No couple found");
+  const { error } = await supabase
+    .from("couples")
+    .update({ relation_started_on: data.relationStartedOn })
+    .eq("id", me.couple_id);
+  if (error) throw new Error(error.message);
+  return { ok: true };
 }

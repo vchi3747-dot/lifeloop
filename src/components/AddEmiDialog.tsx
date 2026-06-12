@@ -255,7 +255,7 @@ export function AddEmiDialog({
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? format(date, "PP") : "Pick date"}
+                    {date && !isNaN(date.getTime()) ? format(date, "PP") : "Pick date"}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">

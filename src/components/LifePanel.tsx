@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   LayoutDashboard, ListChecks, AlarmClock, Heart, CalendarDays, Flame, Star,
-  Trash2, ChevronDown, Plus, Pencil,
+  Trash2, ChevronDown, Plus,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -15,8 +15,10 @@ import { CalendarPanel, type CalEvent } from "@/components/CalendarPanel";
 import { HabitTracker } from "@/components/HabitTracker";
 import { TaskDetailDialog } from "@/components/TaskDetailDialog";
 import { ReminderDetailDialog } from "@/components/ReminderDetailDialog";
+import { WishDetailDialog } from "@/components/WishDetailDialog";
 import { updateTask } from "@/lib/tasks.functions";
 import { updateReminder } from "@/lib/reminders.functions";
+import { updateWish } from "@/lib/wishes.functions";
 import { ImportantDatesSection, type ImportantDate } from "@/components/ImportantDatesSection";
 import { createImportantDate, updateImportantDate, deleteImportantDate } from "@/lib/dates.functions";
 
@@ -59,6 +61,7 @@ type LifePanelProps = {
   emis: Emi[];
   bills: Bill[];
   importantDates: ImportantDate[];
+  virtualDates: { id: string; title: string; date: string; category: string }[];
   onToggleTask: (id: string) => void;
   onDeleteTask: (id: string) => void;
   onToggleReminder: (id: string) => void;
@@ -83,19 +86,33 @@ export function LifePanel(props: LifePanelProps) {
   onToggleWish, onDeleteWish, onToggleWishFinances, onUpdateWishSaved,
   onOpenAddTask, onOpenAddReminder, onOpenAddWish,
   onOpenAddTaskWithDate, onOpenAddReminderWithDate,
-  importantDates,
+  importantDates, virtualDates,
   } = props;
 
   const [activeSubTab, setActiveSubTab] = useState<LifeSubTab>("timeline");
   const qc = useQueryClient();
   const [editTask, setEditTask] = useState<any | null>(null);
   const [editReminder, setEditReminder] = useState<any | null>(null);
+  const [editWish, setEditWish] = useState<any | null>(null);
   const [dates, setDates] = useState<ImportantDate[]>(importantDates ?? []);
 
-  // Sync dates when prop changes
+  // Sync dates when prop changes — merge with virtual dates
   useEffect(() => {
-    if (importantDates) setDates(importantDates);
-  }, [importantDates]);
+    if (importantDates) {
+      const vd = (virtualDates ?? []).map((v) => ({
+        id: v.id,
+        title: v.title,
+        date: v.date,
+        category: v.category,
+        notes: "",
+        reminder_schedule: 7,
+        created_by: "",
+        created_at: "",
+        active: true,
+      } as ImportantDate));
+      setDates([...importantDates, ...vd]);
+    }
+  }, [importantDates, virtualDates]);
 
   const handleUpdateTask = useCallback(async (id: string, updates: any) => {
     try {
@@ -114,6 +131,16 @@ export function LifePanel(props: LifePanelProps) {
       qc.invalidateQueries({ queryKey: ["reminders", coupleId] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to update reminder");
+    }
+  }, [coupleId, qc]);
+
+  const handleUpdateWish = useCallback(async (id: string, updates: any) => {
+    try {
+      await updateWish({ id, ...updates });
+      setEditWish(null);
+      qc.invalidateQueries({ queryKey: ["wishes", coupleId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to update wish");
     }
   }, [coupleId, qc]);
 
@@ -206,6 +233,7 @@ export function LifePanel(props: LifePanelProps) {
             myName={myName}
             partnerName={partnerName}
             onDelete={async (id) => {
+              if (id.startsWith("__")) return; // virtual dates cannot be deleted
               try {
                 await deleteImportantDate({ id });
                 setDates((prev) => prev.filter((d) => d.id !== id));
@@ -243,6 +271,7 @@ export function LifePanel(props: LifePanelProps) {
             onToggleFinances={onToggleWishFinances}
             onUpdateSaved={onUpdateWishSaved}
             onAdd={onOpenAddWish}
+            onEdit={setEditWish}
             myName={myName}
             partnerName={partnerName}
           />
@@ -270,12 +299,22 @@ export function LifePanel(props: LifePanelProps) {
         open={!!editTask}
         onOpenChange={(v) => { if (!v) setEditTask(null); }}
         onSave={handleUpdateTask}
+        onDelete={onDeleteTask}
       />
       <ReminderDetailDialog
         reminder={editReminder}
         open={!!editReminder}
         onOpenChange={(v) => { if (!v) setEditReminder(null); }}
         onSave={handleUpdateReminder}
+        onDelete={onDeleteReminder}
+      />
+      <WishDetailDialog
+        wish={editWish}
+        open={!!editWish}
+        onOpenChange={(v) => { if (!v) setEditWish(null); }}
+        onSave={handleUpdateWish}
+        onDelete={onDeleteWish}
+        cur={cur}
       />
     </div>
   );
@@ -304,11 +343,15 @@ function TasksSection({
             const d = daysUntil(task.dueDate);
             const urgent = d !== null && d <= 1;
             return (
-              <div key={task.id} className="group flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-panel-hover">
+              <div key={task.id} className="flex w-full items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
                 <Checkbox checked={task.done} onCheckedChange={() => onToggle(task.id)} className="mt-1" aria-label="Mark task done" />
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => onEdit(task)}
+                  className="min-w-0 flex-1 text-left cursor-pointer focus:outline-none"
+                >
                   <div className="flex items-center gap-2">
-                    <p className="block text-sm text-panel-foreground">{task.title}</p>
+                    <p className="block text-sm font-semibold text-panel-foreground">{task.title}</p>
                     <PriorityBadge p={task.priority} />
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">Owner: {task.owner}</p>
@@ -321,16 +364,7 @@ function TasksSection({
                     <p className="mt-1 text-xs text-muted-foreground">No due date</p>
                   )}
                   <p className="mt-2 text-right text-[0.7rem] text-muted-foreground">Added by {task.addedBy}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onEdit(task)}
-                  className="shrink-0 rounded-md p-1 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-ambient"
-                  aria-label={`Edit ${task.title}`}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
                 </button>
-                <DeleteButton onConfirm={() => onDelete(task.id)} label="Delete task" itemName={task.title} />
               </div>
             );
           })}
@@ -388,22 +422,17 @@ function RemindersSection({
             return (
               <div key={r.id} className="flex items-start gap-3 rounded-lg border border-border bg-background/35 p-3">
                 <Checkbox checked={r.done} onCheckedChange={() => onToggle(r.id)} className="mt-1" aria-label="Mark reminder done" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-panel-foreground">{r.title}</p>
+                <button
+                  type="button"
+                  onClick={() => onEdit(r)}
+                  className="min-w-0 flex-1 text-left cursor-pointer focus:outline-none"
+                >
+                  <p className="text-sm font-semibold text-panel-foreground">{r.title}</p>
                   <p className={`mt-1 text-xs tabular-nums ${urgent ? "text-ambient" : "text-muted-foreground"}`}>
                     Due {format(new Date(r.dueDate), "PPP")} · {d === 0 ? "today" : d! < 0 ? `${Math.abs(d!)} day(s) overdue` : `${d} days left`} · alert {r.leadDays}d before
                   </p>
                   <p className="mt-2 text-right text-[0.7rem] text-muted-foreground">Added by {r.addedBy}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onEdit(r)}
-                  className="shrink-0 rounded-md p-1 opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-ambient"
-                  aria-label={`Edit ${r.title}`}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
                 </button>
-                <DeleteButton onConfirm={() => onDelete(r.id)} label="Delete reminder" itemName={r.title} />
               </div>
             );
           })}
@@ -432,11 +461,12 @@ function RemindersSection({
 
 // ─── Wishlist ─────────────────────────────
 function WishlistSection({
-  wishes, cur, onToggle, onDelete, onToggleFinances, onUpdateSaved, onAdd, myName, partnerName,
+  wishes, cur, onToggle, onDelete, onToggleFinances, onUpdateSaved, onAdd, onEdit, myName, partnerName,
 }: {
   wishes: Wish[]; cur: string;
   onToggle: (id: string) => void; onDelete: (id: string) => void;
   onToggleFinances: (id: string) => void; onUpdateSaved: (id: string, value: string) => void; onAdd: () => void;
+  onEdit: (w: any) => void;
   myName: string; partnerName: string;
 }) {
   return (
@@ -455,12 +485,16 @@ function WishlistSection({
               ? Math.min(100, Math.round((wish.saved / wish.price) * 100))
               : null;
             return (
-              <article key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
+              <div key={wish.id} className="rounded-lg border border-border bg-background/35 p-3">
                 <div className="flex items-start gap-3">
                   <Checkbox checked={wish.done} onCheckedChange={() => onToggle(wish.id)} className="mt-1" aria-label="Mark wish fulfilled" />
-                  <div className="min-w-0 flex-1 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => onEdit(wish)}
+                    className="min-w-0 flex-1 text-left cursor-pointer focus:outline-none space-y-2"
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm text-panel-foreground">{wish.title}</p>
+                      <p className="text-sm font-semibold text-panel-foreground">{wish.title}</p>
                       <PriorityBadge p={wish.priority} />
                     </div>
                     {wish.details && <p className="text-xs text-muted-foreground">{wish.details}</p>}
@@ -473,7 +507,7 @@ function WishlistSection({
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
                           <span>Product · {cur}{wish.price}</span>
-                          <button type="button" onClick={() => onToggleFinances(wish.id)} className={`rounded-full border px-2 py-0.5 text-[0.65rem] uppercase tracking-widest transition-colors ${wish.financesArranged ? "border-ambient/45 bg-ambient-dim text-ambient" : "border-border text-muted-foreground hover:border-ambient/35"}`}>
+                          <button type="button" onClick={(e) => { e.stopPropagation(); onToggleFinances(wish.id); }} className={`rounded-full border px-2 py-0.5 text-[0.65rem] uppercase tracking-widest transition-colors ${wish.financesArranged ? "border-ambient/45 bg-ambient-dim text-ambient" : "border-border text-muted-foreground hover:border-ambient/35"}`}>
                             {wish.financesArranged ? "Finances arranged" : "Not arranged"}
                           </button>
                         </div>
@@ -484,7 +518,7 @@ function WishlistSection({
                             </div>
                             <div className="flex items-center justify-between text-[0.7rem] text-muted-foreground tabular-nums">
                               <span>{cur}{wish.saved} saved · {pct}%</span>
-                              <label className="flex items-center gap-1">Saved
+                              <label className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>Saved
                                 <input type="number" value={wish.saved} onChange={(e) => onUpdateSaved(wish.id, e.target.value)} className="w-20 rounded-md border border-border bg-background/40 px-1 py-0.5 text-right text-foreground focus:outline-none focus:ring-2 focus:ring-ring" aria-label="Edit saved amount" />
                               </label>
                             </div>
@@ -493,10 +527,9 @@ function WishlistSection({
                       </div>
                     )}
                     <p className="pt-1 text-right text-[0.7rem] text-muted-foreground">Added by {wish.addedBy}</p>
-                  </div>
-                  <DeleteButton onConfirm={() => onDelete(wish.id)} label="Delete wishlist item" itemName={wish.title} />
+                  </button>
                 </div>
-              </article>
+              </div>
             );
           })}
           {wishes.filter((w) => !w.done).length === 0 && <p className="text-sm text-muted-foreground">No active wishes. Tap Add to create one.</p>}

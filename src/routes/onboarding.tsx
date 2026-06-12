@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ArrowRight, Copy, Loader2, UserPlus, Sparkles, Share2, LogOut, RefreshCw } from "lucide-react";
 import { useApp } from "@/lib/app-store";
-import { createCouple, getMe, joinCouple, upsertMyProfile, regenerateInviteCode } from "@/lib/couple.functions";
+import { createCouple, getMe, joinCouple, upsertMyProfile, regenerateInviteCode, updateCoupleRelationDate } from "@/lib/couple.functions";
 
 export const Route = createFileRoute("/onboarding")({
   head: () => ({ meta: [{ title: "Set up · Couple Copilot" }] }),
@@ -196,6 +196,7 @@ function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typ
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [invite, setInvite] = useState<string | null>(me.couple?.invite_code ?? null);
+  const [relationDate, setRelationDate] = useState(me.couple?.relation_started_on ?? "");
 
   const handleCreate = async () => {
     setBusy(true);
@@ -285,14 +286,49 @@ function CoupleStep({ me, onDone, onBack, onSkip }: { me: Awaited<ReturnType<typ
           <h2 className="text-xl font-semibold">Share with your partner</h2>
           <p className="mt-1 text-sm text-muted-foreground">They install Couple Copilot, sign in with their own number, and enter this code.</p>
         </header>
-        {!invite ? (
-          <button onClick={handleCreate} disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-ambient px-4 py-3 text-sm font-semibold text-ambient-foreground shadow-glow transition hover:brightness-110 disabled:opacity-60">
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Generate invite code
-          </button>
-        ) : (
-          <>
-            <div className="rounded-2xl border border-ambient/40 bg-ambient-dim p-6 text-center shadow-glow">
+        {!invite ? (            <button onClick={handleCreate} disabled={busy}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-ambient px-4 py-3 text-sm font-semibold text-ambient-foreground shadow-glow transition hover:brightness-110 disabled:opacity-60">
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Generate invite code
+            </button>
+          ) : (
+            <>
+              <div className="space-y-3 mb-4">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">When did your relationship start? (optional)</p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={relationDate}
+                    onChange={(e) => setRelationDate(e.target.value)}
+                    className="flex-1 rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm outline-none focus:border-ambient focus:ring-2 focus:ring-ring [color-scheme:dark]"
+                  />
+                  {relationDate && (
+                    <button
+                      type="button"
+                      onClick={() => setRelationDate("")}
+                      className="rounded-lg border border-border bg-background/60 px-2.5 py-2 text-xs text-muted-foreground hover:text-destructive"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await updateCoupleRelationDate({ relationStartedOn: relationDate || null });
+                      toast.success("Date saved");
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Failed to save");
+                    } finally { setBusy(false); }
+                  }}
+                  disabled={busy}
+                  className="rounded-lg bg-ambient px-3 py-1.5 text-xs font-semibold text-ambient-foreground shadow-glow disabled:opacity-40"
+                >
+                  Save date
+                </button>
+              </div>
+              <div className="rounded-2xl border border-ambient/40 bg-ambient-dim p-6 text-center shadow-glow">
               <p className="text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">Invite code</p>
               <p className="mt-2 text-4xl font-bold tracking-[0.4em] tabular-nums">{invite}</p>
               <p className="mt-2 text-xs text-muted-foreground">Expires in 7 days</p>

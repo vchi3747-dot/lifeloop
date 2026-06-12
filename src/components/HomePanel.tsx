@@ -33,7 +33,7 @@ function countdownLabel(dateStr: string): string {
   return `${diff} Days`;
 }
 
-function ImportantDatesCard({ coupleId, onNavigate }: { coupleId: string | undefined; onNavigate: (tab: string) => void }) {
+function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: string | undefined; onNavigate: (tab: string) => void; virtualDates: { id: string; title: string; date: string; category: string }[] }) {
   const { data } = useQuery({
     queryKey: ["important-dates", coupleId],
     queryFn: () => listImportantDates(),
@@ -41,7 +41,7 @@ function ImportantDatesCard({ coupleId, onNavigate }: { coupleId: string | undef
   });
   const sorted = useMemo(() => {
     const now = new Date(); now.setHours(0, 0, 0, 0);
-    return ((data?.dates ?? []) as any[])
+    const real = ((data?.dates ?? []) as any[])
       .filter((d: any) => d.active !== false)
       .map((d: any) => {
         const date = new Date(d.date + "T00:00:00");
@@ -49,10 +49,18 @@ function ImportantDatesCard({ coupleId, onNavigate }: { coupleId: string | undef
           ? new Date(now.getFullYear() + 1, date.getMonth(), date.getDate())
           : date;
         return { ...d, nextDate: next };
-      })
+      });
+    const virt = virtualDates.map((d) => {
+      const date = new Date(d.date + "T00:00:00");
+      const next = date <= now
+        ? new Date(now.getFullYear() + 1, date.getMonth(), date.getDate())
+        : date;
+      return { ...d, nextDate: next, active: true };
+    });
+    return [...real, ...virt]
       .sort((a: any, b: any) => a.nextDate.getTime() - b.nextDate.getTime())
       .slice(0, 3);
-  }, [data]);
+  }, [data, virtualDates]);
 
   if (sorted.length === 0) return null;
 
@@ -115,6 +123,7 @@ type HomePanelProps = {
   coupleId: string | undefined;
   myId: string | undefined;
   streak: number;
+  virtualDates: { id: string; title: string; date: string; category: string }[];
   onOpenAddTask: () => void;
   onOpenAddReminder: () => void;
   onOpenAddWish: () => void;
@@ -123,7 +132,7 @@ type HomePanelProps = {
 };
 
 export function HomePanel({
-  myName, partnerName, coupleId, myId, streak,
+  myName, partnerName, coupleId, myId, streak, virtualDates,
   onOpenAddTask, onOpenAddReminder, onOpenAddWish, onOpenAddExpense,
   onNavigate,
 }: HomePanelProps) {
@@ -473,7 +482,7 @@ export function HomePanel({
       )}
 
       {/* Upcoming Important Dates */}
-      <ImportantDatesCard coupleId={coupleId} onNavigate={onNavigate} />
+      <ImportantDatesCard coupleId={coupleId} onNavigate={onNavigate} virtualDates={virtualDates} />
 
       {/* Relationship Streak Card */}
       <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "190ms" }}>

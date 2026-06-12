@@ -4,7 +4,7 @@ import { ArrowLeft, Coins, Palette, ShieldCheck, Fingerprint, Lock, LogOut, KeyR
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CURRENCIES, THEMES, biometricSupported, registerBiometric, useApp } from "@/lib/app-store";
-import { getMe, createCouple, joinCouple, leaveCouple, regenerateInviteCode, deleteAccount, updateEmail, setChatStatus } from "@/lib/couple.functions";
+import { getMe, createCouple, joinCouple, leaveCouple, regenerateInviteCode, deleteAccount, updateEmail, setChatStatus, updateCoupleRelationDate } from "@/lib/couple.functions";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -322,6 +322,7 @@ function CoupleSection({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => 
             <p className="text-[0.7rem] uppercase tracking-widest text-muted-foreground">Connected with</p>
             <p className="mt-1 text-sm font-semibold">{partner.name ?? "Partner"}</p>
           </div>
+          <RelationDateField couple={couple} onUpdated={refresh} />
           <button onClick={onLeave} disabled={busy} className="inline-flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/20 disabled:opacity-40">
             <Leave className="h-3.5 w-3.5" /> Leave couple
           </button>
@@ -758,6 +759,63 @@ function UpdateEmailSection() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function RelationDateField({ couple, onUpdated }: { couple: any; onUpdated: () => void }) {
+  const [date, setDate] = useState(couple?.relation_started_on ?? "");
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      await updateCoupleRelationDate({ relationStartedOn: date || null });
+      toast.success("Date saved");
+      onUpdated();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to save");
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="rounded-xl border border-border bg-background/40 p-3">
+      <p className="mb-1.5 text-[0.7rem] uppercase tracking-widest text-muted-foreground">When did your relationship start?</p>
+      <div className="flex items-center gap-2">
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="flex-1 rounded-lg border border-border bg-background/60 px-3 py-2 text-sm outline-none focus:border-ambient focus:ring-2 focus:ring-ring [color-scheme:dark]"
+        />
+        <button
+          type="button"
+          onClick={save}
+          disabled={busy}
+          className="rounded-lg bg-ambient px-3 py-2 text-xs font-semibold text-ambient-foreground shadow-glow disabled:opacity-40"
+        >
+          {busy ? "..." : "Save"}
+        </button>
+        {couple?.relation_started_on && (
+          <button
+            type="button"
+            onClick={async () => {
+              setDate("");
+              setBusy(true);
+              try {
+                await updateCoupleRelationDate({ relationStartedOn: null });
+                toast.success("Date cleared");
+                onUpdated();
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Failed");
+              } finally { setBusy(false); }
+            }}
+            className="rounded-lg border border-border bg-background/60 px-3 py-2 text-xs text-muted-foreground hover:text-destructive"
+          >
+            Clear
+          </button>
+        )}
+      </div>
     </div>
   );
 }

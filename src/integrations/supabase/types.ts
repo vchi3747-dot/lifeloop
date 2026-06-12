@@ -192,6 +192,7 @@ export type Database = {
           id: string
           invite_code: string | null
           invite_expires_at: string | null
+          relation_started_on: string | null
           status: Database["public"]["Enums"]["couple_status"]
         }
         Insert: {
@@ -200,6 +201,7 @@ export type Database = {
           id?: string
           invite_code?: string | null
           invite_expires_at?: string | null
+          relation_started_on?: string | null
           status?: Database["public"]["Enums"]["couple_status"]
         }
         Update: {
@@ -208,6 +210,7 @@ export type Database = {
           id?: string
           invite_code?: string | null
           invite_expires_at?: string | null
+          relation_started_on?: string | null
           status?: Database["public"]["Enums"]["couple_status"]
         }
         Relationships: []
