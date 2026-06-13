@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUserId } from "@/lib/auth";
 
 import { ensureCouple } from "@/lib/couple.functions";
+import { toLocalDate } from "@/lib/utils";
 
 async function getCoupleId(userId: string) {
   return ensureCouple();
@@ -56,7 +57,7 @@ export async function createExpense(input: {
   if (data.subcategory) insert.subcategory = data.subcategory;
   const { data: row, error } = await supabase.from("expenses").insert(insert).select("id").single();
   if (error) throw new Error(error.message);
-  syncBudgetAfterExpense(coupleId, data.category, data.subcategory ?? null, new Date().toISOString().slice(0, 10)).catch(() => {});
+  syncBudgetAfterExpense(coupleId, data.category, data.subcategory ?? null, data.spentOn ?? toLocalDate(new Date())).catch(() => {});
     return { id: row.id };
   }
 
@@ -354,7 +355,7 @@ export async function upsertBudget(input: {
     const { error } = await supabase.from("budgets")
       .update({ planned: data.planned, updated_by: userId }).eq("id", existing.id);
     if (error) throw new Error(error.message);
-    syncBudgetAfterExpense(coupleId, data.category, data.subcategory ?? null, new Date().toISOString().slice(0, 10)).catch(() => {});
+    syncBudgetAfterExpense(coupleId, data.category, data.subcategory ?? null, toLocalDate(new Date())).catch(() => {});
     return { id: existing.id };
   }
   const { data: row, error } = await supabase.from("budgets")

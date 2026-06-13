@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { LayoutDashboard, Heart, Wallet, MessageCircle, Trash2, ChevronDown, User, Pencil, Plus } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
-import { toTitleCase } from "@/lib/utils";
+import { toTitleCase, toLocalDate } from "@/lib/utils";
 import { getMe } from "@/lib/couple.functions";
 import { ChatPanel } from "@/components/ChatPanel";
 import { AddTaskDialog, type NewTask } from "@/components/AddTaskDialog";
@@ -593,8 +593,8 @@ function Index() {
     next.setMonth(next.getMonth() + 1);
     const remaining = Math.max(0, emi.remaining - 1);
     try {
-      await createExpenseFn({ itemName: emi.title + " EMI", category: "Loans", amount: emi.monthly, paidByLabel: emi.owner, spentOn: new Date().toISOString().slice(0,10), isIncome: false });
-      await updateEmiSrv({ id, remainingMonths: remaining, nextDue: next.toISOString().slice(0,10) });
+      await createExpenseFn({ itemName: emi.title + " EMI", category: "Loans", amount: emi.monthly, paidByLabel: emi.owner, spentOn: toLocalDate(new Date()), isIncome: false });
+      await updateEmiSrv({ id, remainingMonths: remaining, nextDue: toLocalDate(next) });
       qc.invalidateQueries({ queryKey: ["emis", coupleId] });
       qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
       toast.success("Marked paid for this term");
@@ -606,7 +606,7 @@ function Index() {
     next.setMonth(next.getMonth() - 1);
     const remaining = emi.remaining + 1;
     try {
-      await updateEmiSrv({ id, remainingMonths: remaining, nextDue: next.toISOString().slice(0,10) });
+      await updateEmiSrv({ id, remainingMonths: remaining, nextDue: toLocalDate(next) });
       qc.invalidateQueries({ queryKey: ["emis", coupleId] });
       toast.success("Payment reverted");
     } catch (e) { onErr(e, "Failed to revert payment"); }

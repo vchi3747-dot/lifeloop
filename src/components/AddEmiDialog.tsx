@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { cn, toLocalDate } from "@/lib/utils";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 
 export type Frequency = "daily" | "weekly" | "monthly" | "every_2_months" | "every_3_months" | "every_6_months";
@@ -101,7 +101,7 @@ export function AddEmiDialog({
       title: title.trim(),
       monthly: m,
       remainingMonths: r,
-      nextDue: date ? date.toISOString().slice(0, 10) : null,
+      nextDue: date ? toLocalDate(date) : null,
       ownerLabel: owner,
       frequency,
     };

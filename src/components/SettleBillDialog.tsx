@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { cn, toLocalDate } from "@/lib/utils";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 
 export type NewSettlement = {
@@ -69,7 +69,7 @@ export function SettleBillDialog({
       ...(editData ? { id: editData.id } : {}),
       fromLabel, toLabel,
       amount: n,
-      settledOn: date.toISOString().slice(0, 10),
+      settledOn: toLocalDate(date),
       note: note.trim(),
     });
     onOpenChange(false);

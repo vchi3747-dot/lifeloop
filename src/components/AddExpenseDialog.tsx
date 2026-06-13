@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { cn, toLocalDate } from "@/lib/utils";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 
 export type NewExpense = {
@@ -120,7 +120,7 @@ export function AddExpenseDialog({
       subcategory: subcategory.trim() || undefined,
       paidBy,
       notes: notes.trim(),
-      spentOn: date.toISOString().slice(0, 10),
+      spentOn: toLocalDate(date),
       isIncome,
     });
     onOpenChange(false);
