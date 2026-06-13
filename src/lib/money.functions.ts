@@ -502,3 +502,89 @@ export async function deleteEmi(input: { id: string }) {
   if (error) throw new Error(error.message);
   return { ok: true };
 }
+
+// ---------- EMERGENCY ACCOUNTS ----------
+export async function listEmergencyAccounts() {
+  const { data, error } = await supabase
+    .from("emergency_accounts")
+    .select("id, owner_label, bank_name, account_id, goal_name, goal_amount, current_balance, details, created_at")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return { accounts: data ?? [] };
+}
+
+export async function createEmergencyAccount(input: {
+  ownerLabel?: string;
+  bankName?: string;
+  accountId?: string;
+  goalName?: string;
+  goalAmount?: number;
+  currentBalance?: number;
+  details?: string;
+}) {
+  const data = z.object({
+    ownerLabel: z.string().trim().min(1).max(60).default("Both"),
+    bankName: z.string().trim().min(1).max(120).default("Bank"),
+    accountId: z.string().trim().max(60).optional(),
+    goalName: z.string().trim().max(200).optional(),
+    goalAmount: z.number().min(0).max(1e9).default(0),
+    currentBalance: z.number().min(0).max(1e9).default(0),
+    details: z.string().trim().max(500).optional(),
+  }).parse(input ?? {});
+  const userId = await getCurrentUserId();
+  const coupleId = await getCoupleId(userId);
+  const { data: row, error } = await supabase.from("emergency_accounts").insert({
+    couple_id: coupleId,
+    created_by: userId,
+    owner_label: data.ownerLabel,
+    bank_name: data.bankName,
+    account_id: data.accountId ?? null,
+    goal_name: data.goalName ?? null,
+    goal_amount: data.goalAmount,
+    current_balance: data.currentBalance,
+    details: data.details ?? null,
+  } as any).select("id").single();
+  if (error) throw new Error(error.message);
+  return { id: row.id };
+}
+
+export async function updateEmergencyAccount(input: {
+  id: string;
+  ownerLabel?: string;
+  bankName?: string;
+  accountId?: string;
+  goalName?: string;
+  goalAmount?: number;
+  currentBalance?: number;
+  details?: string;
+}) {
+  const data = z.object({
+    id: z.string().uuid(),
+    ownerLabel: z.string().trim().min(1).max(60).optional(),
+    bankName: z.string().trim().min(1).max(120).optional(),
+    accountId: z.string().trim().max(60).optional(),
+    goalName: z.string().trim().max(200).optional(),
+    goalAmount: z.number().min(0).max(1e9).optional(),
+    currentBalance: z.number().min(0).max(1e9).optional(),
+    details: z.string().trim().max(500).optional(),
+  }).parse(input);
+  const userId = await getCurrentUserId();
+  const patch: any = { updated_by: userId };
+  if (data.ownerLabel !== undefined) patch.owner_label = data.ownerLabel;
+  if (data.bankName !== undefined) patch.bank_name = data.bankName;
+  if (data.accountId !== undefined) patch.account_id = data.accountId;
+  if (data.goalName !== undefined) patch.goal_name = data.goalName;
+  if (data.goalAmount !== undefined) patch.goal_amount = data.goalAmount;
+  if (data.currentBalance !== undefined) patch.current_balance = data.currentBalance;
+  if (data.details !== undefined) patch.details = data.details;
+  const { error } = await supabase.from("emergency_accounts").update(patch).eq("id", data.id);
+  if (error) throw new Error(error.message);
+  return { ok: true };
+}
+
+export async function deleteEmergencyAccount(input: { id: string }) {
+  const data = idSchema.parse(input);
+  const { error } = await supabase.from("emergency_accounts").delete().eq("id", data.id);
+  if (error) throw new Error(error.message);
+  return { ok: true };
+}

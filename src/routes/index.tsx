@@ -28,6 +28,7 @@ import {
   listBudgets, createBudget, updateBudget as updateBudgetFn, deleteBudget as deleteBudgetFn,
   listEmis, createEmi, updateEmi as updateEmiFn, deleteEmi as deleteEmiFn,
   listSettlements, createSettlement, updateSettlement as updateSettlementFn, deleteSettlement as deleteSettlementFn,
+  listEmergencyAccounts, createEmergencyAccount, updateEmergencyAccount as updateEmergencyAccountFn, deleteEmergencyAccount as deleteEmergencyAccountFn,
 } from "@/lib/money.functions";
 import { listCategories } from "@/lib/categories.functions";
 import { CategoriesDialog } from "@/components/CategoriesDialog";
@@ -37,6 +38,7 @@ import { SettleBillDialog, type NewSettlement, type SettlementEditData } from "@
 
 import { BudgetEditDialog, type BudgetEditData } from "@/components/BudgetEditDialog";
 import { AddEmiDialog, type NewEmi, type EmiEditData } from "@/components/AddEmiDialog";
+import { EmergencyAccounts, type EmergencyAccount } from "@/components/EmergencyAccounts";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
 import { CalendarPanel, type CalEvent } from "@/components/CalendarPanel";
@@ -160,7 +162,7 @@ function Index() {
   const hasPartnerName = !!(me?.partner?.name?.trim() || me?.profile?.partner_name?.trim());
   const partnerName = toTitleCase(me?.partner?.name || me?.profile?.partner_name) || "Partner";
   const [activeTab, setActiveTab] = useState<TabId>("home");
-  type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emi";
+  type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emi" | "emergency";
   const [moneySection, setMoneySection] = useState<MoneySection>("overview");
   const qc = useQueryClient();
   const listTasksFn = useServerFn(listTasks);
@@ -406,6 +408,10 @@ function Index() {
   const createSettlementFn = useServerFn(createSettlement);
   const updateSettlementSrv = useServerFn(updateSettlementFn);
   const deleteSettlementSrv = useServerFn(deleteSettlementFn);
+  const listEmergencyAccountsFn = useServerFn(listEmergencyAccounts);
+  const createEmergencyAccountFn = useServerFn(createEmergencyAccount);
+  const updateEmergencyAccountSrv = useServerFn(updateEmergencyAccountFn);
+  const deleteEmergencyAccountSrv = useServerFn(deleteEmergencyAccountFn);
 
   const { data: expensesData } = useQuery({ queryKey: ["expenses", coupleId], queryFn: () => listExpensesFn(), enabled: !!coupleId });
   const { data: billsData } = useQuery({ queryKey: ["bills", coupleId], queryFn: () => listBillsFn(), enabled: !!coupleId });
@@ -413,6 +419,7 @@ function Index() {
 
   const { data: emisData } = useQuery({ queryKey: ["emis", coupleId], queryFn: () => listEmisFn(), enabled: !!coupleId });
   const { data: settlementsData } = useQuery({ queryKey: ["settlements", coupleId], queryFn: () => listSettlementsFn(), enabled: !!coupleId });
+  const { data: emergencyAccountsData } = useQuery({ queryKey: ["emergency-accounts", coupleId], queryFn: () => listEmergencyAccountsFn(), enabled: !!coupleId });
 
   const expenses = useMemo(() => (expensesData?.expenses ?? []).map((r: any) => ({
     id: r.id, itemName: r.item_name ?? "", category: r.category ?? "", amount: Number(r.amount) || 0,
@@ -616,6 +623,80 @@ function Index() {
     catch (e) { onErr(e, "Failed to delete EMI"); }
   };
 
+  // Emergency accounts
+  const emergencyAccounts: EmergencyAccount[] = useMemo(() => (emergencyAccountsData?.accounts ?? []), [emergencyAccountsData]);
+
+  const addEmergencyAccount = async (a: {
+    ownerLabel: string;
+    bankName: string;
+    accountId?: string;
+    goalName?: string;
+    goalAmount?: number;
+    currentBalance?: number;
+    details?: string;
+  }) => {
+    try {
+      await createEmergencyAccountFn(a);
+      qc.invalidateQueries({ queryKey: ["emergency-accounts", coupleId] });
+      toast.success("Emergency account added");
+    } catch (e) { onErr(e, "Failed to add account"); }
+  };
+
+  const updateEmergencyAccount = async (a: {
+    id: string;
+    ownerLabel?: string;
+    bankName?: string;
+    accountId?: string;
+    goalName?: string;
+    goalAmount?: number;
+    currentBalance?: number;
+    details?: string;
+  }) => {
+    try {
+      await updateEmergencyAccountSrv(a);
+      qc.invalidateQueries({ queryKey: ["emergency-accounts", coupleId] });
+      toast.success("Account updated");
+    } catch (e) { onErr(e, "Failed to update account"); }
+  };
+
+  const deleteEmergencyAccount = async (id: string) => {
+    try { await deleteEmergencyAccountSrv({ id }); qc.invalidateQueries({ queryKey: ["emergency-accounts", coupleId] }); }
+    catch (e) { onErr(e, "Failed to delete account"); }
+  };
+
+  const addFundsToEmergency = async (accountId: string, amount: number, note?: string) => {
+    const acc = emergencyAccounts.find((a) => a.id === accountId);
+    if (!acc) return;
+    const newBalance = acc.current_balance + amount;
+    try {
+      await updateEmergencyAccountSrv({ id: accountId, currentBalance: newBalance, details: note || undefined });
+      qc.invalidateQueries({ queryKey: ["emergency-accounts", coupleId] });
+      toast.success(`${cur}${amount} added to ${acc.bank_name}`);
+    } catch (e) { onErr(e, "Failed to add funds"); }
+  };
+
+  const takeFundsFromEmergency = async (accountId: string, amount: number, note?: string) => {
+    const acc = emergencyAccounts.find((a) => a.id === accountId);
+    if (!acc) return;
+    const newBalance = Math.max(0, acc.current_balance - amount);
+    try {
+      await updateEmergencyAccountSrv({ id: accountId, currentBalance: newBalance, details: note || undefined });
+      qc.invalidateQueries({ queryKey: ["emergency-accounts", coupleId] });
+      toast.success(`${cur}${amount} taken from ${acc.bank_name}`);
+    } catch (e) { onErr(e, "Failed to take funds"); }
+  };
+
+  // Realtime sync for emergency accounts
+  useEffect(() => {
+    if (!coupleId) return;
+    const ch = supabase.channel(`emergency-accounts:${coupleId}`).on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "emergency_accounts", filter: `couple_id=eq.${coupleId}` },
+      () => qc.invalidateQueries({ queryKey: ["emergency-accounts", coupleId] }),
+    ).subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [coupleId, qc]);
+
   const { data: importantDatesData } = useQuery({
     queryKey: ["important-dates", coupleId],
     queryFn: () => listImportantDates(),
@@ -695,7 +776,7 @@ function Index() {
   }, [moneySection]);
 
   const moneySwipe = useSwipeSubTabs({
-    tabs: ["overview", "expenses", "bills", "budget", "emi"] as const,
+    tabs: ["overview", "expenses", "bills", "budget", "emi", "emergency"] as const,
     activeTab: moneySection,
     onTabChange: (t) => setMoneySection(t as MoneySection),
   });
@@ -917,6 +998,7 @@ function Index() {
                     { id: "budget", label: "Budget" },
 
                     { id: "emi", label: "EMIs" },
+                    { id: "emergency", label: "Emergency" },
                   ] as { id: MoneySection; label: string }[]).map((s) => {
                     const active = moneySection === s.id;
                     return (
@@ -1508,6 +1590,20 @@ function Index() {
               )}
 
 
+
+              {moneySection === "emergency" && (
+                <EmergencyAccounts
+                  accounts={emergencyAccounts}
+                  cur={cur}
+                  myName={myName}
+                  partnerName={partnerName}
+                  onAddAccount={addEmergencyAccount}
+                  onUpdateAccount={updateEmergencyAccount}
+                  onDeleteAccount={deleteEmergencyAccount}
+                  onAddFunds={addFundsToEmergency}
+                  onTakeFunds={takeFundsFromEmergency}
+                />
+              )}
 
               {moneySection === "emi" && (() => {
                 const activeEmis = emis.filter((e) => e.remaining > 0);
