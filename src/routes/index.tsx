@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -683,6 +683,17 @@ function Index() {
   }, [partnerSeenAt, partnerIsOnline]);
 
   const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
+  const moneyNavRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll nav so the active money tab is always visible
+  useEffect(() => {
+    if (!moneyNavRef.current) return;
+    const btn = moneyNavRef.current.querySelector(`[data-tab-id="${moneySection}"]`) as HTMLElement | null;
+    if (btn) {
+      btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [moneySection]);
+
   const moneySwipe = useSwipeSubTabs({
     tabs: ["overview", "expenses", "bills", "budget", "emi"] as const,
     activeTab: moneySection,
@@ -898,7 +909,7 @@ function Index() {
             <div id="money" className="rise-in flex flex-col min-h-0 overflow-y-auto gap-4 touch-pan-y" style={{ animationDelay: "200ms" }} {...moneySwipe} onTouchCancel={moneySwipe.onTouchCancel}>
               {/* Floating nav like LifePanel */}
               <nav className="shrink-0 sticky top-0 z-10 rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur">
-                <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div ref={moneyNavRef} className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {([
                     { id: "overview", label: "Overview" },
                     { id: "expenses", label: "Expenses" },
@@ -913,6 +924,7 @@ function Index() {
                         key={s.id}
                         type="button"
                         onClick={() => setMoneySection(s.id)}
+                        data-tab-id={s.id}
                         className={`relative shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
                           active
                             ? "border-ambient/50 bg-ambient-dim text-ambient shadow-glow"

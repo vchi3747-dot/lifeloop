@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect, type ReactNode } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -96,6 +96,16 @@ export function LifePanel(props: LifePanelProps) {
     activeTab: activeSubTab,
     onTabChange: (t) => setActiveSubTab(t as LifeSubTab),
   });
+  const lifeNavRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll nav so the active tab is always visible
+  useEffect(() => {
+    if (!lifeNavRef.current) return;
+    const btn = lifeNavRef.current.querySelector(`[data-tab-id="${activeSubTab}"]`) as HTMLElement | null;
+    if (btn) {
+      btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [activeSubTab]);
   const qc = useQueryClient();
   const [editTask, setEditTask] = useState<any | null>(null);
   const [editReminder, setEditReminder] = useState<any | null>(null);
@@ -167,7 +177,7 @@ export function LifePanel(props: LifePanelProps) {
       <div className="flex-1 min-h-0 overflow-y-auto touch-pan-y" {...swipe} onTouchCancel={swipe.onTouchCancel}>
         {/* Sub-tab navigation */}
         <nav className="shrink-0 sticky top-0 z-10 rise-in rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur" style={{ animationDelay: "40ms" }}>
-          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div ref={lifeNavRef} className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {SUB_TABS.map((item) => {
               const active = activeSubTab === item.id;
               return (
@@ -176,6 +186,7 @@ export function LifePanel(props: LifePanelProps) {
                   type="button"
                   onClick={() => setActiveSubTab(item.id)}
                   aria-pressed={active}
+                  data-tab-id={item.id}
                   className={`relative shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 focus:ring-ring sm:px-4 ${
                     active
                       ? "border-ambient/50 bg-ambient-dim text-ambient shadow-glow"
