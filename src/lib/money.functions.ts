@@ -5,6 +5,7 @@ import { getCurrentUserId } from "@/lib/auth";
 import { ensureCouple } from "@/lib/couple.functions";
 import { toLocalDate } from "@/lib/utils";
 
+
 async function getCoupleId(userId: string) {
   return ensureCouple();
 }
@@ -30,6 +31,7 @@ export async function createExpense(input: {
   notes?: string;
   spentOn?: string;
   isIncome?: boolean;
+  emergencyAccountId?: string;
 }) {
   const data = z.object({
     itemName: z.string().trim().min(1).max(80),
@@ -40,6 +42,7 @@ export async function createExpense(input: {
     notes: z.string().trim().max(500).optional(),
     spentOn: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     isIncome: z.boolean().default(false),
+    emergencyAccountId: z.string().uuid().optional(),
   }).parse(input ?? {});
   const userId = await getCurrentUserId();
   const coupleId = await getCoupleId(userId);
@@ -55,6 +58,7 @@ export async function createExpense(input: {
   };
   if (data.spentOn) insert.spent_on = data.spentOn;
   if (data.subcategory) insert.subcategory = data.subcategory;
+  if (data.emergencyAccountId) insert.emergency_account_id = data.emergencyAccountId;
   const { data: row, error } = await supabase.from("expenses").insert(insert).select("id").single();
   if (error) throw new Error(error.message);
   syncBudgetAfterExpense(coupleId, data.category, data.subcategory ?? null, data.spentOn ?? toLocalDate(new Date())).catch(() => {});
@@ -501,6 +505,18 @@ export async function deleteEmi(input: { id: string }) {
   const { error } = await supabase.from("emis").delete().eq("id", data.id);
   if (error) throw new Error(error.message);
   return { ok: true };
+}
+
+// ---------- EMERGENCY STATEMENT ----------
+export async function getEmergencyStatement(input: { accountId: string }) {
+  const data = z.object({ accountId: z.string().uuid() }).parse(input);
+  const { data: expenses, error } = await supabase
+    .from("expenses")
+    .select("id, item_name, category, amount, paid_by_label, notes, spent_on, is_income, created_at")
+    .eq("emergency_account_id", data.accountId)
+    .order("spent_on", { ascending: false });
+  if (error) throw new Error(error.message);
+  return { transactions: expenses ?? [] };
 }
 
 // ---------- EMERGENCY ACCOUNTS ----------

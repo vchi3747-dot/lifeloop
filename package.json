@@ -27,6 +27,7 @@
     "android:run": "node scripts/build-android.cjs run",
     "icons:generate": "node scripts/generate-icons.cjs",
     "secrets:staging": "node scripts/set-staging-secrets.cjs",
+
     "secrets:list": "bunx wrangler secret list --name lyfelon",
     "secrets:list:staging": "bunx wrangler secret list --name lyfelon-staging"
   },

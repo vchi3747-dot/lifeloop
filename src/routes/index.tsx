@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
-import { LayoutDashboard, Heart, Wallet, MessageCircle, Trash2, ChevronDown, User, Pencil, Plus } from "lucide-react";
+import { LayoutDashboard, Heart, Wallet, MessageCircle, Trash2, ChevronDown, User, Pencil, Plus, ArrowRightLeft } from "lucide-react";
 import { useApp, useCurrencySymbol } from "@/lib/app-store";
 import { toTitleCase, toLocalDate } from "@/lib/utils";
 import { getMe } from "@/lib/couple.functions";
@@ -28,7 +28,7 @@ import {
   listBudgets, createBudget, updateBudget as updateBudgetFn, deleteBudget as deleteBudgetFn,
   listEmis, createEmi, updateEmi as updateEmiFn, deleteEmi as deleteEmiFn,
   listSettlements, createSettlement, updateSettlement as updateSettlementFn, deleteSettlement as deleteSettlementFn,
-  listEmergencyAccounts, createEmergencyAccount, updateEmergencyAccount as updateEmergencyAccountFn, deleteEmergencyAccount as deleteEmergencyAccountFn,
+  listEmergencyAccounts, createEmergencyAccount, updateEmergencyAccount as updateEmergencyAccountFn, deleteEmergencyAccount as deleteEmergencyAccountFn, getEmergencyStatement,
 } from "@/lib/money.functions";
 import { listCategories } from "@/lib/categories.functions";
 import { CategoriesDialog } from "@/components/CategoriesDialog";
@@ -39,6 +39,8 @@ import { SettleBillDialog, type NewSettlement, type SettlementEditData } from "@
 import { BudgetEditDialog, type BudgetEditData } from "@/components/BudgetEditDialog";
 import { AddEmiDialog, type NewEmi, type EmiEditData } from "@/components/AddEmiDialog";
 import { EmergencyAccounts, type EmergencyAccount } from "@/components/EmergencyAccounts";
+import { TransferDialog } from "@/components/TransferDialog";
+import { EmergencyStatementDialog } from "@/components/EmergencyStatementDialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { TimelinePanel } from "@/components/TimelinePanel";
 import { CalendarPanel, type CalEvent } from "@/components/CalendarPanel";
@@ -412,6 +414,7 @@ function Index() {
   const createEmergencyAccountFn = useServerFn(createEmergencyAccount);
   const updateEmergencyAccountSrv = useServerFn(updateEmergencyAccountFn);
   const deleteEmergencyAccountSrv = useServerFn(deleteEmergencyAccountFn);
+  const getEmergencyStatementFn = useServerFn(getEmergencyStatement);
 
   const { data: expensesData } = useQuery({ queryKey: ["expenses", coupleId], queryFn: () => listExpensesFn(), enabled: !!coupleId });
   const { data: billsData } = useQuery({ queryKey: ["bills", coupleId], queryFn: () => listBillsFn(), enabled: !!coupleId });
@@ -431,6 +434,21 @@ function Index() {
   const categoryNames = useMemo(() => (categoriesData?.categories ?? []).map((c: any) => c.name as string), [categoriesData]);
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
   const [expenseEditData, setExpenseEditData] = useState<NewExpense | null>(null);
+  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
+  const [statementDialogOpen, setStatementDialogOpen] = useState(false);  const [statementAccount, setStatementAccount] = useState<EmergencyAccount | null>(null);
+
+  const { data: statementData } = useQuery({
+    queryKey: ["emergency-statement", statementAccount?.id],
+    queryFn: () => getEmergencyStatementFn({ accountId: statementAccount!.id }),
+    enabled: !!statementAccount,
+  });
+  const statementTransactions = useMemo(() => (statementData?.transactions ?? []), [statementData]);
+
+  const onViewStatement = (acc: EmergencyAccount) => {
+    setStatementAccount(acc);
+    setStatementDialogOpen(true);
+  };
+
   const [billDialogOpen, setBillDialogOpen] = useState(false);
   const [settleDialogOpen, setSettleDialogOpen] = useState(false);
   const [emiDialogOpen, setEmiDialogOpen] = useState(false);
@@ -684,6 +702,55 @@ function Index() {
       qc.invalidateQueries({ queryKey: ["emergency-accounts", coupleId] });
       toast.success(`${cur}${amount} taken from ${acc.bank_name}`);
     } catch (e) { onErr(e, "Failed to take funds"); }
+  };
+
+  const transferFunds = async (data: {
+    mode: "toEmergency" | "fromEmergency";
+    amount: number;
+    emergencyAccountId: string;
+    note?: string;
+  }) => {
+    const acc = emergencyAccounts.find((a) => a.id === data.emergencyAccountId);
+    if (!acc) return;
+    try {
+      if (data.mode === "toEmergency") {
+        // Expense → Emergency: create expense + add to account
+        await createExpenseFn({
+          itemName: `Transfer to ${acc.bank_name}`,
+          category: "Transfer",
+          amount: data.amount,
+          paidByLabel: myName,
+          notes: data.note,
+          spentOn: toLocalDate(new Date()),
+          isIncome: false,
+          emergencyAccountId: data.emergencyAccountId,
+        });
+        await updateEmergencyAccountSrv({
+          id: data.emergencyAccountId,
+          currentBalance: acc.current_balance + data.amount,
+        });
+        toast.success(`${cur}${data.amount} transferred to ${acc.bank_name}`);
+      } else {
+        // Emergency → Expense: create income + deduct from account
+        await createExpenseFn({
+          itemName: `Withdrawal from ${acc.bank_name}`,
+          category: "Transfer",
+          amount: data.amount,
+          paidByLabel: myName,
+          notes: data.note,
+          spentOn: toLocalDate(new Date()),
+          isIncome: true,
+          emergencyAccountId: data.emergencyAccountId,
+        });
+        await updateEmergencyAccountSrv({
+          id: data.emergencyAccountId,
+          currentBalance: Math.max(0, acc.current_balance - data.amount),
+        });
+        toast.success(`${cur}${data.amount} withdrawn from ${acc.bank_name}`);
+      }
+      qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
+      qc.invalidateQueries({ queryKey: ["emergency-accounts", coupleId] });
+    } catch (e) { onErr(e, "Failed to transfer funds"); }
   };
 
   // Realtime sync for emergency accounts
@@ -1123,6 +1190,7 @@ function Index() {
                   cur={cur}
                   onAdd={() => setExpenseDialogOpen(true)}
                   onEditExpense={(e) => { setExpenseEditData({ id: e.id, itemName: e.itemName, amount: e.amount, category: e.category, paidBy: e.paidBy, notes: e.note, spentOn: e.spentOn, isIncome: e.isIncome, subcategory: e.subcategory ?? undefined }); setExpenseDialogOpen(true); }}
+                  onTransfer={emergencyAccounts.length > 0 ? () => setTransferDialogOpen(true) : undefined}
                 />
               )}
 
@@ -1619,6 +1687,7 @@ function Index() {
                   onDeleteAccount={deleteEmergencyAccount}
                   onAddFunds={addFundsToEmergency}
                   onTakeFunds={takeFundsFromEmergency}
+                  onViewStatement={onViewStatement}
                 />
               )}
 
@@ -1760,6 +1829,14 @@ function Index() {
       <AddWishDialog open={wishDialogOpen} onOpenChange={setWishDialogOpen} onAdd={addWish} />
       <AddReminderDialog open={reminderDialogOpen} onOpenChange={(v) => { setReminderDialogOpen(v); if (!v) setPrefillDate(null); }} onAdd={addReminder} initialDate={prefillDate} />
       <AddExpenseDialog open={expenseDialogOpen} onOpenChange={(v) => { setExpenseDialogOpen(v); if (!v) setExpenseEditData(null); }} onAdd={addExpense} myName={myName} partnerName={partnerName} categories={categoryNames.length ? categoryNames : ["Other"]} subcategories={(() => { const s = new Set<string>(); budgets.filter(b => b.subcategory).forEach(b => s.add(b.subcategory!)); return Array.from(s).sort(); })()} editData={expenseEditData} onDelete={deleteExpense} cur={cur} />
+      <TransferDialog
+        open={transferDialogOpen}
+        onOpenChange={setTransferDialogOpen}
+        emergencyAccounts={emergencyAccounts}
+        cur={cur}
+        myName={myName}
+        onTransfer={transferFunds}
+      />
       <AddBillDialog open={billDialogOpen} onOpenChange={(v) => { setBillDialogOpen(v); if (!v) setBillEditData(null); }} onAdd={addBill} myName={myName} partnerName={partnerName} editData={billEditData} onDelete={deleteBill} cur={cur} />
       <SettleBillDialog open={settleDialogOpen} onOpenChange={(v) => { setSettleDialogOpen(v); if (!v) setSettlementEditData(null); }} onAdd={addSettlement} myName={myName} partnerName={partnerName} editData={settlementEditData} onDelete={deleteSettlement} cur={cur} />
 
@@ -1772,6 +1849,13 @@ function Index() {
         onSave={saveBudgetItem}
         onDelete={deleteBudget}
         categories={categoryNames}
+      />
+      <EmergencyStatementDialog
+        open={statementDialogOpen}
+        onOpenChange={(v) => { setStatementDialogOpen(v); if (!v) setStatementAccount(null); }}
+        account={statementAccount}
+        transactions={statementTransactions}
+        cur={cur}
       />
       <CategoriesDialog open={categoriesDialogOpen} onOpenChange={setCategoriesDialogOpen} coupleId={coupleId} />
     </main>
@@ -1906,7 +1990,7 @@ type ExpenseRow = { id: string; itemName: string; category: string; amount: numb
 type BudgetRow = { id: string; category: string; planned: number; spent: number; period: string; subcategory: string | null };
 
 function ExpensesView({
-  expenses, budgets, view, setView, cur, onAdd, onEditExpense,
+  expenses, budgets, view, setView, cur, onAdd, onEditExpense, onTransfer,
 }: {
   expenses: ExpenseRow[];
   budgets: (BudgetRow & { period?: string })[];
@@ -1915,6 +1999,7 @@ function ExpensesView({
   cur: string;
   onAdd: () => void;
   onEditExpense: (e: ExpenseRow) => void;
+  onTransfer?: () => void;
 }) {
   const now = new Date();
   const curYear = now.getFullYear();
@@ -1972,6 +2057,12 @@ function ExpensesView({
               ))}
             </div>
             <button type="button" onClick={onAdd} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient hover:bg-ambient/15">+ Add</button>
+n            {onTransfer && (
+              <button type="button" onClick={onTransfer} className="rounded-md border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-500 hover:bg-amber-500/20 flex items-center gap-1">
+                <ArrowRightLeft className="h-3 w-3" />
+                Transfer
+              </button>
+            )}
           </div>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-background">

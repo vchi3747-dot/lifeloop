@@ -62,6 +62,7 @@ export function EmergencyAccounts({
   onDeleteAccount,
   onAddFunds,
   onTakeFunds,
+  onViewStatement,
 }: {
   accounts: EmergencyAccount[];
   cur: string;
@@ -89,6 +90,7 @@ export function EmergencyAccounts({
   onDeleteAccount: (id: string) => void;
   onAddFunds: (accountId: string, amount: number, note?: string) => void;
   onTakeFunds: (accountId: string, amount: number, note?: string) => void;
+  onViewStatement?: (account: EmergencyAccount) => void;
 }) {
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -232,7 +234,8 @@ export function EmergencyAccounts({
             return (
               <div
                 key={acc.id}
-                className="rounded-lg border border-border bg-background/35 p-3 transition-colors hover:border-ambient/30"
+                className="rounded-lg border border-border bg-background/35 p-3 transition-colors hover:border-ambient/30 cursor-pointer"
+                onClick={() => onViewStatement?.(acc)}
               >
                 {/* Account header */}
                 <div className="flex items-start justify-between gap-2 mb-2">
