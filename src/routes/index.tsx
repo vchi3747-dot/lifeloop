@@ -2057,7 +2057,7 @@ function ExpensesView({
               ))}
             </div>
             <button type="button" onClick={onAdd} className="rounded-md border border-ambient/35 bg-ambient-dim px-3 py-1.5 text-xs font-semibold text-ambient hover:bg-ambient/15">+ Add</button>
-n            {onTransfer && (
+            {onTransfer && (
               <button type="button" onClick={onTransfer} className="rounded-md border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-500 hover:bg-amber-500/20 flex items-center gap-1">
                 <ArrowRightLeft className="h-3 w-3" />
                 Transfer
