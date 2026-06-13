@@ -12,6 +12,8 @@ import { ChatPanel } from "@/components/ChatPanel";
 import { AddTaskDialog, type NewTask } from "@/components/AddTaskDialog";
 import { AddWishDialog, type NewWish } from "@/components/AddWishDialog";
 import { AddReminderDialog, type NewReminder } from "@/components/AddReminderDialog";
+  const revertEmiPayment = async (id: string) => {
+  };
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -590,8 +592,10 @@ function Index() {
     next.setMonth(next.getMonth() + 1);
     const remaining = Math.max(0, emi.remaining - 1);
     try {
+      await createExpenseFn({ itemName: emi.title + " EMI", category: "Loans", amount: emi.monthly, paidByLabel: emi.owner, spentOn: new Date().toISOString().slice(0,10), isIncome: false });
       await updateEmiSrv({ id, remainingMonths: remaining, nextDue: next.toISOString().slice(0,10) });
       qc.invalidateQueries({ queryKey: ["emis", coupleId] });
+      qc.invalidateQueries({ queryKey: ["expenses", coupleId] });
       toast.success("Marked paid for this term");
     } catch (e) { onErr(e, "Failed to update EMI"); }
   };
@@ -1825,7 +1829,7 @@ function ExpensesView({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs uppercase tracking-widest text-muted-foreground">Net in {periodLabel}</p>
-            <p className={`text-2xl font-light tabular-nums ${netTotal >= 0 ? "text-emerald-500" : "text-destructive"}`}>{netTotal >= 0 ? "+" : "2212"}{cur}{Math.abs(netTotal).toFixed(2)}</p>
+            <p className={`text-2xl font-light tabular-nums ${netTotal >= 0 ? "text-emerald-500" : "text-destructive"}`}>{netTotal >= 0 ? "+" : "-"}{cur}{Math.abs(netTotal).toFixed(2)}</p>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex rounded-full border border-border bg-background/40 p-0.5 text-xs">
