@@ -21,6 +21,7 @@ import { updateReminder } from "@/lib/reminders.functions";
 import { updateWish } from "@/lib/wishes.functions";
 import { ImportantDatesSection, type ImportantDate } from "@/components/ImportantDatesSection";
 import { createImportantDate, updateImportantDate, deleteImportantDate } from "@/lib/dates.functions";
+import { useSwipeSubTabs } from "@/hooks/use-swipe-sub-tabs";
 
 type Priority = "Low" | "Medium" | "High";
 export type Task = { id: string; title: string; owner: string; details: string; priority: Priority; dueDate: string | null; done: boolean; addedBy: string; updatedAt: string | null };
@@ -90,6 +91,11 @@ export function LifePanel(props: LifePanelProps) {
   } = props;
 
   const [activeSubTab, setActiveSubTab] = useState<LifeSubTab>("timeline");
+  const swipe = useSwipeSubTabs({
+    tabs: SUB_TABS.map((t) => t.id),
+    activeTab: activeSubTab,
+    onTabChange: (t) => setActiveSubTab(t as LifeSubTab),
+  });
   const qc = useQueryClient();
   const [editTask, setEditTask] = useState<any | null>(null);
   const [editReminder, setEditReminder] = useState<any | null>(null);
@@ -184,7 +190,7 @@ export function LifePanel(props: LifePanelProps) {
         </nav>
 
         {/* Sub-tab content */}
-        <div className="mt-4">
+        <div className="mt-4" {...swipe} onTouchCancel={swipe.onTouchCancel}>
         {activeSubTab === "timeline" && (
           <TimelinePanel coupleId={coupleId} myId={myId} myName={myName} partnerName={partnerName} />
         )}

@@ -45,6 +45,7 @@ import { LifePanel } from "@/components/LifePanel";
 import { ProfilePanel } from "@/components/ProfilePanel";
 import { listImportantDates } from "@/lib/dates.functions";
 import { getCoupleSeen } from "@/lib/chat.functions";
+import { useSwipeSubTabs } from "@/hooks/use-swipe-sub-tabs";
 import type { ImportantDate } from "@/components/ImportantDatesSection";
 
 function daysUntil(iso: string | null): number | null {
@@ -682,6 +683,11 @@ function Index() {
   }, [partnerSeenAt, partnerIsOnline]);
 
   const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
+  const moneySwipe = useSwipeSubTabs({
+    tabs: ["overview", "expenses", "bills", "budget", "emi"] as const,
+    activeTab: moneySection,
+    onTabChange: (t) => setMoneySection(t as MoneySection),
+  });
 
 
   return (
@@ -889,7 +895,7 @@ function Index() {
           )}
 
           {activeTab === "money" && (
-            <div id="money" className="rise-in flex flex-col min-h-0 overflow-y-auto gap-4" style={{ animationDelay: "200ms" }}>
+            <div id="money" className="rise-in flex flex-col min-h-0 overflow-y-auto gap-4" style={{ animationDelay: "200ms" }} {...moneySwipe} onTouchCancel={moneySwipe.onTouchCancel}>
               {/* Floating nav like LifePanel */}
               <nav className="shrink-0 sticky top-0 z-10 rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur">
                 <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
