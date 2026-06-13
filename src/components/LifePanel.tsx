@@ -164,7 +164,7 @@ export function LifePanel(props: LifePanelProps) {
   return (
     <div className="flex h-full flex-col">
       {/* Scrollable area with sticky nav */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto touch-pan-y" {...swipe} onTouchCancel={swipe.onTouchCancel}>
         {/* Sub-tab navigation */}
         <nav className="shrink-0 sticky top-0 z-10 rise-in rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur" style={{ animationDelay: "40ms" }}>
           <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -190,7 +190,7 @@ export function LifePanel(props: LifePanelProps) {
         </nav>
 
         {/* Sub-tab content */}
-        <div key={`life-content-${swipe.animKey}`} className={`mt-4 ${swipe.animClass}`} onAnimationEnd={swipe.clearAnim} {...swipe} onTouchCancel={swipe.onTouchCancel}>
+        <div key={`life-content-${swipe.animKey}`} className={`mt-4 ${swipe.animClass}`} onAnimationEnd={swipe.clearAnim}>
         {activeSubTab === "timeline" && (
           <TimelinePanel coupleId={coupleId} myId={myId} myName={myName} partnerName={partnerName} />
         )}

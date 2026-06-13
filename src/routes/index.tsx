@@ -895,7 +895,7 @@ function Index() {
           )}
 
           {activeTab === "money" && (
-            <div id="money" className="rise-in flex flex-col min-h-0 overflow-y-auto gap-4" style={{ animationDelay: "200ms" }} {...moneySwipe} onTouchCancel={moneySwipe.onTouchCancel}>
+            <div id="money" className="rise-in flex flex-col min-h-0 overflow-y-auto gap-4 touch-pan-y" style={{ animationDelay: "200ms" }} {...moneySwipe} onTouchCancel={moneySwipe.onTouchCancel}>
               {/* Floating nav like LifePanel */}
               <nav className="shrink-0 sticky top-0 z-10 rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur">
                 <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
