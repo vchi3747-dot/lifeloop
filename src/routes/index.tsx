@@ -763,7 +763,24 @@ function Index() {
     return new Date(partnerSeenAt).toLocaleDateString();
   }, [partnerSeenAt, partnerIsOnline]);
 
-  const monthlyTotal = expenses.reduce((s, e) => s + e.amount, 0) + bills.reduce((s, b) => s + b.amount, 0) + emis.reduce((s, e) => s + e.monthly, 0);
+
+  const netBreakdown = useMemo(() => {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+    const monthlyIncome = expenses
+      .filter((e: any) => e.isIncome && e.spentOn)
+      .filter((e: any) => { const d = new Date(e.spentOn); return d.getFullYear() === curYear && d.getMonth() === curMonth; })
+      .reduce((s: number, e: any) => s + e.amount, 0);
+    const monthlyExpense = expenses
+      .filter((e: any) => !e.isIncome && e.spentOn)
+      .filter((e: any) => { const d = new Date(e.spentOn); return d.getFullYear() === curYear && d.getMonth() === curMonth; })
+      .reduce((s: number, e: any) => s + e.amount, 0);
+    const billsTotal = bills.reduce((s: number, b: any) => s + b.amount, 0);
+    const emisTotal = emis.reduce((s: number, e: any) => s + e.monthly, 0);
+    return { monthlyIncome, monthlyExpense, billsTotal, emisTotal, net: monthlyIncome - monthlyExpense - billsTotal - emisTotal };
+  }, [expenses, bills, emis]);
+
   const moneyNavRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll nav so the active money tab is always visible
@@ -1025,7 +1042,7 @@ function Index() {
                 <div key={`money-content-${moneySwipe.animKey}`} className={`h-full rounded-xl border border-border bg-panel p-4 sm:p-6 ${moneySwipe.animClass}`} onAnimationEnd={moneySwipe.clearAnim}>
               {moneySection === "overview" && (
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                  <MoneyStat label="Monthly out" value={`${cur}${monthlyTotal}`} hint={`${expenses.length + bills.length + emis.length} items`} onClick={() => setMoneySection("expenses")} />
+                  <MoneyStat label="Net" value={`${cur}${netBreakdown.net.toFixed(0)}`} hint={`Income ${cur}${netBreakdown.monthlyIncome.toFixed(0)} · Out ${cur}${(netBreakdown.monthlyExpense + netBreakdown.billsTotal + netBreakdown.emisTotal).toFixed(0)}`} onClick={() => setMoneySection("expenses")} />
                   <MoneyStat
                     label="Budget used"
                     value={`${(() => {
