@@ -928,7 +928,7 @@ function Index() {
 
               {/* Content card */}
               <div className="rounded-2xl bg-console p-1 shadow-console">
-                <div className="h-full rounded-xl border border-border bg-panel p-4 sm:p-6">
+                <div key={`money-content-${moneySwipe.animKey}`} className={`h-full rounded-xl border border-border bg-panel p-4 sm:p-6 ${moneySwipe.animClass}`} onAnimationEnd={moneySwipe.clearAnim}>
               {moneySection === "overview" && (
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                   <MoneyStat label="Monthly out" value={`${cur}${monthlyTotal}`} hint={`${expenses.length + bills.length + emis.length} items`} onClick={() => setMoneySection("expenses")} />

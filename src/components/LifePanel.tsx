@@ -190,7 +190,7 @@ export function LifePanel(props: LifePanelProps) {
         </nav>
 
         {/* Sub-tab content */}
-        <div className="mt-4" {...swipe} onTouchCancel={swipe.onTouchCancel}>
+        <div key={`life-content-${swipe.animKey}`} className={`mt-4 ${swipe.animClass}`} onAnimationEnd={swipe.clearAnim} {...swipe} onTouchCancel={swipe.onTouchCancel}>
         {activeSubTab === "timeline" && (
           <TimelinePanel coupleId={coupleId} myId={myId} myName={myName} partnerName={partnerName} />
         )}
