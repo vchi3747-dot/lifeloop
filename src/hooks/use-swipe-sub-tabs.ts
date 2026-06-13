@@ -4,9 +4,9 @@ import { useCallback, useRef, useState } from "react";
  * A hook that provides onTouchStart/onTouchEnd handlers for swipe-based
  * sub-tab navigation, plus an animKey and animClass for slide animations.
  *
- * Direction logic:
- *   Swipe left  (dx < 0) → previous tab, animates in from left  (slide-in-left)
- *   Swipe right (dx > 0) → next tab,     animates in from right (slide-in-right)
+ * Standard pager convention:
+ *   Swipe left  (dx < 0) → next (right) tab,  animates in from right   (slide-in-right)
+ *   Swipe right (dx > 0) → prev (left)  tab,  animates in from left    (slide-in-left)
  */
 export function useSwipeSubTabs<T extends string>({
   tabs,
@@ -44,18 +44,18 @@ export function useSwipeSubTabs<T extends string>({
       if (idx === -1) return;
 
       if (dx < 0) {
-        // Swipe left → previous tab, content slides in from the left
-        if (idx > 0) {
-          setAnimClass("slide-in-left");
-          setAnimKey((k) => k + 1);
-          onTabChange(tabs[idx - 1]);
-        }
-      } else {
-        // Swipe right → next tab, content slides in from the right
+        // Swipe left → next (right) tab, content slides in from right
         if (idx < tabs.length - 1) {
           setAnimClass("slide-in-right");
           setAnimKey((k) => k + 1);
           onTabChange(tabs[idx + 1]);
+        }
+      } else {
+        // Swipe right → previous (left) tab, content slides in from left
+        if (idx > 0) {
+          setAnimClass("slide-in-left");
+          setAnimKey((k) => k + 1);
+          onTabChange(tabs[idx - 1]);
         }
       }
     },
