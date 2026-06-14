@@ -31,10 +31,20 @@ function SettingsPage() {
     setOpenSection((prev) => (prev === id ? null : id));
   };
 
-  // Scroll to top on mount
+  // Scroll to top on mount + auto-open section from URL hash
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    scrollRef.current?.scrollTo(0, 0);
+    const hash = window.location.hash.replace("#", "");
+    if (hash) {
+      setOpenSection(hash);
+      // Small delay for the collapsible animation before scrolling
+      setTimeout(() => {
+        const el = document.getElementById(hash);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 100);
+    } else {
+      scrollRef.current?.scrollTo(0, 0);
+    }
   }, []);
 
   // Android hardware back button → go home
@@ -97,6 +107,7 @@ function SettingsPage() {
         <div ref={scrollRef} className="flex-1 overflow-y-auto pb-28 space-y-0">
 
         {/* Currency */}
+        <div id="currency">
         <CollapsibleSection icon={<Coins className="h-4 w-4" />} title="Currency" subtitle="Used across money manager" isOpen={openSection === "currency"} onToggle={() => toggleSection("currency")}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {CURRENCIES.map((c) => {
@@ -119,8 +130,10 @@ function SettingsPage() {
             })}
           </div>
         </CollapsibleSection>
+        </div>
 
         {/* Theme */}
+        <div id="theme">
         <CollapsibleSection icon={<Palette className="h-4 w-4" />} title="Theme" subtitle="Pick the mood of your console" isOpen={openSection === "theme"} onToggle={() => toggleSection("theme")}>
           <div className="grid gap-2 sm:grid-cols-2">
             {THEMES.map((t) => {
@@ -143,8 +156,10 @@ function SettingsPage() {
             })}
           </div>
         </CollapsibleSection>
+        </div>
 
         {/* Security */}
+        <div id="security">
         <CollapsibleSection icon={<ShieldCheck className="h-4 w-4" />} title="App lock" subtitle="PIN, biometric & Face unlock" isOpen={openSection === "security"} onToggle={() => toggleSection("security")}>
           <div className="space-y-3">
             <div className="rounded-xl border border-border bg-background/40 p-3 backdrop-blur">
@@ -224,11 +239,18 @@ function SettingsPage() {
             </div>
           </div>
         </CollapsibleSection>
+        </div>
 
+        <div id="profile">
         <ProfileSection isOpen={openSection === "profile"} onToggle={() => toggleSection("profile")} />
 
-        <CoupleSection isOpen={openSection === "couple"} onToggle={() => toggleSection("couple")} />
+        </div>
 
+        <div id="couple">
+        <CoupleSection isOpen={openSection === "couple"} onToggle={() => toggleSection("couple")} />
+        </div>
+
+        <div id="account">
         <CollapsibleSection icon={<Lock className="h-4 w-4" />} title="Account" subtitle="Sign out, change email, or delete your account" isOpen={openSection === "account"} onToggle={() => toggleSection("account")}>
           <div className="space-y-4">
             <button
@@ -251,6 +273,7 @@ function SettingsPage() {
             </div>
           </div>
         </CollapsibleSection>
+        </div>
       </div>
       </main>
     </div>

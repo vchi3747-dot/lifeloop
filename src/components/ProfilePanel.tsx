@@ -76,25 +76,25 @@ export function ProfilePanel() {
           icon={<Heart className="h-4 w-4" />}
           label="Partner"
           description={partner ? "Manage couple" : "Connect with partner"}
-          to="/settings"
+          to="/settings#couple"
         />
         <QuickLink
           icon={<ShieldCheck className="h-4 w-4" />}
           label="Security"
           description={`${app.lock.pin ? "PIN set" : "No PIN"} · ${app.lock.biometricEnabled ? "Bio enabled" : "Bio off"}`}
-          to="/settings"
+          to="/settings#security"
         />
         <QuickLink
           icon={<Palette className="h-4 w-4" />}
           label="Preferences"
           description={`${CURRENCIES.find((c) => c.code === app.currency)?.symbol ?? app.currency} · ${THEMES.find((t) => t.id === app.theme)?.label ?? app.theme}`}
-          to="/settings"
+          to="/settings#currency"
         />
         <QuickLink
           icon={<Mail className="h-4 w-4" />}
           label="Account"
           description="Email, sign out, delete"
-          to="/settings"
+          to="/settings#account"
         />
         <button
           type="button"
