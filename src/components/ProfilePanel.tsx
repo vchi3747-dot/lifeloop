@@ -1,19 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Settings, User, Heart, ArrowRight, ShieldCheck, Palette, Mail, LogOut } from "lucide-react";
 import { CURRENCIES, THEMES, useApp } from "@/lib/app-store";
 import { getMe } from "@/lib/couple.functions";
 
 export function ProfilePanel() {
   const app = useApp();
-  const navigate = useNavigate();
   const { data, isLoading } = useQuery({ queryKey: ["me-couple"], queryFn: () => getMe() });
   const profile = data?.profile as any;
   const couple = data?.couple as any;
   const partner = data?.partner as any;
   const email = app.auth.user?.email ?? app.auth.phone ?? "—";
-
-  const goToEditProfile = () => navigate({ to: "/settings/profile/edit" });
 
   return (
     <div className="flex flex-col gap-4 pb-24">
@@ -63,10 +60,9 @@ export function ProfilePanel() {
 
       {/* Quick links grid */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <button
-          type="button"
-          onClick={goToEditProfile}
-          className="flex flex-col gap-1.5 rounded-xl border border-border bg-panel p-3 text-left transition hover:border-ambient/40 hover:bg-ambient-dim/20"
+        <Link
+          to="/settings/profile/edit"
+          className="flex flex-col gap-1.5 rounded-xl border border-border bg-panel p-3 transition hover:border-ambient/40 hover:bg-ambient-dim/20"
         >
           <span className="flex items-center gap-2">
             <span className="rounded-full border border-ambient/30 bg-ambient-dim p-1.5 text-ambient">
@@ -75,7 +71,7 @@ export function ProfilePanel() {
             <span className="text-sm font-semibold text-foreground">Edit profile</span>
           </span>
           <p className="text-xs text-muted-foreground/80">Name, DOB, partner details</p>
-        </button>
+        </Link>
         <QuickLink
           icon={<Heart className="h-4 w-4" />}
           label="Partner"
