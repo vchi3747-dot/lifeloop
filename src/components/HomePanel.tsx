@@ -73,18 +73,6 @@ function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: 
     return Star;
   };
 
-  const countdownNumber = (dateStr: string): number => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const date = new Date(dateStr + "T00:00:00");
-    const diff = Math.round((date.getTime() - today.getTime()) / 86400000);
-    if (diff < 0) {
-      const next = new Date(today.getFullYear(), date.getMonth(), date.getDate());
-      if (next <= today) next.setFullYear(next.getFullYear() + 1);
-      return Math.round((next.getTime() - today.getTime()) / 86400000);
-    }
-    return diff;
-  };
-
   return (
     <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "185ms" }}>
       <div className="rounded-xl border border-border bg-panel p-4">
@@ -100,34 +88,19 @@ function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: 
             View all <ArrowRight className="h-3 w-3" />
           </button>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-1.5">
           {sorted.map((d: any) => {
             const Icon = iconFor(d.category);
-            const cd = countdownNumber(d.date);
-            const today = new Date(); today.setHours(0, 0, 0, 0);
-            const date = new Date(d.date + "T00:00:00");
-            const isToday = date.getTime() === today.getTime();
-            const isTomorrow = cd === 1 && !isToday;
+            const cd = countdownLabel(d.date);
             return (
-              <div
-                key={d.id}
-                className={`relative overflow-hidden rounded-xl border ${isToday ? "border-ambient/50 bg-ambient-dim shadow-glow" : "border-border bg-background/35"} p-3 transition-colors hover:border-ambient/45`}
-              >
-                <div className="flex items-start justify-between">
-                  <Icon className={`h-4 w-4 ${isToday ? "text-ambient" : "text-muted-foreground"}`} />
+              <div key={d.id} className="flex items-center justify-between rounded-lg border border-border bg-background/35 px-3 py-2 transition-colors hover:border-ambient/45">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-ambient" />
+                  <span className="text-sm text-foreground truncate">{d.title}</span>
                 </div>
-                <div className={`mt-3 text-3xl font-bold tabular-nums tracking-tight ${isToday ? "text-ambient" : cd <= 7 ? "text-amber-400" : "text-foreground"}`}>
-                  {isToday ? "🎉" : isTomorrow ? "1" : cd}
-                </div>
-                <p className={`text-[0.55rem] uppercase tracking-widest ${isToday ? "text-ambient" : "text-muted-foreground"}`}>
-                  {isToday ? "Today!" : isTomorrow ? "day to go" : `${"days"}`}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-foreground truncate">{d.title}</p>
-                {cd <= 7 && !isToday && (
-                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-400/40">
-                    <div className="h-full bg-amber-400" style={{ width: `${Math.max(10, 100 - (cd / 7) * 100)}%` }} />
-                  </div>
-                )}
+                <span className="shrink-0 ml-2 text-xs font-semibold tabular-nums text-ambient">
+                  {cd}
+                </span>
               </div>
             );
           })}
