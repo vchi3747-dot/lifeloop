@@ -17,18 +17,29 @@ interface MessagePayload {
   };
 }
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
 serve(async (req: Request) => {
+  // Handle CORS preflight
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
   try {
     // Only accept POST
     if (req.method !== "POST") {
-      return new Response("Method not allowed", { status: 405 });
+      return new Response("Method not allowed", { status: 405, headers: corsHeaders });
     }
 
     const payload: MessagePayload = await req.json();
     const { record } = payload;
 
     if (!record?.couple_id || !record?.sender_id || !record?.body) {
-      return new Response("Invalid payload", { status: 400 });
+      return new Response("Invalid payload", { status: 400, headers: corsHeaders });
     }
 
     // Get service role key from env
@@ -38,7 +49,7 @@ serve(async (req: Request) => {
 
     if (!fcmServiceAccountKey) {
       console.error("[send-chat-push] FCM_SERVICE_ACCOUNT_KEY not set");
-      return new Response("FCM not configured", { status: 500 });
+      return new Response("FCM not configured", { status: 500, headers: corsHeaders });
     }
 
     // Create admin client to query partner's tokens
@@ -53,7 +64,7 @@ serve(async (req: Request) => {
 
     if (memberErr || !members?.length) {
       console.log("[send-chat-push] No partner found or error:", memberErr);
-      return new Response("No partner", { status: 200 });
+      return new Response("No partner", { status: 200, headers: corsHeaders });
     }
 
     const partnerId = members[0].user_id;
@@ -66,7 +77,7 @@ serve(async (req: Request) => {
 
     if (tokenErr || !tokens?.length) {
       console.log("[send-chat-push] No tokens for partner:", partnerId);
-      return new Response("No tokens", { status: 200 });
+      return new Response("No tokens", { status: 200, headers: corsHeaders });
     }
 
     // Get sender's name for notification body
@@ -138,7 +149,7 @@ serve(async (req: Request) => {
 
     if (!tokenRes.ok) {
       console.error("[send-chat-push] Failed to get access token:", await tokenRes.text());
-      return new Response("Token exchange failed", { status: 500 });
+      return new Response("Token exchange failed", { status: 500, headers: corsHeaders });
     }
 
     const tokenData = await tokenRes.json();
@@ -203,10 +214,10 @@ serve(async (req: Request) => {
     console.log(`[send-chat-push] Sent ${sentCount}/${tokens.length} notifications`);
     return new Response(JSON.stringify({ sent: sentCount }), {
       status: 200,
-      headers: { "Content-Type": "application/json" },
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
     console.error("[send-chat-push] Unexpected error:", e);
-    return new Response("Internal error", { status: 500 });
+    return new Response("Internal error", { status: 500, headers: corsHeaders });
   }
 });
