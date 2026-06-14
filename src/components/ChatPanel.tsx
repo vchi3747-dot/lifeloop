@@ -46,7 +46,6 @@ export function ChatPanel({
 }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
   const [, forceTick] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
   const [replyingTo, setReplyingTo] = useState<{ id: string; body: string; senderName: string } | null>(null);
@@ -177,20 +176,18 @@ export function ChatPanel({
     toast.success("Code copied");
   };
 
-  const send = async () => {
+  const send = () => {
     const body = draft.trim();
     if (!body) return;
-    setBusy(true);
-    try {
-      await sendMessage({ body, replyToId: replyingTo?.id ?? null });
-      setDraft("");
-      setReplyingTo(null);
-      qc.invalidateQueries({ queryKey: ["messages", coupleId] });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to send");
-    } finally {
-      setBusy(false);
-    }
+    const text = body;
+    const replyId = replyingTo?.id ?? null;
+    // Optimistic: clear UI instantly
+    setDraft("");
+    setReplyingTo(null);
+    // Fire and forget — realtime channel will pick up the real message
+    sendMessage({ body: text, replyToId: replyId }).catch((e) =>
+      toast.error(e instanceof Error ? e.message : "Failed to send"),
+    );
   };
 
   const messages = (data?.messages ?? []) as unknown as Msg[];
@@ -591,18 +588,17 @@ export function ChatPanel({
                   }
                 }}
                 rows={1}
-                disabled={busy}
                 placeholder={`Message ${partnerName}…`}
                 className="flex-1 resize-none rounded-xl border border-border bg-background/60 px-3 py-2.5 text-sm outline-none focus:border-ambient focus:ring-2 focus:ring-ring disabled:opacity-60"
               />
               <button
                 type="button"
                 onClick={send}
-                disabled={busy || !draft.trim()}
+                disabled={!draft.trim()}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-ambient text-ambient-foreground shadow-glow transition hover:brightness-110 disabled:opacity-50"
                 aria-label="Send"
               >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                <Send className="h-4 w-4" />
               </button>
             </div>
           </div>
