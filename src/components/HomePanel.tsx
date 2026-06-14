@@ -500,16 +500,18 @@ export function HomePanel({
       )}
 
       {/* Shopping List */}
-      {coupleId && shoppingTotal > 0 && (
+      {coupleId && (
         <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "183ms" }}>
           <div className="rounded-xl border border-border bg-panel p-4">
             <div className="mb-3 flex items-center justify-between">
               <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                 <ShoppingCart className="h-3.5 w-3.5 text-ambient" /> Shopping list
               </p>
-              <span className="rounded-full border border-ambient/30 bg-ambient-dim px-2 py-0.5 text-[0.55rem] font-semibold tabular-nums text-ambient">
-                {shoppingTotal} items
-              </span>
+              {shoppingTotal > 0 && (
+                <span className="rounded-full border border-ambient/30 bg-ambient-dim px-2 py-0.5 text-[0.55rem] font-semibold tabular-nums text-ambient">
+                  {shoppingTotal} items
+                </span>
+              )}
             </div>
             <ShoppingListPanel
               coupleId={coupleId}
@@ -519,24 +521,31 @@ export function HomePanel({
             >
               <button
                 type="button"
-                className="w-full cursor-pointer"
+                className="w-full cursor-pointer text-left"
               >
-                <div className="space-y-1.5">
-                  {shoppingItems.map((item: any) => (
-                    <div key={item.id} className="flex items-center gap-2 rounded-lg border border-border bg-background/35 px-2.5 py-1.5">
-                      <span className="h-3.5 w-3.5 shrink-0 rounded border border-border" />
-                      <span className="text-sm text-foreground">{item.title}</span>
-                      <span className="ml-auto text-[0.6rem] text-muted-foreground tabular-nums">
-                        {item.quantity}× {item.unit}
-                      </span>
-                    </div>
-                  ))}
-                  {shoppingTotal > 5 && (
-                    <p className="text-center text-xs text-muted-foreground">
-                      +{shoppingTotal - 5} more items
-                    </p>
-                  )}
-                </div>
+                {shoppingTotal > 0 ? (
+                  <div className="space-y-1.5">
+                    {shoppingItems.map((item: any) => (
+                      <div key={item.id} className="flex items-center gap-2 rounded-lg border border-border bg-background/35 px-2.5 py-1.5">
+                        <span className="h-3.5 w-3.5 shrink-0 rounded border border-border" />
+                        <span className="text-sm text-foreground">{item.title}</span>
+                        <span className="ml-auto text-[0.6rem] text-muted-foreground tabular-nums">
+                          {item.quantity}× {item.unit}
+                        </span>
+                      </div>
+                    ))}
+                    {shoppingTotal > 5 && (
+                      <p className="text-center text-xs text-muted-foreground">
+                        +{shoppingTotal - 5} more items
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 rounded-lg border border-dashed border-border bg-background/20 px-3 py-4 text-center">
+                    <Plus className="h-4 w-4 shrink-0 text-ambient" />
+                    <p className="text-sm text-muted-foreground">Tap to add grocery items</p>
+                  </div>
+                )}
               </button>
             </ShoppingListPanel>
           </div>
