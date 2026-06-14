@@ -64,20 +64,19 @@ export function ImportantDatesSection({
 
   const sorted = useMemo(() => {
     const now = new Date(); now.setHours(0, 0, 0, 0);
+    const nextOccurrence = (dateStr: string) => {
+      const d = new Date(dateStr + "T00:00:00");
+      if (d > now) return d;
+      // Try this year first
+      const thisYear = new Date(now.getFullYear(), d.getMonth(), d.getDate());
+      if (thisYear > now) return thisYear;
+      // This year's date already passed — jump to next year
+      thisYear.setFullYear(thisYear.getFullYear() + 1);
+      return thisYear;
+    };
     return [...dates]
       .filter((d) => d.active)
-      .sort((a, b) => {
-        const aDate = new Date(a.date + "T00:00:00");
-        const bDate = new Date(b.date + "T00:00:00");
-        // Compute next occurrence for past dates
-        const aNext = aDate <= now
-          ? new Date(now.getFullYear() + 1, aDate.getMonth(), aDate.getDate())
-          : aDate;
-        const bNext = bDate <= now
-          ? new Date(now.getFullYear() + 1, bDate.getMonth(), bDate.getDate())
-          : bDate;
-        return aNext.getTime() - bNext.getTime();
-      });
+      .sort((a, b) => nextOccurrence(a.date).getTime() - nextOccurrence(b.date).getTime());
   }, [dates]);
 
   const handleEditSave = async (d: NewDate & { id?: string }) => {

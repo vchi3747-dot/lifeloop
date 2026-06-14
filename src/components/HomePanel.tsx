@@ -41,24 +41,26 @@ function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: 
     queryFn: () => listImportantDates(),
     enabled: !!coupleId,
   });
+  const nextOccurrence = (dateStr: string) => {
+    const d = new Date(dateStr + "T00:00:00");
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    if (d > now) return d;
+    // Try this year first
+    const thisYear = new Date(now.getFullYear(), d.getMonth(), d.getDate());
+    if (thisYear > now) return thisYear;
+    // This year's date already passed — jump to next year
+    thisYear.setFullYear(thisYear.getFullYear() + 1);
+    return thisYear;
+  };
+
   const sorted = useMemo(() => {
     const now = new Date(); now.setHours(0, 0, 0, 0);
     const real = ((data?.dates ?? []) as any[])
       .filter((d: any) => d.active !== false)
-      .map((d: any) => {
-        const date = new Date(d.date + "T00:00:00");
-        const next = date <= now
-          ? new Date(now.getFullYear() + 1, date.getMonth(), date.getDate())
-          : date;
-        return { ...d, nextDate: next };
-      });
-    const virt = virtualDates.map((d) => {
-      const date = new Date(d.date + "T00:00:00");
-      const next = date <= now
-        ? new Date(now.getFullYear() + 1, date.getMonth(), date.getDate())
-        : date;
-      return { ...d, nextDate: next, active: true };
-    });
+      .map((d: any) => ({ ...d, nextDate: nextOccurrence(d.date) }));
+    const virt = virtualDates.map((d) => ({
+      ...d, nextDate: nextOccurrence(d.date), active: true,
+    }));
     return [...real, ...virt]
       .sort((a: any, b: any) => a.nextDate.getTime() - b.nextDate.getTime())
       .slice(0, 3);
