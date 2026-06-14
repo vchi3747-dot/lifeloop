@@ -737,7 +737,7 @@ export function ChatPanel({
               <button
                 type="button"
                 onClick={send}
-                disabled={busy || !draft.trim()}
+                disabled={busy || (!draft.trim() && !selectedFile)}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-ambient text-ambient-foreground shadow-glow transition hover:brightness-110 disabled:opacity-50"
                 aria-label="Send"
               >
