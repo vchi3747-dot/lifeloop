@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Lock, Send, BookmarkPlus, Check, CheckCheck, X as XIcon, Sparkles, UserPlus, ArrowRight, Copy, Share2, Reply, Paperclip, FileText, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listMessages, sendMessage, markChatSeen, getCoupleSeen } from "@/lib/chat.functions";
 import { createCouple, joinCouple } from "@/lib/couple.functions";
 import { createVaultItem } from "@/lib/vault.functions";
+import { uploadAttachment } from "@/lib/upload.functions";
 
 type Msg = {
   id: string;
@@ -31,6 +33,25 @@ function relativeFromNow(iso: string | null): string {
   return new Date(iso).toLocaleDateString();
 }
 
+// Parse attachment info from message body (format: "[attachment]url|type\nbody")
+function parseBody(body: string): { attachmentUrl: string | null; attachmentType: string | null; text: string } {
+  if (body.startsWith("[attachment]")) {
+    const newlineIdx = body.indexOf("\n");
+    if (newlineIdx > 0) {
+      const meta = body.slice("[attachment]".length, newlineIdx);
+      const pipeIdx = meta.indexOf("|");
+      if (pipeIdx > 0) {
+        return {
+          attachmentUrl: meta.slice(0, pipeIdx),
+          attachmentType: meta.slice(pipeIdx + 1) || null,
+          text: body.slice(newlineIdx + 1),
+        };
+      }
+    }
+  }
+  return { attachmentUrl: null, attachmentType: null, text: body };
+}
+
 export function ChatPanel({
   myId,
   myName,
@@ -45,6 +66,7 @@ export function ChatPanel({
   active: boolean;
 }) {
   const qc = useQueryClient();
+  const uploadAttachmentFn = useServerFn(uploadAttachment);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -200,30 +222,31 @@ export function ChatPanel({
     return new Promise((resolve) => canvas.toBlob((b) => resolve(b!), ext, quality));
   }, []);
 
-  // Upload file to Supabase Storage
+  // Upload file to Cloudflare R2
   const uploadFile = useCallback(async (file: File): Promise<{ url: string; type: string }> => {
     setUploading(true);
     try {
       const compressed = file.type.startsWith("image/")
         ? await compressImage(file)
         : file;
-      const ext = compressed.type.split("/").pop() || "bin";
-      const path = `${coupleId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { data, error } = await supabase.storage
-        .from("chat-attachments")
-        .upload(path, compressed, {
-          contentType: compressed.type,
-          upsert: false,
-        });
-      if (error) throw new Error(error.message);
-      const { data: { publicUrl } } = supabase.storage
-        .from("chat-attachments")
-        .getPublicUrl(path);
-      return { url: publicUrl, type: file.type };
+      // Convert to base64 for server function transport
+      const bytes = compressed instanceof Blob
+        ? await compressed.arrayBuffer()
+        : await file.arrayBuffer();
+      const uint8 = new Uint8Array(bytes);
+      let binary = '';
+      for (let i = 0; i < uint8.byteLength; i++) binary += String.fromCharCode(uint8[i]);
+      const base64 = btoa(binary);
+      const result = await uploadAttachmentFn({
+        base64,
+        fileName: file.name,
+        contentType: compressed.type,
+      });
+      return result;
     } finally {
       setUploading(false);
     }
-  }, [coupleId, compressImage]);
+  }, [compressImage]);
 
   // Handle file selection
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -262,7 +285,11 @@ export function ChatPanel({
         attachmentUrl = result.url;
         attachmentType = result.type;
       }
-      await sendMessage({ body, replyToId: replyingTo?.id ?? null, attachmentUrl, attachmentType });
+      // Store attachment info in the message body (since DB columns don't exist yet)
+      const bodyWithAttachment = attachmentUrl
+        ? `[attachment]${attachmentUrl}|${attachmentType}\n${body}`
+        : body;
+      await sendMessage({ body: bodyWithAttachment, replyToId: replyingTo?.id ?? null });
       setDraft("");
       setReplyingTo(null);
       clearAttachment();
@@ -490,7 +517,8 @@ export function ChatPanel({
                 const mine = m.sender_id === myId;
                 const seen = mine && lastSeenOwnId === m.id;
                 const replied = m.reply_to_id ? messageLookupMap.get(m.reply_to_id) : null;
-                const isReplying = replyingTo?.id === m.id;
+                 const isReplying = replyingTo?.id === m.id;
+                const { attachmentUrl: msgAttUrl, attachmentType: msgAttType, text: msgText } = parseBody(m.body);
                 return (
                   <div
                     key={m.id}
@@ -584,32 +612,32 @@ export function ChatPanel({
                           <p className="mt-0.5 truncate text-muted-foreground">{replied.body}</p>
                         </div>
                       )}
-                      {m.attachment_url && (
+                      {msgAttUrl && (
                         <div className="mb-1.5 rounded-lg overflow-hidden">
-                          {m.attachment_type?.startsWith("image/") ? (
+                          {msgAttType?.startsWith("image/") ? (
                             <img
-                              src={m.attachment_url}
+                              src={msgAttUrl}
                               alt="Attachment"
                               className="max-h-60 w-full object-cover rounded-lg cursor-pointer transition-transform hover:scale-[1.02]"
-                              onClick={() => window.open(m.attachment_url!, "_blank")}
+                              onClick={() => window.open(msgAttUrl, "_blank")}
                               loading="lazy"
                             />
                           ) : (
                             <a
-                              href={m.attachment_url}
+                              href={msgAttUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="flex items-center gap-2 rounded-lg border border-border bg-background/40 px-3 py-2 text-xs hover:border-ambient/40 transition-colors"
                             >
                               <FileText className="h-4 w-4 text-ambient shrink-0" />
                               <span className="truncate text-foreground">
-                                {m.attachment_type || "Attachment"}
+                                {msgAttType || "Attachment"}
                               </span>
                             </a>
                           )}
                         </div>
                       )}
-                      <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                      {msgText && <p className="whitespace-pre-wrap break-words">{msgText}</p>}
                       <p className={`mt-1 flex items-center justify-end gap-1 text-[0.6rem] uppercase tracking-widest ${mine ? "text-ambient-foreground/70" : "text-muted-foreground"}`}>
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                         {mine && (

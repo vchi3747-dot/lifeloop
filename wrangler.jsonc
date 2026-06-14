@@ -8,6 +8,9 @@
   "routes": [
     { "pattern": "lyfelon.in", "custom_domain": true }
   ],
+  "r2_buckets": [
+    { "binding": "CHAT_ATTACHMENTS", "bucket_name": "chat-attachments" }
+  ],
   "env": {
     "staging": {
       "name": "lyfelon-staging",
