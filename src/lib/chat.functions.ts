@@ -32,7 +32,7 @@ export async function listMessages() {
 
   const { data, error } = await supabase
     .from("messages")
-    .select("id, couple_id, sender_id, body, created_at, reply_to_id")
+    .select("id, couple_id, sender_id, body, created_at, reply_to_id, attachment_url, attachment_type")
     .order("created_at", { ascending: true })
     .limit(200);
   if (error) throw new Error(error.message);
@@ -66,8 +66,13 @@ export async function listMessages() {
   return { messages };
 }
 
-export async function sendMessage(input: { body: string; replyToId?: string | null }) {
-  const data = z.object({ body: z.string().trim().min(1).max(4000), replyToId: z.string().uuid().nullable().optional() }).parse(input);
+export async function sendMessage(input: { body: string; replyToId?: string | null; attachmentUrl?: string | null; attachmentType?: string | null }) {
+  const data = z.object({
+    body: z.string().trim().min(1).max(4000),
+    replyToId: z.string().uuid().nullable().optional(),
+    attachmentUrl: z.string().url().nullable().optional(),
+    attachmentType: z.string().nullable().optional(),
+  }).parse(input);
   const userId = await getCurrentUserId();
 
   const { data: me, error: pErr } = await supabase
@@ -89,8 +94,10 @@ export async function sendMessage(input: { body: string; replyToId?: string | nu
       sender_id: userId,
       body: encryptedBody,
       reply_to_id: data.replyToId ?? null,
+      attachment_url: data.attachmentUrl ?? null,
+      attachment_type: data.attachmentType ?? null,
     } as any)
-    .select("id, couple_id, sender_id, body, created_at, reply_to_id")
+    .select("id, couple_id, sender_id, body, created_at, reply_to_id, attachment_url, attachment_type")
     .single();
   if (error) {
     // RLS will reject when status != 'active'

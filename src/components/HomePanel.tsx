@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import {
   Plus, ListChecks, BellRing, Heart, Wallet,
   Sparkles, CheckCircle2, TrendingUp, Clock, CalendarDays, Flame,
-  ArrowRight, LayoutDashboard, Star, Cake,
+  ArrowRight, LayoutDashboard, Star, Cake, ShoppingCart,
 } from "lucide-react";
 import { useCurrencySymbol } from "@/lib/app-store";
 import { listTasks } from "@/lib/tasks.functions";
@@ -15,6 +15,8 @@ import { listExpenses, listBills, listBudgets } from "@/lib/money.functions";
 import { listHabits } from "@/lib/habits.functions";
 import { listImportantDates } from "@/lib/dates.functions";
 import { listNotifications } from "@/lib/notifications.functions";
+import { listShoppingItems } from "@/lib/shopping.functions";
+import { ShoppingListPanel } from "@/components/ShoppingListPanel";
 import { supabase } from "@/integrations/supabase/client";
 
 
@@ -71,12 +73,24 @@ function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: 
     return Star;
   };
 
+  const countdownNumber = (dateStr: string): number => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const date = new Date(dateStr + "T00:00:00");
+    const diff = Math.round((date.getTime() - today.getTime()) / 86400000);
+    if (diff < 0) {
+      const next = new Date(today.getFullYear(), date.getMonth(), date.getDate());
+      if (next <= today) next.setFullYear(next.getFullYear() + 1);
+      return Math.round((next.getTime() - today.getTime()) / 86400000);
+    }
+    return diff;
+  };
+
   return (
     <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "185ms" }}>
       <div className="rounded-xl border border-border bg-panel p-4">
         <div className="mb-3 flex items-center justify-between">
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-            <Heart className="h-3.5 w-3.5 text-ambient" /> Upcoming important dates
+            <Heart className="h-3.5 w-3.5 text-ambient" /> Countdowns
           </p>
           <button
             type="button"
@@ -86,18 +100,34 @@ function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: 
             View all <ArrowRight className="h-3 w-3" />
           </button>
         </div>
-        <div className="space-y-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           {sorted.map((d: any) => {
             const Icon = iconFor(d.category);
+            const cd = countdownNumber(d.date);
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const date = new Date(d.date + "T00:00:00");
+            const isToday = date.getTime() === today.getTime();
+            const isTomorrow = cd === 1 && !isToday;
             return (
-              <div key={d.id} className="flex items-center justify-between rounded-lg border border-border bg-background/35 px-3 py-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-ambient" />
-                  <span className="text-sm text-foreground truncate">{d.title}</span>
+              <div
+                key={d.id}
+                className={`relative overflow-hidden rounded-xl border ${isToday ? "border-ambient/50 bg-ambient-dim shadow-glow" : "border-border bg-background/35"} p-3 transition-colors hover:border-ambient/45`}
+              >
+                <div className="flex items-start justify-between">
+                  <Icon className={`h-4 w-4 ${isToday ? "text-ambient" : "text-muted-foreground"}`} />
                 </div>
-                <span className="shrink-0 ml-2 text-xs font-semibold tabular-nums text-ambient">
-                  {countdownLabel(d.date)}
-                </span>
+                <div className={`mt-3 text-3xl font-bold tabular-nums tracking-tight ${isToday ? "text-ambient" : cd <= 7 ? "text-amber-400" : "text-foreground"}`}>
+                  {isToday ? "🎉" : isTomorrow ? "1" : cd}
+                </div>
+                <p className={`text-[0.55rem] uppercase tracking-widest ${isToday ? "text-ambient" : "text-muted-foreground"}`}>
+                  {isToday ? "Today!" : isTomorrow ? "day to go" : `${"days"}`}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-foreground truncate">{d.title}</p>
+                {cd <= 7 && !isToday && (
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-400/40">
+                    <div className="h-full bg-amber-400" style={{ width: `${Math.max(10, 100 - (cd / 7) * 100)}%` }} />
+                  </div>
+                )}
               </div>
             );
           })}
@@ -257,6 +287,21 @@ export function HomePanel({
       .sort((a: any, b: any) => b.streak - a.streak)
       .slice(0, 3);
   }, [habits, myId]);
+
+  // Shopping items for Home preview
+  const { data: shoppingData } = useQuery({
+    queryKey: ["shopping-items", coupleId],
+    queryFn: () => listShoppingItems(),
+    enabled: !!coupleId,
+  });
+  const shoppingItems = useMemo(() => {
+    const rows = (shoppingData?.items ?? []) as any[];
+    return rows.filter((i: any) => !i.checked).slice(0, 5);
+  }, [shoppingData]);
+  const shoppingTotal = useMemo(() => {
+    const rows = (shoppingData?.items ?? []) as any[];
+    return rows.filter((i: any) => !i.checked).length;
+  }, [shoppingData]);
 
   // Notifications for activity feed
   const listNotifsFn = useServerFn(listNotifications);
@@ -477,6 +522,50 @@ export function HomePanel({
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* Shopping List */}
+      {coupleId && shoppingTotal > 0 && (
+        <section className="rise-in rounded-2xl bg-console p-1 shadow-console" style={{ animationDelay: "183ms" }}>
+          <div className="rounded-xl border border-border bg-panel p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                <ShoppingCart className="h-3.5 w-3.5 text-ambient" /> Shopping list
+              </p>
+              <span className="rounded-full border border-ambient/30 bg-ambient-dim px-2 py-0.5 text-[0.55rem] font-semibold tabular-nums text-ambient">
+                {shoppingTotal} items
+              </span>
+            </div>
+            <ShoppingListPanel
+              coupleId={coupleId}
+              myId={myId}
+              myName={myName}
+              partnerName={partnerName}
+            >
+              <button
+                type="button"
+                className="w-full cursor-pointer"
+              >
+                <div className="space-y-1.5">
+                  {shoppingItems.map((item: any) => (
+                    <div key={item.id} className="flex items-center gap-2 rounded-lg border border-border bg-background/35 px-2.5 py-1.5">
+                      <span className="h-3.5 w-3.5 shrink-0 rounded border border-border" />
+                      <span className="text-sm text-foreground">{item.title}</span>
+                      <span className="ml-auto text-[0.6rem] text-muted-foreground tabular-nums">
+                        {item.quantity}× {item.unit}
+                      </span>
+                    </div>
+                  ))}
+                  {shoppingTotal > 5 && (
+                    <p className="text-center text-xs text-muted-foreground">
+                      +{shoppingTotal - 5} more items
+                    </p>
+                  )}
+                </div>
+              </button>
+            </ShoppingListPanel>
           </div>
         </section>
       )}

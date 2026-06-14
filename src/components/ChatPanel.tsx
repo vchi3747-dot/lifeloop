@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Lock, Send, BookmarkPlus, Check, CheckCheck, X as XIcon, Sparkles, UserPlus, ArrowRight, Copy, Share2, Reply } from "lucide-react";
+import { Loader2, Lock, Send, BookmarkPlus, Check, CheckCheck, X as XIcon, Sparkles, UserPlus, ArrowRight, Copy, Share2, Reply, Paperclip, FileText, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listMessages, sendMessage, markChatSeen, getCoupleSeen } from "@/lib/chat.functions";
@@ -14,6 +14,8 @@ type Msg = {
   body: string;
   created_at: string;
   reply_to_id: string | null;
+  attachment_url: string | null;
+  attachment_type: string | null;
 };
 
 function relativeFromNow(iso: string | null): string {
@@ -45,6 +47,10 @@ export function ChatPanel({
   const qc = useQueryClient();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [attachmentPreview, setAttachmentPreview] = useState<{ url: string; type: string; name: string } | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [, forceTick] = useState(0);
   const endRef = useRef<HTMLDivElement>(null);
   const [replyingTo, setReplyingTo] = useState<{ id: string; body: string; senderName: string } | null>(null);
@@ -175,14 +181,91 @@ export function ChatPanel({
     toast.success("Code copied");
   };
 
+  // Compress image using Canvas API
+  const compressImage = useCallback(async (file: File, maxDim = 1920, quality = 0.8): Promise<Blob> => {
+    if (!file.type.startsWith("image/")) return file;
+    const img = await createImageBitmap(file);
+    let w = img.width, h = img.height;
+    if (w > maxDim || h > maxDim) {
+      const ratio = Math.min(maxDim / w, maxDim / h);
+      w = Math.round(w * ratio);
+      h = Math.round(h * ratio);
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, w, h);
+    const ext = file.type === "image/webp" ? "webp" : "jpeg";
+    return new Promise((resolve) => canvas.toBlob((b) => resolve(b!), ext, quality));
+  }, []);
+
+  // Upload file to Supabase Storage
+  const uploadFile = useCallback(async (file: File): Promise<{ url: string; type: string }> => {
+    setUploading(true);
+    try {
+      const compressed = file.type.startsWith("image/")
+        ? await compressImage(file)
+        : file;
+      const ext = compressed.type.split("/").pop() || "bin";
+      const path = `${coupleId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { data, error } = await supabase.storage
+        .from("chat-attachments")
+        .upload(path, compressed, {
+          contentType: compressed.type,
+          upsert: false,
+        });
+      if (error) throw new Error(error.message);
+      const { data: { publicUrl } } = supabase.storage
+        .from("chat-attachments")
+        .getPublicUrl(path);
+      return { url: publicUrl, type: file.type };
+    } finally {
+      setUploading(false);
+    }
+  }, [coupleId, compressImage]);
+
+  // Handle file selection
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSelectedFile(file);
+    // Show preview
+    if (file.type.startsWith("image/")) {
+      const url = URL.createObjectURL(file);
+      setAttachmentPreview({ url, type: file.type, name: file.name });
+    } else {
+      setAttachmentPreview({ url: "", type: file.type, name: file.name });
+    }
+    // Reset input so same file can be re-selected
+    e.target.value = "";
+  };
+
+  // Revoke object URL when preview is cleared
+  const clearAttachment = useCallback(() => {
+    if (attachmentPreview?.url) {
+      URL.revokeObjectURL(attachmentPreview.url);
+    }
+    setAttachmentPreview(null);
+    setSelectedFile(null);
+  }, [attachmentPreview?.url]);
+
   const send = async () => {
     const body = draft.trim();
-    if (!body) return;
+    if (!body && !selectedFile) return;
     setBusy(true);
     try {
-      await sendMessage({ body, replyToId: replyingTo?.id ?? null });
+      let attachmentUrl: string | null = null;
+      let attachmentType: string | null = null;
+      if (selectedFile) {
+        const result = await uploadFile(selectedFile);
+        attachmentUrl = result.url;
+        attachmentType = result.type;
+      }
+      await sendMessage({ body, replyToId: replyingTo?.id ?? null, attachmentUrl, attachmentType });
       setDraft("");
       setReplyingTo(null);
+      clearAttachment();
       qc.invalidateQueries({ queryKey: ["messages", coupleId] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to send");
@@ -501,6 +584,31 @@ export function ChatPanel({
                           <p className="mt-0.5 truncate text-muted-foreground">{replied.body}</p>
                         </div>
                       )}
+                      {m.attachment_url && (
+                        <div className="mb-1.5 rounded-lg overflow-hidden">
+                          {m.attachment_type?.startsWith("image/") ? (
+                            <img
+                              src={m.attachment_url}
+                              alt="Attachment"
+                              className="max-h-60 w-full object-cover rounded-lg cursor-pointer transition-transform hover:scale-[1.02]"
+                              onClick={() => window.open(m.attachment_url!, "_blank")}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <a
+                              href={m.attachment_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 rounded-lg border border-border bg-background/40 px-3 py-2 text-xs hover:border-ambient/40 transition-colors"
+                            >
+                              <FileText className="h-4 w-4 text-ambient shrink-0" />
+                              <span className="truncate text-foreground">
+                                {m.attachment_type || "Attachment"}
+                              </span>
+                            </a>
+                          )}
+                        </div>
+                      )}
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
                       <p className={`mt-1 flex items-center justify-end gap-1 text-[0.6rem] uppercase tracking-widest ${mine ? "text-ambient-foreground/70" : "text-muted-foreground"}`}>
                         <span>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
@@ -570,8 +678,48 @@ export function ChatPanel({
                 </button>
               </div>
             )}
+            {/* Attachment preview bar */}
+            {attachmentPreview && (
+              <div className="flex items-center gap-2 border-t border-border bg-background/40 px-3 py-1.5">
+                {attachmentPreview.type.startsWith("image/") ? (
+                  <img src={attachmentPreview.url} alt="" className="h-8 w-8 rounded object-cover" />
+                ) : (
+                  <FileText className="h-5 w-5 text-ambient" />
+                )}
+                <span className="flex-1 truncate text-xs text-muted-foreground">{attachmentPreview.name}</span>
+                {uploading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-ambient" />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={clearAttachment}
+                    className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:text-destructive transition-colors"
+                    aria-label="Remove attachment"
+                  >
+                    <XCircle className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
             {/* Typing bar - flush to bottom */}
             <div className="flex items-end gap-2 border-t border-border pt-2 px-3 pb-3 md:pb-1">
+              {/* File picker button */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.pdf,.doc,.docx,.txt"
+                className="hidden"
+                onChange={handleFileSelect}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background/60 text-muted-foreground transition hover:text-ambient hover:border-ambient/40 disabled:opacity-50"
+                aria-label="Attach file"
+              >
+                {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+              </button>
               <textarea
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
