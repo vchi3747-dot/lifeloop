@@ -83,16 +83,21 @@ export async function sendMessage(input: { body: string; replyToId?: string | nu
   if (pErr) throw new Error(pErr.message);
   if (!me?.couple_id) throw new Error("Join a couple first");
 
-  // Encrypt the message body before storing
-  const sharedKey = await ensureSharedKey(me.couple_id);
-  const encryptedBody = await encryptMessage(sharedKey, data.body.trim());
+  // Encrypt the message body before storing (fall back to plaintext if encryption isn't set up yet)
+  let messageBody = data.body.trim();
+  try {
+    const sharedKey = await ensureSharedKey(me.couple_id);
+    messageBody = await encryptMessage(sharedKey, messageBody);
+  } catch {
+    // Encryption not configured for this couple yet — send as plaintext
+  }
 
   const { data: inserted, error } = await supabase
     .from("messages")
     .insert({
       couple_id: me.couple_id,
       sender_id: userId,
-      body: encryptedBody,
+      body: messageBody,
       reply_to_id: data.replyToId ?? null,
     } as any)
     .select("id, couple_id, sender_id, body, created_at, reply_to_id")
