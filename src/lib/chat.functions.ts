@@ -66,12 +66,10 @@ export async function listMessages() {
   return { messages };
 }
 
-export async function sendMessage(input: { body: string; replyToId?: string | null; attachmentUrl?: string | null; attachmentType?: string | null }) {
+export async function sendMessage(input: { body: string; replyToId?: string | null }) {
   const data = z.object({
     body: z.string().trim().min(1).max(4000),
     replyToId: z.string().uuid().nullable().optional(),
-    attachmentUrl: z.string().url().nullable().optional(),
-    attachmentType: z.string().nullable().optional(),
   }).parse(input);
   const userId = await getCurrentUserId();
 

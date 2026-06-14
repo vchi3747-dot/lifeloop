@@ -31,7 +31,6 @@
     "secrets:list:staging": "bunx wrangler secret list --name lyfelon-staging"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1068.0",
     "@capacitor/android": "^8.4.0",
     "@capacitor/app": "^8.1.0",
     "@capacitor/cli": "^8.4.0",
