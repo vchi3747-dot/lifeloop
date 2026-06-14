@@ -189,6 +189,8 @@ export type Database = {
         Row: {
           created_at: string
           created_by: string
+          encrypted_key: string | null
+          encryption_salt: string | null
           id: string
           invite_code: string | null
           invite_expires_at: string | null
@@ -198,6 +200,8 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by: string
+          encrypted_key?: string | null
+          encryption_salt?: string | null
           id?: string
           invite_code?: string | null
           invite_expires_at?: string | null
@@ -207,6 +211,8 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string
+          encrypted_key?: string | null
+          encryption_salt?: string | null
           id?: string
           invite_code?: string | null
           invite_expires_at?: string | null

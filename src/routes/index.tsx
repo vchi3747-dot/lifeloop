@@ -1071,7 +1071,7 @@ function Index() {
           )}
 
           {activeTab === "money" && (
-            <div id="money" className="rise-in flex flex-col min-h-0 overflow-y-auto gap-4 touch-pan-y" style={{ animationDelay: "200ms" }} {...moneySwipe} onTouchCancel={moneySwipe.onTouchCancel}>
+            <div id="money" className="rise-in flex flex-1 flex-col min-h-0 overflow-y-auto gap-4 touch-pan-y" style={{ animationDelay: "200ms" }} {...moneySwipe.handlers}>
               {/* Floating nav like LifePanel */}
               <nav className="shrink-0 sticky top-0 z-10 rounded-2xl border border-border bg-console/85 p-1.5 shadow-console backdrop-blur">
                 <div ref={moneyNavRef} className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -1106,7 +1106,12 @@ function Index() {
 
               {/* Content card */}
               <div className="rounded-2xl bg-console p-1 shadow-console">
-                <div key={`money-content-${moneySwipe.animKey}`} className={`h-full rounded-xl border border-border bg-panel p-4 sm:p-6 ${moneySwipe.animClass}`} onAnimationEnd={moneySwipe.clearAnim}>
+                <div
+                  key={`money-content-${moneySwipe.animKey}`}
+                  className={`h-full rounded-xl border border-border bg-panel p-4 sm:p-6 ${moneySwipe.animClass}`}
+                  style={moneySwipe.isDragging ? { transform: `translateX(${moneySwipe.translateX}px)`, transition: "none" } : { transition: "transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)" }}
+                  onAnimationEnd={moneySwipe.clearAnim}
+                >
               {moneySection === "overview" && (
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                   <MoneyStat label="Net" value={`${cur}${netBreakdown.net.toFixed(0)}`} hint={`Income ${cur}${netBreakdown.monthlyIncome.toFixed(0)} · Out ${cur}${(netBreakdown.monthlyExpense + netBreakdown.billsTotal + netBreakdown.emisTotal).toFixed(0)}`} onClick={() => setMoneySection("expenses")} />

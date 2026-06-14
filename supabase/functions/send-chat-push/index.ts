@@ -77,10 +77,7 @@ serve(async (req: Request) => {
       .maybeSingle();
 
     const senderName = senderProfile?.name || "Someone";
-    const truncatedBody =
-      record.body.length > 100
-        ? record.body.substring(0, 100) + "…"
-        : record.body;
+    // Body is now encrypted at rest — send a generic notification instead
 
     // Get FCM access token using service account key
     const serviceAccount = JSON.parse(fcmServiceAccountKey);
@@ -158,7 +155,7 @@ serve(async (req: Request) => {
             token,
             notification: {
               title: senderName,
-              body: truncatedBody,
+              body: `New message from ${senderName}`,
             },
             android: {
               notification: {

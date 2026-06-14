@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUserId } from "@/lib/auth";
+import { createCoupleEncryption } from "@/lib/encryption";
 
 function generateInviteCode(): string {
   const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no confusing chars
@@ -141,11 +142,18 @@ export async function createCouple() {
     if (existing && !existing.invite_code) {
       const invite_code = generateInviteCode();
       const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      // Also generate encryption keys if not already set
+      const updates: { invite_code: string; invite_expires_at: string; encryption_salt?: string; encrypted_key?: string } = { invite_code, invite_expires_at: expires };
+      if (!existing.encryption_salt || !existing.encrypted_key) {
+        const enc = await createCoupleEncryption(existing.id);
+        updates.encryption_salt = enc.encryption_salt;
+        updates.encrypted_key = enc.encrypted_key;
+      }
       await supabase
         .from("couples")
-        .update({ invite_code, invite_expires_at: expires })
+        .update(updates)
         .eq("id", existing.id);
-      return { couple: { ...existing, invite_code, invite_expires_at: expires } };
+      return { couple: { ...existing, ...updates } };
     }
     return { couple: existing };
   }
@@ -164,6 +172,14 @@ export async function createCouple() {
     .select()
     .single();
   if (error) throw new Error(error.message);
+
+  // Generate encryption keys for message at-rest encryption
+  const enc = await createCoupleEncryption(couple.id);
+  const { error: encErr } = await supabase
+    .from("couples")
+    .update({ encryption_salt: enc.encryption_salt, encrypted_key: enc.encrypted_key })
+    .eq("id", couple.id);
+  if (encErr) throw new Error(encErr.message);
 
   const { error: mErr } = await supabase.from("couple_members").insert({
     couple_id: couple.id,
