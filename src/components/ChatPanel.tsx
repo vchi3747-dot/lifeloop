@@ -682,6 +682,13 @@ export function ChatPanel({
               </p>
             )}
             <div ref={endRef} />
+            {/* Encryption watermark */}
+            <div className="sticky bottom-0 flex justify-center pb-1 pointer-events-none select-none">
+              <span className="inline-flex items-center gap-1 rounded-full border border-border/30 bg-background/40 px-2.5 py-0.5 text-[0.55rem] uppercase tracking-widest text-muted-foreground/40 backdrop-blur-sm">
+                <Lock className="h-2.5 w-2.5" />
+                End-to-end encrypted — only you two can read
+              </span>
+            </div>
           </div>
 
           {/* Bars container - absolute on mobile (sits above bottom nav), static flow on desktop */}
