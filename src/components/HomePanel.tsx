@@ -35,7 +35,7 @@ function countdownLabel(dateStr: string): string {
   return `${diff} Days`;
 }
 
-function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: string | undefined; onNavigate: (tab: string) => void; virtualDates: { id: string; title: string; date: string; category: string }[] }) {
+function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: string | undefined; onNavigate: (tab: string, subTab?: string) => void; virtualDates: { id: string; title: string; date: string; category: string }[] }) {
   const { data } = useQuery({
     queryKey: ["important-dates", coupleId],
     queryFn: () => listImportantDates(),
@@ -84,7 +84,7 @@ function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: 
           </p>
           <button
             type="button"
-            onClick={() => onNavigate("life")}
+            onClick={() => onNavigate("life", "importantdates")}
             className="flex items-center gap-1 rounded-md border border-border bg-background/40 px-2 py-1 text-[0.6rem] font-semibold uppercase tracking-widest text-muted-foreground hover:text-ambient"
           >
             View all <ArrowRight className="h-3 w-3" />
@@ -95,7 +95,11 @@ function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: 
             const Icon = iconFor(d.category);
             const cd = countdownLabel(d.date);
             return (
-              <div key={d.id} className="flex items-center justify-between rounded-lg border border-border bg-background/35 px-3 py-2 transition-colors hover:border-ambient/45">
+              <button
+                type="button"
+                onClick={() => onNavigate("life", "importantdates")}
+                className="flex w-full items-center justify-between rounded-lg border border-border bg-background/35 px-3 py-2 transition-colors hover:border-ambient/45 hover:bg-ambient-dim cursor-pointer text-left"
+              >
                 <div className="flex items-center gap-2 min-w-0">
                   <Icon className="h-3.5 w-3.5 shrink-0 text-ambient" />
                   <span className="text-sm text-foreground truncate">{d.title}</span>
@@ -103,7 +107,7 @@ function ImportantDatesCard({ coupleId, onNavigate, virtualDates }: { coupleId: 
                 <span className="shrink-0 ml-2 text-xs font-semibold tabular-nums text-ambient">
                   {cd}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -133,7 +137,7 @@ type HomePanelProps = {
   onOpenAddReminder: () => void;
   onOpenAddWish: () => void;
   onOpenAddExpense: () => void;
-  onNavigate: (tab: string) => void;
+  onNavigate: (tab: string, subTab?: string) => void;
 };
 
 export function HomePanel({

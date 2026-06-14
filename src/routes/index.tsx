@@ -164,6 +164,7 @@ function Index() {
   const hasPartnerName = !!(me?.partner?.name?.trim() || me?.profile?.partner_name?.trim());
   const partnerName = toTitleCase(me?.partner?.name || me?.profile?.partner_name) || "Partner";
   const [activeTab, setActiveTab] = useState<TabId>("home");
+  const [lifeTargetSubTab, setLifeTargetSubTab] = useState<string | null>(null);
   type MoneySection = "overview" | "expenses" | "bills" | "budget" | "emi" | "emergency";
   const [moneySection, setMoneySection] = useState<MoneySection>("overview");
   const qc = useQueryClient();
@@ -991,7 +992,7 @@ function Index() {
               onOpenAddReminder={() => setReminderDialogOpen(true)}
               onOpenAddWish={() => setWishDialogOpen(true)}
               onOpenAddExpense={() => setExpenseDialogOpen(true)}
-              onNavigate={(tab) => setActiveTab(tab as TabId)}
+              onNavigate={(tab, subTab) => { setActiveTab(tab as TabId); if (subTab) setLifeTargetSubTab(subTab); }}
             />
           )}
 
@@ -1009,6 +1010,8 @@ function Index() {
 
           {activeTab === "life" && (
             <LifePanel
+              targetSubTab={lifeTargetSubTab}
+              onClearTargetSubTab={() => setLifeTargetSubTab(null)}
               myName={myName}
               partnerName={partnerName}
               coupleId={coupleId}

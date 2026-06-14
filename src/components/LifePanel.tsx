@@ -63,6 +63,8 @@ type LifePanelProps = {
   bills: Bill[];
   importantDates: ImportantDate[];
   virtualDates: { id: string; title: string; date: string; category: string }[];
+  targetSubTab?: string | null;
+  onClearTargetSubTab?: () => void;
   onToggleTask: (id: string) => void;
   onDeleteTask: (id: string) => void;
   onToggleReminder: (id: string) => void;
@@ -90,7 +92,17 @@ export function LifePanel(props: LifePanelProps) {
   importantDates, virtualDates,
   } = props;
 
-  const [activeSubTab, setActiveSubTab] = useState<LifeSubTab>("timeline");
+  const [activeSubTab, setActiveSubTab] = useState<LifeSubTab>(
+    (props.targetSubTab as LifeSubTab) ?? "timeline",
+  );
+
+  // Navigate to target sub-tab when set from outside (e.g. countdown click on Home)
+  useEffect(() => {
+    if (props.targetSubTab) {
+      setActiveSubTab(props.targetSubTab as LifeSubTab);
+      props.onClearTargetSubTab?.();
+    }
+  }, [props.targetSubTab]);
   const swipe = useSwipeSubTabs({
     tabs: SUB_TABS.map((t) => t.id),
     activeTab: activeSubTab,
