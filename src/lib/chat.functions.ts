@@ -32,7 +32,7 @@ export async function listMessages() {
 
   const { data, error } = await supabase
     .from("messages")
-    .select("id, couple_id, sender_id, body, created_at, reply_to_id, attachment_url, attachment_type")
+    .select("id, couple_id, sender_id, body, created_at, reply_to_id")
     .order("created_at", { ascending: true })
     .limit(200);
   if (error) throw new Error(error.message);
@@ -94,10 +94,8 @@ export async function sendMessage(input: { body: string; replyToId?: string | nu
       sender_id: userId,
       body: encryptedBody,
       reply_to_id: data.replyToId ?? null,
-      attachment_url: data.attachmentUrl ?? null,
-      attachment_type: data.attachmentType ?? null,
     } as any)
-    .select("id, couple_id, sender_id, body, created_at, reply_to_id, attachment_url, attachment_type")
+    .select("id, couple_id, sender_id, body, created_at, reply_to_id")
     .single();
   if (error) {
     // RLS will reject when status != 'active'
