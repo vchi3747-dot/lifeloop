@@ -52,6 +52,8 @@ export interface StatusInfo {
 }
 
 export interface SettingsInfo {
+  app_id: string;
+  app_id_source: string;
   ig_user_id: string;
   verify_token: string;
   graph_host: string;

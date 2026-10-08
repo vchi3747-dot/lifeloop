@@ -162,6 +162,8 @@ async function handleGetSettings(req: Request, env: Env): Promise<Response> {
   const s = await getSettings(env);
   const preview = (v: string) => (v ? `${v.slice(0, 6)}…${v.slice(-4)}` : "");
   return json({
+    app_id: s.app_id,
+    app_id_source: env.META_APP_ID ? "worker_secret" : s.app_id ? "database" : "none",
     ig_user_id: s.ig_user_id,
     verify_token: s.verify_token,
     graph_host: s.graph_host,

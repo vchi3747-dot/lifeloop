@@ -41,6 +41,7 @@ export default function SettingsTab({
     setSaving(true);
     try {
       const payload: Record<string, string> = {
+        app_id: settings.app_id.trim(),
         ig_user_id: settings.ig_user_id,
         verify_token: settings.verify_token,
         graph_host: settings.graph_host,
@@ -240,6 +241,17 @@ export default function SettingsTab({
           </span>
         </SectionTitle>
         <div className="grid gap-3 sm:grid-cols-2">
+          <Field
+            label="Instagram App ID"
+            hint="Meta App Dashboard → Instagram → Settings. Enables the 'Continue with Instagram' login button."
+          >
+            <input
+              value={settings.app_id}
+              onChange={(e) => patch({ app_id: e.target.value.trim() })}
+              placeholder="123456789012345"
+              className={inputClass}
+            />
+          </Field>
           <Field label="Instagram User ID" hint="Your professional account's numeric ID (GET /me).">
             <input
               value={settings.ig_user_id}
@@ -320,6 +332,7 @@ export default function SettingsTab({
           Setup checklist
         </SectionTitle>
         <ol className="space-y-1.5 text-xs text-muted-foreground">
+          <Check done={!!settings.app_id} text="App ID saved ('Continue with Instagram' login)" />
           <Check done={!!settings.verify_token} text="Verify token set (this page)" />
           <Check done={settings.app_secret_set} text="App secret saved (webhook signature)" />
           <Check done={!!settings.ig_user_id} text="Instagram User ID saved" />
