@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SplashScreen } from "@/components/SplashScreen";
 import { Capacitor } from "@capacitor/core";
 
-const PUBLIC_ROUTES = new Set(["/login", "/privacy-policy"]);
+const PUBLIC_ROUTES = new Set(["/login", "/privacy-policy", "/detailingtechies"]);
 const ONBOARDING_ROUTE = "/onboarding";
 
 export function AppGate({ children }: { children: React.ReactNode }) {
@@ -31,7 +31,9 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         setShowSplash(false);
         try {
           sessionStorage.setItem("lyfelon-splash-seen", "1");
-        } catch {}
+        } catch {
+          // sessionStorage unavailable (private mode) — splash will just show again
+        }
       }, 800);
       return () => clearTimeout(timer);
     }
@@ -63,7 +65,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
       navigate({ to: "/login" });
       return;
     }
-    if (auth.user && onPublic) {
+    if (auth.user && onPublic && location.pathname !== "/detailingtechies") {
       navigate({ to: "/" });
       return;
     }

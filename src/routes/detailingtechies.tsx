@@ -22,16 +22,16 @@ import {
   Facebook,
 } from "lucide-react";
 
-export const Route = createFileRoute("/car-detailing")({
+export const Route = createFileRoute("/detailingtechies")({
   head: () => ({
     meta: [
-      { title: "AutoGlow — Premium Car Detailing & Workshop" },
+      { title: "DetailingTechies — Premium Car Detailing & Workshop" },
       {
         name: "description",
         content:
           "Professional car detailing, paint correction, ceramic coating, and workshop services. Bring your vehicle back to showroom condition.",
       },
-      { property: "og:title", content: "AutoGlow — Premium Car Detailing & Workshop" },
+      { property: "og:title", content: "DetailingTechies — Premium Car Detailing & Workshop" },
       {
         property: "og:description",
         content:
@@ -51,7 +51,6 @@ const services = [
     title: "Exterior Wash & Wax",
     description:
       "Thorough hand wash, clay bar treatment, and premium wax finish for a deep, lasting shine.",
-    price: "₹499",
     duration: "1-2 hrs",
     popular: false,
   },
@@ -61,7 +60,6 @@ const services = [
     title: "Interior Deep Clean",
     description:
       "Full interior vacuuming, steam cleaning, leather conditioning, and dashboard restoration.",
-    price: "₹799",
     duration: "2-3 hrs",
     popular: false,
   },
@@ -71,7 +69,6 @@ const services = [
     title: "Full Detailing Package",
     description:
       "Complete inside-out detailing — exterior wash, wax, clay bar, interior deep clean, and Odour elimination.",
-    price: "₹1,499",
     duration: "4-5 hrs",
     popular: true,
   },
@@ -81,7 +78,6 @@ const services = [
     title: "Paint Correction",
     description:
       "Machine polishing to remove swirl marks, scratches, and oxidation. Restores original paint clarity.",
-    price: "₹2,999",
     duration: "5-6 hrs",
     popular: false,
   },
@@ -91,7 +87,6 @@ const services = [
     title: "Ceramic Coating",
     description:
       "9H ceramic coating for long-lasting protection against UV, chemicals, and scratches. Up to 2 years.",
-    price: "₹5,999",
     duration: "6-8 hrs",
     popular: true,
   },
@@ -101,7 +96,6 @@ const services = [
     title: "Paint Protection Film",
     description:
       "Transparent urethane film to protect high-impact areas from stone chips and minor abrasions.",
-    price: "₹8,999",
     duration: "1-2 days",
     popular: false,
   },
@@ -209,10 +203,22 @@ const testimonials = [
 ];
 
 const steps = [
-  { step: 1, title: "Book Online", description: "Choose your service and pick a convenient time slot." },
-  { step: 2, title: "Drop Off", description: "Bring your vehicle to our workshop or opt for pickup." },
+  {
+    step: 1,
+    title: "Book Online",
+    description: "Choose your service and pick a convenient time slot.",
+  },
+  {
+    step: 2,
+    title: "Drop Off",
+    description: "Bring your vehicle to our workshop or opt for pickup.",
+  },
   { step: 3, title: "We Work", description: "Our experts work on your car with premium products." },
-  { step: 4, title: "Drive Happy", description: "Inspect the results and drive away with a showroom-fresh car." },
+  {
+    step: 4,
+    title: "Drive Happy",
+    description: "Inspect the results and drive away with a showroom-fresh car.",
+  },
 ];
 
 /* ──────────────── COMPONENTS ──────────────── */
@@ -227,7 +233,7 @@ function Navbar() {
             <Car className="h-5 w-5 text-white" />
           </div>
           <span className="text-xl font-bold tracking-tight text-white">
-            Auto<span className="text-cyan-400">Glow</span>
+            Detailing<span className="text-cyan-400">Techies</span>
           </span>
         </a>
         <div className="hidden items-center gap-8 md:flex">
@@ -240,26 +246,38 @@ function Navbar() {
               {item}
             </a>
           ))}
+        </div>
+        <div className="flex items-center gap-3">
           <a
             href="#contact"
-            className="rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-cyan-500/25 transition-all hover:shadow-cyan-500/40"
+            className="rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/25 transition-all hover:shadow-cyan-500/40 sm:px-5 sm:text-sm"
           >
             Book Now
           </a>
+          <button
+            type="button"
+            className="text-slate-300 md:hidden"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              {menuOpen ? (
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              ) : (
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              )}
+            </svg>
+          </button>
         </div>
-        <button
-          type="button"
-          className="text-slate-300 md:hidden"
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            {menuOpen ? (
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            ) : (
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            )}
-          </svg>
-        </button>
       </div>
       {menuOpen && (
         <div className="border-t border-white/10 bg-slate-950/95 px-4 pb-4 md:hidden">
@@ -273,13 +291,6 @@ function Navbar() {
               {item}
             </a>
           ))}
-          <a
-            href="#contact"
-            onClick={() => setMenuOpen(false)}
-            className="mt-2 block rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 py-3 text-center text-sm font-semibold text-white"
-          >
-            Book Now
-          </a>
         </div>
       )}
     </nav>
@@ -356,11 +367,7 @@ function HeroSection() {
   );
 }
 
-function ServiceCard({
-  service,
-}: {
-  service: (typeof services)[0];
-}) {
+function ServiceCard({ service }: { service: (typeof services)[0] }) {
   const Icon = service.icon;
   return (
     <div
@@ -386,11 +393,7 @@ function ServiceCard({
       </div>
       <h3 className="text-lg font-semibold text-white">{service.title}</h3>
       <p className="mt-2 text-sm leading-relaxed text-slate-400">{service.description}</p>
-      <div className="mt-4 flex items-end justify-between">
-        <div>
-          <span className="text-2xl font-bold text-white">{service.price}</span>
-          <span className="ml-1 text-xs text-slate-500">onwards</span>
-        </div>
+      <div className="mt-4">
         <span className="rounded-full bg-white/5 px-3 py-1 text-xs font-medium text-slate-400">
           <Clock className="mr-1 inline h-3 w-3" />
           {service.duration}
@@ -412,9 +415,9 @@ function ServiceCard({
 
 function ServicesSection() {
   return (
-    <section id="services" className="bg-slate-950 py-20 sm:py-28">
+    <section id="services" className="bg-slate-950 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-14 text-center">
+        <div className="mb-8 text-center">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-sm font-medium text-cyan-400">
             <Sparkles className="h-4 w-4" />
             Detailing Services
@@ -427,9 +430,11 @@ function ServicesSection() {
             budget and need.
           </p>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory lg:grid lg:grid-cols-3 lg:overflow-visible lg:pb-0">
           {services.map((service) => (
-            <ServiceCard key={service.id} service={service} />
+            <div key={service.id} className="min-w-[280px] snap-start sm:min-w-[320px] lg:min-w-0">
+              <ServiceCard service={service} />
+            </div>
           ))}
         </div>
       </div>
@@ -439,10 +444,7 @@ function ServicesSection() {
 
 function WorkshopSection() {
   return (
-    <section
-      id="workshop"
-      className="bg-gradient-to-b from-slate-900 to-slate-950 py-20 sm:py-28"
-    >
+    <section id="workshop" className="bg-gradient-to-b from-slate-900 to-slate-950 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div>
@@ -450,9 +452,7 @@ function WorkshopSection() {
               <Wrench className="h-4 w-4" />
               Workshop Services
             </div>
-            <h2 className="text-3xl font-bold text-white sm:text-4xl">
-              More Than Just Detailing
-            </h2>
+            <h2 className="text-3xl font-bold text-white sm:text-4xl">More Than Just Detailing</h2>
             <p className="mt-4 text-slate-400">
               Our in-house workshop handles everything from routine maintenance to complex repairs.
               Certified technicians, genuine parts, and honest pricing.
@@ -485,9 +485,9 @@ function GallerySection() {
   const [lightbox, setLightbox] = useState<number | null>(null);
 
   return (
-    <section id="gallery" className="bg-slate-950 py-20 sm:py-28">
+    <section id="gallery" className="bg-slate-950 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-14 text-center">
+        <div className="mb-8 text-center">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-sm font-medium text-cyan-400">
             <PaintBucket className="h-4 w-4" />
             Our Work
@@ -499,13 +499,13 @@ function GallerySection() {
             See the transformation we bring to every vehicle. Click any card to view details.
           </p>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory lg:grid lg:grid-cols-3 lg:overflow-visible lg:pb-0">
           {galleryImages.map((img) => (
             <button
               key={img.id}
               type="button"
               onClick={() => setLightbox(img.id)}
-              className="group relative overflow-hidden rounded-2xl border border-white/10 transition-all hover:-translate-y-1 hover:border-cyan-500/30 hover:shadow-lg hover:shadow-cyan-500/10"
+              className="group relative min-w-[260px] snap-start overflow-hidden rounded-2xl border border-white/10 transition-all hover:-translate-y-1 hover:border-cyan-500/30 hover:shadow-lg hover:shadow-cyan-500/10 sm:min-w-[300px] lg:min-w-0"
             >
               <div
                 className={`flex aspect-[4/3] items-center justify-center bg-gradient-to-br ${img.color}`}
@@ -561,10 +561,7 @@ function GallerySection() {
           >
             <ChevronRight className="h-10 w-10" />
           </button>
-          <div
-            className="w-full max-w-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
             {(() => {
               const img = galleryImages.find((g) => g.id === lightbox);
               if (!img) return null;
@@ -607,9 +604,9 @@ function GallerySection() {
 
 function ProcessSection() {
   return (
-    <section className="bg-gradient-to-b from-slate-900 to-slate-950 py-20 sm:py-28">
+    <section className="bg-gradient-to-b from-slate-900 to-slate-950 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-14 text-center">
+        <div className="mb-8 text-center">
           <h2 className="text-3xl font-bold text-white sm:text-4xl">How It Works</h2>
           <p className="mx-auto mt-4 max-w-2xl text-slate-400">
             Four simple steps to a showroom-fresh car.
@@ -636,16 +633,16 @@ function ProcessSection() {
 
 function TestimonialsSection() {
   return (
-    <section className="bg-slate-950 py-20 sm:py-28">
+    <section className="bg-slate-950 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-14 text-center">
+        <div className="mb-8 text-center">
           <h2 className="text-3xl font-bold text-white sm:text-4xl">What Our Customers Say</h2>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0">
           {testimonials.map((t) => (
             <div
               key={t.name}
-              className="rounded-2xl border border-white/10 bg-slate-900/60 p-6 transition-all hover:border-cyan-500/20"
+              className="min-w-[260px] snap-start rounded-2xl border border-white/10 bg-slate-900/60 p-6 transition-all hover:border-cyan-500/20 sm:min-w-[300px] lg:min-w-0"
             >
               <div className="mb-3 flex gap-0.5">
                 {Array.from({ length: t.rating }).map((_, i) => (
@@ -667,10 +664,7 @@ function TestimonialsSection() {
 
 function AboutSection() {
   return (
-    <section
-      id="about"
-      className="bg-gradient-to-b from-slate-900 to-slate-950 py-20 sm:py-28"
-    >
+    <section id="about" className="bg-gradient-to-b from-slate-900 to-slate-950 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div className="relative">
@@ -687,9 +681,9 @@ function AboutSection() {
               Passionate About Perfection
             </h2>
             <p className="mt-6 text-slate-400 leading-relaxed">
-              At AutoGlow, we don't just clean cars — we restore them. Founded in 2018, our team of
-              certified detailers uses only premium products and cutting-edge techniques to deliver
-              results that exceed expectations.
+              At DetailingTechies, we don't just clean cars — we restore them. Founded in 2018, our
+              team of certified detailers uses only premium products and cutting-edge techniques to
+              deliver results that exceed expectations.
             </p>
             <p className="mt-4 text-slate-400 leading-relaxed">
               Whether it's a daily commuter or a luxury vehicle, every car gets the same meticulous
@@ -719,9 +713,9 @@ function AboutSection() {
 function ContactSection() {
   const [submitted, setSubmitted] = useState(false);
   return (
-    <section id="contact" className="bg-slate-950 py-20 sm:py-28">
+    <section id="contact" className="bg-slate-950 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-14 text-center">
+        <div className="mb-8 text-center">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-sm font-medium text-cyan-400">
             <Phone className="h-4 w-4" />
             Get In Touch
@@ -744,7 +738,7 @@ function ContactSection() {
               {
                 icon: Mail,
                 label: "Email",
-                value: "hello@autoglow.in",
+                value: "hello@detailingtechies.in",
                 sub: "Reply within 2 hours",
               },
               {
@@ -858,7 +852,7 @@ function ContactSection() {
                     <option value="">Select a service</option>
                     {services.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.title} — {s.price} onwards
+                        {s.title}
                       </option>
                     ))}
                     <option value="workshop">Workshop Service</option>
@@ -910,11 +904,11 @@ function Footer() {
               <Car className="h-4 w-4 text-white" />
             </div>
             <span className="text-lg font-bold text-white">
-              Auto<span className="text-cyan-400">Glow</span>
+              Detailing<span className="text-cyan-400">Techies</span>
             </span>
           </div>
           <p className="text-sm text-slate-500">
-            © {new Date().getFullYear()} AutoGlow Detailing & Workshop. All rights reserved.
+            © {new Date().getFullYear()} DetailingTechies Detailing & Workshop. All rights reserved.
           </p>
         </div>
       </div>
@@ -926,7 +920,7 @@ function Footer() {
 
 const WHATSAPP_NUMBER = "919441253747";
 const WHATSAPP_MESSAGE = encodeURIComponent(
-  "Hi AutoGlow! I'd like to book a car detailing service."
+  "Hi DetailingTechies! I'd like to book a car detailing service.",
 );
 
 function WhatsAppButton() {
@@ -937,9 +931,7 @@ function WhatsAppButton() {
       {/* Tooltip */}
       <div
         className={`absolute bottom-full right-0 mb-3 whitespace-nowrap rounded-xl border border-white/10 bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-2xl transition-all duration-300 ${
-          showTooltip
-            ? "translate-y-0 opacity-100"
-            : "pointer-events-none translate-y-2 opacity-0"
+          showTooltip ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
         }`}
       >
         Chat with us on WhatsApp!
@@ -958,7 +950,10 @@ function WhatsAppButton() {
       >
         {/* Pulse rings */}
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#25D366] opacity-20" />
-        <span className="absolute inline-flex h-[calc(100%+12px)] w-[calc(100%+12px)] animate-ping rounded-full bg-[#25D366] opacity-10" style={{ animationDelay: "0.5s" }} />
+        <span
+          className="absolute inline-flex h-[calc(100%+12px)] w-[calc(100%+12px)] animate-ping rounded-full bg-[#25D366] opacity-10"
+          style={{ animationDelay: "0.5s" }}
+        />
 
         {/* WhatsApp SVG icon */}
         <svg
