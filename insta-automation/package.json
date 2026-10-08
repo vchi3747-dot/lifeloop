@@ -1,0 +1,37 @@
+{
+  "name": "insta-automation",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && wrangler dev",
+    "dev:ui": "vite dev",
+    "dev:api": "wrangler dev",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "deploy": "npm run build && wrangler deploy",
+    "db:create": "wrangler d1 create insta-automation-db",
+    "db:migrate:local": "wrangler d1 migrations apply insta-automation-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply insta-automation-db --remote",
+    "secret:admin": "wrangler secret put ADMIN_PASSWORD",
+    "secret:session": "wrangler secret put SESSION_SECRET"
+  },
+  "dependencies": {
+    "lucide-react": "^0.575.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "sonner": "^2.0.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261006.1",
+    "@tailwindcss/vite": "^4.2.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.4",
+    "tailwindcss": "^4.2.1",
+    "typescript": "^5.8.3",
+    "vite": "^7.3.1",
+    "wrangler": "^4.127.0"
+  }
+}

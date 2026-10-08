@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "insta-automation",
+  "compatibility_date": "2025-09-24",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Worker entry — also serves the built admin UI from ./dist.
+  "main": "src/worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Unmatched paths fall through to the Worker, which serves index.html
+    // for SPA routes and handles /webhook + /api itself.
+    "not_found_handling": "none",
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "insta-automation-db",
+      "database_id": "6e9d3726-a372-4dc9-afda-ca2e0aa5f766",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  // lyfelon.in apex — couples app moved to couples.lyfelon.in (swap completed,
+  // see README "Domain swap plan").
+  "routes": [{ "pattern": "lyfelon.in", "custom_domain": true }],
+
+  "observability": { "enabled": true },
+}

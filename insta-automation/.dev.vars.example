@@ -1,0 +1,17 @@
+# Copy to `.dev.vars` for local development (never commit `.dev.vars`).
+# These become Worker secrets in production via `wrangler secret put <NAME>`.
+
+# Password for the admin dashboard login.
+ADMIN_PASSWORD=change-me-admin
+
+# Secret used to sign admin session cookies. Any long random string.
+SESSION_SECRET=change-me-to-a-long-random-string
+
+# Meta App Secret (App Dashboard → App settings → Basic).
+# Verifies X-Hub-Signature-256 on incoming webhooks.
+# Can also be stored in Settings inside the dashboard instead.
+META_APP_SECRET=
+
+# Optional: long-lived Instagram user access token.
+# Can also be stored in Settings inside the dashboard instead.
+META_ACCESS_TOKEN=
