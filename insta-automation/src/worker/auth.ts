@@ -1,4 +1,4 @@
-import type { Env } from "./types";
+import type { Env, SessionSubject } from "./types";
 
 const encoder = new TextEncoder();
 
@@ -27,22 +27,58 @@ async function hmacHex(secret: string, data: string): Promise<string> {
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** Creates a signed session value: `<expiry-ms>.<hmac-hex>`. */
-export async function createSession(secret: string): Promise<string> {
-  const exp = String(Date.now() + SESSION_TTL_MS);
-  return `${exp}.${await hmacHex(secret, exp)}`;
+export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+/** Signed OAuth state: `<expiry>.<nonce>.<hmac>` — binds the callback to this browser. */
+export async function createOauthState(secret: string): Promise<string> {
+  const exp = String(Date.now() + OAUTH_STATE_TTL_MS);
+  const nonce = [...crypto.getRandomValues(new Uint8Array(8))]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `${exp}.${nonce}.${await hmacHex(secret, `oauth:${exp}.${nonce}`)}`;
 }
 
+export async function verifyOauthState(secret: string, value: string | null): Promise<boolean> {
+  if (!value) return false;
+  const [exp, nonce, sig] = value.split(".");
+  if (!exp || !nonce || !sig) return false;
+  if (!/^\d+$/.test(exp) || Number(exp) < Date.now()) return false;
+  const expected = await hmacHex(secret, `oauth:${exp}.${nonce}`);
+  return timingSafeEqual(sig, expected);
+}
+
+/**
+ * Creates a signed session value: `<expiry-ms>.<subject>.<hmac-hex>`.
+ * Subject is `admin` (password login) or `u<id>` (OAuth-connected user).
+ * Legacy 2-part cookies (`<expiry>.<hmac>`) are still accepted as admin.
+ */
+export async function createSession(secret: string, subject = "admin"): Promise<string> {
+  const exp = String(Date.now() + SESSION_TTL_MS);
+  const safe = subject.replace(/[^a-zA-Z0-9_-]/g, "");
+  return `${exp}.${safe}.${await hmacHex(secret, `${exp}.${safe}`)}`;
+}
+
+/** Returns the session subject string, or null when invalid/expired. */
 export async function verifySession(
   value: string | null,
   secret: string | undefined,
-): Promise<boolean> {
-  if (!value || !secret) return false;
-  const [exp, sig] = value.split(".");
-  if (!exp || !sig) return false;
-  if (!/^\d+$/.test(exp) || Number(exp) < Date.now()) return false;
-  const expected = await hmacHex(secret, exp);
-  return timingSafeEqual(sig, expected);
+): Promise<string | null> {
+  if (!value || !secret) return null;
+  const parts = value.split(".");
+  if (parts.length === 2) {
+    // Legacy admin-only format: <expiry>.<hmac(expiry)>
+    const [exp, sig] = parts;
+    if (!/^\d+$/.test(exp) || Number(exp) < Date.now()) return null;
+    const expected = await hmacHex(secret, exp);
+    return timingSafeEqual(sig, expected) ? "admin" : null;
+  }
+  if (parts.length === 3) {
+    const [exp, subject, sig] = parts;
+    if (!subject || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return null;
+    const expected = await hmacHex(secret, `${exp}.${subject}`);
+    return timingSafeEqual(sig, expected) ? subject : null;
+  }
+  return null;
 }
 
 export function parseCookie(header: string | null, name: string): string | null {
@@ -54,9 +90,19 @@ export function parseCookie(header: string | null, name: string): string | null 
   return null;
 }
 
-export async function isAuthenticated(req: Request, env: Env): Promise<boolean> {
+/** Parsed session identity for the current request. */
+export async function getSessionSubject(req: Request, env: Env): Promise<SessionSubject | null> {
   const cookie = parseCookie(req.headers.get("cookie"), SESSION_COOKIE);
-  return verifySession(cookie, env.SESSION_SECRET);
+  const subject = await verifySession(cookie, env.SESSION_SECRET);
+  if (!subject) return null;
+  if (subject === "admin") return { kind: "admin" };
+  const match = /^u(\d+)$/.exec(subject);
+  if (match) return { kind: "user", userId: Number(match[1]) };
+  return null;
+}
+
+export async function isAuthenticated(req: Request, env: Env): Promise<boolean> {
+  return (await getSessionSubject(req, env)) !== null;
 }
 
 /**

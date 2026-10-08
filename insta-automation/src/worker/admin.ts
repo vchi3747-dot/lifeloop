@@ -1,4 +1,4 @@
-import { createSession, isAuthenticated, SESSION_COOKIE, timingSafeEqual } from "./auth";
+import { createSession, getSessionSubject, SESSION_COOKIE, timingSafeEqual } from "./auth";
 import {
   clearEvents,
   deleteRule,
@@ -11,6 +11,7 @@ import {
 } from "./db";
 import { getWebhookSubscription, subscribeWebhooks, testConnection } from "./instagram";
 import { processComment, processMessage } from "./engine";
+import { getUserById } from "./users";
 import type { Env, MatchMode, ModAction, RuleInput, RuleType } from "./types";
 import { MATCH_MODES, MOD_ACTIONS, RULE_TYPES } from "./types";
 
@@ -73,6 +74,7 @@ const SETTING_KEYS = [
   "ig_user_id",
   "access_token",
   "app_secret",
+  "app_id",
   "verify_token",
   "graph_host",
   "api_version",
@@ -95,9 +97,12 @@ function validateSetting(key: string, value: string): string | { error: string }
   }
 }
 
-async function requireAuth(req: Request, env: Env): Promise<Response | null> {
-  if (await isAuthenticated(req, env)) return null;
-  return json({ error: "Unauthorized" }, 401);
+/** Admin-only: connected Instagram users must not reach settings/rules/events. */
+async function requireAdmin(req: Request, env: Env): Promise<Response | null> {
+  const subject = await getSessionSubject(req, env);
+  if (!subject) return json({ error: "Unauthorized" }, 401);
+  if (subject.kind !== "admin") return json({ error: "Admin only" }, 403);
+  return null;
 }
 
 async function handleLogin(req: Request, env: Env): Promise<Response> {
@@ -133,7 +138,7 @@ function handleLogout(req: Request): Response {
 }
 
 async function handleStatus(req: Request, env: Env): Promise<Response> {
-  const auth = await requireAuth(req, env);
+  const auth = await requireAdmin(req, env);
   if (auth) return auth;
   const s = await getSettings(env);
   return json({
@@ -152,7 +157,7 @@ async function handleStatus(req: Request, env: Env): Promise<Response> {
 }
 
 async function handleGetSettings(req: Request, env: Env): Promise<Response> {
-  const auth = await requireAuth(req, env);
+  const auth = await requireAdmin(req, env);
   if (auth) return auth;
   const s = await getSettings(env);
   const preview = (v: string) => (v ? `${v.slice(0, 6)}…${v.slice(-4)}` : "");
@@ -176,7 +181,7 @@ async function handleGetSettings(req: Request, env: Env): Promise<Response> {
 }
 
 async function handlePutSettings(req: Request, env: Env): Promise<Response> {
-  const auth = await requireAuth(req, env);
+  const auth = await requireAdmin(req, env);
   if (auth) return auth;
   const body = await readBody(req);
   if (!body) return json({ error: "Invalid JSON body" }, 400);
@@ -198,7 +203,7 @@ async function handlePutSettings(req: Request, env: Env): Promise<Response> {
 }
 
 async function handleTestConnection(req: Request, env: Env): Promise<Response> {
-  const auth = await requireAuth(req, env);
+  const auth = await requireAdmin(req, env);
   if (auth) return auth;
   const settings = await getSettings(env);
   const res = await testConnection(settings);
@@ -213,7 +218,7 @@ async function handleWebhookSub(
   env: Env,
   action: "get" | "subscribe",
 ): Promise<Response> {
-  const auth = await requireAuth(req, env);
+  const auth = await requireAdmin(req, env);
   if (auth) return auth;
   const settings = await getSettings(env);
   const res =
@@ -227,7 +232,7 @@ async function handleWebhookSub(
 }
 
 async function handleRules(req: Request, env: Env, url: URL): Promise<Response> {
-  const auth = await requireAuth(req, env);
+  const auth = await requireAdmin(req, env);
   if (auth) return auth;
 
   if (req.method === "GET") {
@@ -258,7 +263,7 @@ async function handleRules(req: Request, env: Env, url: URL): Promise<Response> 
 }
 
 async function handleEvents(req: Request, env: Env, url: URL): Promise<Response> {
-  const auth = await requireAuth(req, env);
+  const auth = await requireAdmin(req, env);
   if (auth) return auth;
   if (req.method === "GET") {
     const events = await listEvents(env, {
@@ -280,7 +285,7 @@ async function handleEvents(req: Request, env: Env, url: URL): Promise<Response>
  * Always safe — it never performs a live Graph API call.
  */
 async function handleSimulate(req: Request, env: Env): Promise<Response> {
-  const auth = await requireAuth(req, env);
+  const auth = await requireAdmin(req, env);
   if (auth) return auth;
   const body = await readBody(req);
   if (!body) return json({ error: "Invalid JSON body" }, 400);
@@ -331,8 +336,21 @@ export async function handleApi(req: Request, env: Env, path: string): Promise<R
 
   // Everything below requires an authenticated admin session.
   if (path === "/api/me" && req.method === "GET") {
-    const auth = await requireAuth(req, env);
-    return auth ?? json({ ok: true });
+    const subject = await getSessionSubject(req, env);
+    if (!subject) return json({ error: "Unauthorized" }, 401);
+    if (subject.kind === "admin") return json({ ok: true, subject: "admin" });
+    const user = await getUserById(env, subject.userId);
+    if (!user) return json({ error: "Unauthorized" }, 401);
+    return json({
+      ok: true,
+      subject: "user",
+      user: {
+        id: user.id,
+        ig_user_id: user.ig_user_id,
+        username: user.username,
+        token_expires_at: user.token_expires_at,
+      },
+    });
   }
 
   if (path === "/api/status" && req.method === "GET") return handleStatus(req, env);

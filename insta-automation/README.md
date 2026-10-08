@@ -26,12 +26,26 @@ Admin dashboard (src/app) ──▶ /api/*  (session cookie, HMAC-signed)
 Static UI served from ./dist via the Worker's assets binding
 ```
 
-- **Storage:** Cloudflare D1 (`rules`, `events`, `settings` tables — `migrations/0001_init.sql`)
+- **Storage:** Cloudflare D1 (`rules`, `events`, `settings`, `users` — `migrations/0001_init.sql`
+  + `0002_tenants.sql`)
 - **Secrets:** `ADMIN_PASSWORD`, `SESSION_SECRET` (required); `META_APP_SECRET`,
-  `META_ACCESS_TOKEN` (optional — Settings in the dashboard works too; Worker secrets win)
-- **API surface:** `GET|POST /webhook`, `POST /api/login`, `GET /api/me`, `GET /api/status`,
+  `META_ACCESS_TOKEN`, `META_APP_ID` (optional — Settings in the dashboard works too; Worker
+  secrets win); `OAUTH_ORIGIN` (optional — canonical origin for the OAuth `redirect_uri`;
+  local `wrangler dev` needs `http://127.0.0.1:8787` because the custom-domain route rewrites
+  the request host, production defaults to the request origin `https://lyfelon.in`)
+- **API surface:** `GET|POST /webhook`, `GET /auth/instagram`, `GET /auth/callback`,
+  `POST /api/login`, `GET /api/me`, `GET /api/status`,
   `GET|PUT /api/settings`, `POST /api/settings/test`, `POST /api/settings/subscribe`,
   `GET|POST /api/rules`, `PUT|DELETE /api/rules/:id`, `GET|DELETE /api/events`, `POST /api/simulate`
+- **Public login (Phase 1):** "Continue with Instagram" runs the Instagram Login OAuth flow —
+  the account lands encrypted (AES-GCM, key from `SESSION_SECRET`) in the `users` table with a
+  60-day token. A daily cron (`triggers.crons` in `wrangler.jsonc`) refreshes tokens expiring
+  within a week. Connected users get their own session (`u<id>`) and a read-only view;
+  settings/rules/events stay admin-only. Register `https://lyfelon.in/auth/callback` (and
+  `http://127.0.0.1:8787/auth/callback` for local — set `OAUTH_ORIGIN=http://127.0.0.1:8787`
+  in `.dev.vars`) as OAuth redirect URIs in the Meta app.
+  Per-post media gallery + tenant-scoped rules are Phase 2/3.
+  ⚠️ Rotating `SESSION_SECRET` invalidates stored tokens — users must reconnect.
 
 ## Local development
 
@@ -48,7 +62,7 @@ Open <http://127.0.0.1:8787> and log in with `ADMIN_PASSWORD` from `.dev.vars`
 
 - UI-only iteration: `npm run dev:api` (worker on :8787) + `npm run dev:ui` (Vite on :5174,
   proxies `/api` + `/webhook` to the worker).
-- Full end-to-end check (29 assertions): with the worker running, `bash scripts/smoke.sh`.
+- Full end-to-end check (34 assertions): with the worker running, `bash scripts/smoke.sh`.
 
 ### The simulator
 
@@ -237,12 +251,16 @@ are ignored via a unique key in D1.
 ```
 insta-automation/
 ├── migrations/0001_init.sql     # D1 schema (rules, events, settings)
-├── scripts/smoke.sh             # 29-assertion end-to-end test (run against wrangler dev)
+├── migrations/0002_tenants.sql   # users table (OAuth accounts) + tenant columns
+├── scripts/smoke.sh             # 34-assertion end-to-end test (run against wrangler dev)
 ├── src/worker/
-│   ├── index.ts                 # router: /webhook, /api/*, SPA fallback
+│   ├── index.ts                 # router: /auth/*, /webhook, /api/*, SPA fallback, cron
 │   ├── webhook.ts               # Meta handshake, signature check, payload parsing
 │   ├── engine.ts                # rules engine (matching, precedence, dry-run, logging)
 │   ├── instagram.ts             # Graph API client (replies, DMs, hide/delete, subscribe)
+│   ├── oauth.ts                 # Instagram Login OAuth + token refresh cron
+│   ├── crypto.ts                # AES-GCM token encryption at rest
+│   ├── users.ts                 # OAuth users data access
 │   ├── admin.ts                 # admin REST API
 │   ├── auth.ts                  # session cookies + HMAC signature helpers
 │   ├── db.ts                    # D1 helpers

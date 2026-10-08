@@ -15,3 +15,13 @@ META_APP_SECRET=
 # Optional: long-lived Instagram user access token.
 # Can also be stored in Settings inside the dashboard instead.
 META_ACCESS_TOKEN=
+
+# Meta App ID (Instagram App ID) — enables the public "Continue with Instagram"
+# OAuth login. Also settable as the app_id value in dashboard Settings.
+META_APP_ID=
+
+# Optional: canonical origin for the Instagram OAuth redirect (redirect_uri).
+# `wrangler dev` serves on 127.0.0.1:8787 but rewrites the request host to the
+# custom domain (lyfelon.in), so set this to send the OAuth flow back to your
+# local server. Production: leave empty (request origin = https://lyfelon.in).
+OAUTH_ORIGIN=http://127.0.0.1:8787

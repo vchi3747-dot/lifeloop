@@ -51,6 +51,18 @@ check "login wrong password" 401 \
 check "login correct password" 200 \
   "$(curl -s -c "$JAR" -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"password":"change-me-admin"}' "$BASE/api/login")"
 check "authenticated /api/me" 200 "$(curl -s -b "$JAR" -o /dev/null -w '%{http_code}' "$BASE/api/me")"
+ME=$(curl -s -b "$JAR" "$BASE/api/me")
+grab "me reports admin subject" '"subject":"admin"' "$ME"
+
+# --- Instagram OAuth (Phase 1: routes + state validation, no real IG calls) ---
+check "auth start redirects" 302 \
+  "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/auth/instagram")"
+check "callback without params redirects" 302 \
+  "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/auth/callback")"
+CB=$(curl -s -o /dev/null -w '%{redirect_url}' "$BASE/auth/callback")
+grab "callback reports missing_params" "auth_error=missing_params" "$CB"
+check "forged user session rejected" 401 \
+  "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: ig_admin_session=9999999999999.u1.deadbeef" "$BASE/api/rules")"
 
 # --- Webhook verification handshake ---
 check "verify wrong token" 403 \

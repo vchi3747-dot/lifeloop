@@ -2,6 +2,7 @@ import type { Env, EventStatus, ResolvedSettings, Rule, RuleInput } from "./type
 
 const DEFAULT_SETTINGS: Omit<ResolvedSettings, "access_token" | "app_secret"> = {
   ig_user_id: "",
+  app_id: "",
   verify_token: "",
   graph_host: "graph.instagram.com",
   api_version: "v25.0",
@@ -19,6 +20,7 @@ export async function getSettings(env: Env): Promise<ResolvedSettings> {
     ig_user_id: map.get("ig_user_id") ?? DEFAULT_SETTINGS.ig_user_id,
     access_token: env.META_ACCESS_TOKEN || map.get("access_token") || "",
     app_secret: env.META_APP_SECRET || map.get("app_secret") || "",
+    app_id: env.META_APP_ID || map.get("app_id") || "",
     verify_token: map.get("verify_token") ?? DEFAULT_SETTINGS.verify_token,
     graph_host: map.get("graph_host") || DEFAULT_SETTINGS.graph_host,
     api_version: map.get("api_version") || DEFAULT_SETTINGS.api_version,

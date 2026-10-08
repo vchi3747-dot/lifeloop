@@ -42,13 +42,36 @@ export interface Env {
   /** Optional secret overrides for values that can also live in Settings. */
   META_APP_SECRET?: string;
   META_ACCESS_TOKEN?: string;
+  /** Meta app credentials for the public Instagram Login OAuth flow. */
+  META_APP_ID?: string;
+  /**
+   * Canonical origin for the Instagram OAuth redirect (redirect_uri base).
+   * Defaults to the request origin. Set to `http://127.0.0.1:8787` for local
+   * `wrangler dev` — the custom-domain route rewrites req.url to lyfelon.in.
+   */
+  OAUTH_ORIGIN?: string;
 }
+
+/** A row from the `users` table — one Instagram account connected via OAuth. */
+export interface UserRow {
+  id: number;
+  ig_user_id: string;
+  username: string;
+  access_token: string; // AES-GCM encrypted (`v1.<iv>.<ct>`)
+  token_expires_at: string | null; // ISO-8601 UTC
+  created_at: string;
+  updated_at: string;
+}
+
+/** Session identity carried in the signed cookie: admin password or connected IG user. */
+export type SessionSubject = { kind: "admin" } | { kind: "user"; userId: number };
 
 /** Settings after merging DB values with Worker-secret overrides. */
 export interface ResolvedSettings {
   ig_user_id: string;
   access_token: string;
   app_secret: string;
+  app_id: string;
   verify_token: string;
   graph_host: string;
   api_version: string;
